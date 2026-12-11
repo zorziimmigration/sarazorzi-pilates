@@ -1,0 +1,59 @@
+const TZ = "America/Sao_Paulo";
+
+export const brl = (cents: number | null | undefined) =>
+  ((cents ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Data de hoje (YYYY-MM-DD) no fuso de São Paulo */
+export function todayISO(d = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
+}
+export function nowHHMM(d = new Date()) {
+  return new Intl.DateTimeFormat("pt-BR", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(d);
+}
+export function addDays(iso: string, n: number) {
+  const d = new Date(iso + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+/** Segunda-feira da semana da data */
+export function mondayOf(iso: string) {
+  const d = new Date(iso + "T12:00:00Z");
+  const dow = d.getUTCDay() || 7;
+  return addDays(iso, 1 - dow);
+}
+const fmt = (iso: string, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", ...o }).format(new Date(iso + "T12:00:00Z"));
+export const longDate = (iso: string) => {
+  const s = fmt(iso, { weekday: "long", day: "numeric", month: "long" });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+};
+export const shortDate = (iso: string) => fmt(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
+export const weekdayShort = (iso: string) => fmt(iso, { weekday: "short" }).replace(".", "");
+export const dayNum = (iso: string) => fmt(iso, { day: "numeric" });
+export const monthYear = (iso: string) => fmt(iso, { month: "long", year: "numeric" });
+export const hhmm = (t: string) => t.slice(0, 5);
+export function endTime(t: string, minutes = 60) {
+  const [h, m] = t.split(":").map(Number);
+  const total = h * 60 + m + minutes;
+  return `${String(Math.floor(total / 60) % 24).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+export function greeting(d = new Date()) {
+  const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hour12: false }).format(d));
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+export const firstName = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] || "";
+
+export const ERROR_MESSAGES: Record<string, string> = {
+  LOTADO: "Esse horário acabou de lotar. Escolha outro horário.",
+  DUPLICADO: "Você já tem uma aula nesse horário.",
+  INDISPONIVEL: "Esse horário não está disponível.",
+  ANTECEDENCIA: "Esse horário está muito próximo. Escolha um horário mais adiante.",
+  HORIZONTE: "Ainda não é possível reservar para essa data.",
+  LIMITE_ALUNO: "Você atingiu o limite de aulas agendadas.",
+  ACESSO_NEGADO: "Você não tem permissão para essa ação.",
+};
+export function friendlyError(msg?: string) {
+  if (!msg) return "Algo deu errado. Tente novamente.";
+  const key = Object.keys(ERROR_MESSAGES).find((k) => msg.includes(k));
+  return key ? ERROR_MESSAGES[key] : "Não foi possível concluir. Verifique sua conexão e tente novamente.";
+}

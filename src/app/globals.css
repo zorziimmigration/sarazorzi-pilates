@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+/* Tema provisório centralizado — substitua as cores oficiais aqui. */
+:root {
+  --bg: #f6f3ee;
+  --card: #ffffff;
+  --ink: #1f2a24;
+  --muted: #6b7570;
+  --line: #e7e2d9;
+  --brand: #3f5a4a;        /* verde-sálvia escuro */
+  --brand-ink: #ffffff;
+  --brand-soft: #e3eae3;
+  --accent: #b8913f;       /* dourado do logotipo */
+  --danger: #b4483c;
+  --ok: #3d7a52;
+  --warn: #a8741a;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #131815;
+    --card: #1c2320;
+    --ink: #eef1ee;
+    --muted: #9aa59f;
+    --line: #2c3631;
+    --brand: #7fa08a;
+    --brand-ink: #0f1512;
+    --brand-soft: #24312a;
+    --accent: #d4ae5c;
+  }
+}
+@theme inline {
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-danger: var(--danger);
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --font-sans: var(--font-inter);
+  --font-serif: var(--font-serif-brand);
+}
+body { background: var(--bg); color: var(--ink); }
+@utility card { @apply bg-card rounded-2xl border border-line p-4; }
+@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
+@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-brand-ink; }
+@utility btn-soft { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand-soft text-ink; }
+@utility input { @apply w-full h-12 rounded-xl border border-line bg-card px-3 text-base outline-none focus:border-brand; }
+@utility label { @apply text-sm text-muted mb-1 block; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
