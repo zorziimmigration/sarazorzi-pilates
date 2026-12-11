@@ -1,19 +1,21 @@
 @import "tailwindcss";
 
-/* Tema provisório centralizado — substitua as cores oficiais aqui. */
+/* Tokens da marca: preservamos a paleta atual até recebermos as cores oficiais da Sara. */
 :root {
   --bg: #f6f3ee;
   --card: #ffffff;
   --ink: #1f2a24;
   --muted: #6b7570;
   --line: #e7e2d9;
-  --brand: #3f5a4a;        /* verde-sálvia escuro */
+  --brand: #3f5a4a;
   --brand-ink: #ffffff;
   --brand-soft: #e3eae3;
-  --accent: #b8913f;       /* dourado do logotipo */
+  --accent: #b8913f;
   --danger: #b4483c;
   --ok: #3d7a52;
   --warn: #a8741a;
+  --surface-raised: #fbfaf7;
+  --shadow-soft: 0 12px 34px rgba(35, 48, 39, .055);
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -26,6 +28,8 @@
     --brand-ink: #0f1512;
     --brand-soft: #24312a;
     --accent: #d4ae5c;
+    --surface-raised: #202925;
+    --shadow-soft: 0 12px 34px rgba(0, 0, 0, .18);
   }
 }
 @theme inline {
@@ -41,14 +45,39 @@
   --color-danger: var(--danger);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-surface-raised: var(--surface-raised);
   --font-sans: var(--font-inter);
   --font-serif: var(--font-serif-brand);
 }
-body { background: var(--bg); color: var(--ink); }
-@utility card { @apply bg-card rounded-2xl border border-line p-4; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
-@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-brand-ink; }
-@utility btn-soft { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand-soft text-ink; }
-@utility input { @apply w-full h-12 rounded-xl border border-line bg-card px-3 text-base outline-none focus:border-brand; }
-@utility label { @apply text-sm text-muted mb-1 block; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+* { -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  letter-spacing: -.01em;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { text-wrap: balance; }
+::selection { background: var(--brand-soft); color: var(--ink); }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+@utility card {
+  @apply rounded-2xl border border-line bg-card p-4;
+  box-shadow: var(--shadow-soft);
+}
+@utility btn {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl px-4 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+}
+@utility btn-primary {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand px-4 font-medium text-brand-ink transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+}
+@utility btn-soft {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-soft px-4 font-medium text-ink transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand;
+}
+@utility input {
+  @apply h-12 w-full rounded-xl border border-line bg-card px-3 text-base outline-none focus:border-brand;
+}
+@utility label { @apply mb-1 block text-sm text-muted; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
