@@ -1,36 +1,55 @@
 @import "tailwindcss";
 
-/* Tema provisório centralizado — substitua as cores oficiais aqui. */
+/*
+ * Sara Zorzi Pilates — design system
+ * Direção: editorial, acolhedora e premium.
+ * A paleta mantém o verde-sálvia e os neutros já presentes no projeto.
+ */
 :root {
-  --bg: #f6f3ee;
-  --card: #ffffff;
-  --ink: #1f2a24;
-  --muted: #6b7570;
-  --line: #e7e2d9;
-  --brand: #3f5a4a;        /* verde-sálvia escuro */
+  color-scheme: light;
+  --bg: #f7f5f0;
+  --surface: #fffefa;
+  --surface-raised: #ffffff;
+  --ink: #202b25;
+  --muted: #707a73;
+  --line: #e8e5dc;
+  --brand: #3d5c4b;
+  --brand-strong: #2e493b;
   --brand-ink: #ffffff;
-  --brand-soft: #e3eae3;
-  --accent: #b8913f;       /* dourado do logotipo */
+  --brand-soft: #e7ede6;
+  --sage: #a8b4a0;
+  --accent: #b99a68;
   --danger: #b4483c;
   --ok: #3d7a52;
   --warn: #a8741a;
+  --shadow-soft: 0 12px 34px rgb(38 54 44 / 6%);
+  --shadow-card: 0 3px 14px rgb(38 54 44 / 4%);
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131815;
-    --card: #1c2320;
-    --ink: #eef1ee;
-    --muted: #9aa59f;
-    --line: #2c3631;
-    --brand: #7fa08a;
-    --brand-ink: #0f1512;
-    --brand-soft: #24312a;
-    --accent: #d4ae5c;
+    color-scheme: dark;
+    --bg: #151b17;
+    --surface: #1d2520;
+    --surface-raised: #222c26;
+    --ink: #f1f3ef;
+    --muted: #a5afa8;
+    --line: #354139;
+    --brand: #789783;
+    --brand-strong: #91aa99;
+    --brand-ink: #101812;
+    --brand-soft: #29372e;
+    --sage: #81917f;
+    --accent: #d0b17c;
+    --danger: #e18b80;
+    --ok: #83bd91;
+    --warn: #d9ad63;
+    --shadow-soft: 0 12px 34px rgb(0 0 0 / 18%);
+    --shadow-card: 0 3px 14px rgb(0 0 0 / 12%);
   }
 }
 @theme inline {
   --color-bg: var(--bg);
-  --color-card: var(--card);
+  --color-card: var(--surface-raised);
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -44,11 +63,59 @@
   --font-sans: var(--font-inter);
   --font-serif: var(--font-serif-brand);
 }
-body { background: var(--bg); color: var(--ink); }
-@utility card { @apply bg-card rounded-2xl border border-line p-4; }
-@utility btn { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
-@utility btn-primary { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand text-brand-ink; }
-@utility btn-soft { @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand bg-brand-soft text-ink; }
-@utility input { @apply w-full h-12 rounded-xl border border-line bg-card px-3 text-base outline-none focus:border-brand; }
+* { -webkit-tap-highlight-color: transparent; }
+html { scroll-behavior: smooth; }
+body {
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 92% 0%, rgb(168 180 160 / 10%), transparent 34rem),
+    var(--bg);
+  color: var(--ink);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--brand-soft); color: var(--ink); }
+a { text-decoration-thickness: .08em; text-underline-offset: .18em; }
+:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+@utility card {
+  @apply rounded-2xl border p-4;
+  background: var(--surface-raised);
+  border-color: var(--line);
+  box-shadow: var(--shadow-card);
+}
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50;
+  focus-visible:outline: 2px solid var(--brand);
+  focus-visible:outline-offset: 3px;
+}
+@utility btn-primary {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50;
+  background: var(--brand);
+  color: var(--brand-ink);
+  box-shadow: 0 5px 14px rgb(61 92 75 / 16%);
+  focus-visible:outline: 2px solid var(--brand);
+  focus-visible:outline-offset: 3px;
+}
+@utility btn-soft {
+  @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 h-12 font-medium transition active:scale-[.98] disabled:opacity-50;
+  background: var(--brand-soft);
+  color: var(--ink);
+  focus-visible:outline: 2px solid var(--brand);
+  focus-visible:outline-offset: 3px;
+}
+@utility input {
+  @apply w-full h-12 rounded-xl border px-3 text-base outline-none transition;
+  background: var(--surface-raised);
+  border-color: var(--line);
+  color: var(--ink);
+}
 @utility label { @apply text-sm text-muted mb-1 block; }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+@media (hover: hover) {
+  .card { transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease; }
+  a.card:hover { border-color: color-mix(in srgb, var(--brand) 28%, var(--line)); box-shadow: var(--shadow-soft); transform: translateY(-1px); }
+  .btn-primary:hover { background: var(--brand-strong); }
+  .btn-soft:hover { filter: brightness(.98); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}
