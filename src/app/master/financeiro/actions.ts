@@ -15,7 +15,7 @@ function date(value: FormDataEntryValue | null) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error("Data inválida.");
   return raw;
 }
-export async function financeAction(_: {error?:string; ok?:string}, form: FormData) {
+export async function financeAction(_: {error?:string; ok?:string}, form: FormData): Promise<{error?:string; ok?:string}> {
   const { sb } = await requireRole("master");
   try {
     const kind = String(form.get("action"));
