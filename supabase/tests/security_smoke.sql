@@ -53,8 +53,31 @@ begin
  if public.my_client_id() is not null or exists(select 1 from public.bookings) or exists(select 1 from public.student_profile) then raise exception 'Disabled student retained access'; end if;
  if exists(select 1 from public.my_booking_notices()) then raise exception 'Disabled student retained notices'; end if;
 end $$;
+do $
+declare d date := (now() at time zone 'America/Sao_Paulo')::date + (22-extract(isodow from now() at time zone 'America/Sao_Paulo')::int);
+ student_b uuid := '00000000-0000-4000-8000-000000000012';
+ student_c uuid := '00000000-0000-4000-8000-000000000013';
+ series uuid := '00000000-0000-4000-8000-000000000099';
+ ids uuid[];
+begin
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+ ids := public.book_weekly_series(student_b,d,'08:00',2,series);
+ if cardinality(ids) <> 2 then raise exception 'Weekly booking count incorrect'; end if;
+ if public.book_weekly_series(student_b,d,'08:00',2,series) is distinct from ids then raise exception 'Weekly retry failed'; end if;
+ perform public.book_class(d+7,'08:00',student_c,'weekly-test-conflict');
+ begin
+  perform public.book_weekly_series(student_c,d,'08:00',2,'00000000-0000-4000-8000-000000000098');
+  raise exception 'Expected DUPLICADO';
+ exception when others then if sqlerrm <> 'DUPLICADO' then raise; end if; end;
+ if exists(select 1 from public.bookings where client_id=student_c and class_date=d and start_time='08:00') then raise exception 'Partial series survived conflict'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',true);
+ begin
+  perform public.book_weekly_series(student_b,d,'08:00',2,series);
+  raise exception 'Expected ACESSO_NEGADO';
+ exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
+end $;
 reset role;
-do $$
+do $
 begin
  if exists(select 1 from public.booking_notification_jobs j join public.bookings b on b.id=j.booking_id where b.client_id='00000000-0000-4000-8000-000000000011' and j.status='pending' and j.kind in ('confirmed','reminder_24h','reminder_1h')) then raise exception 'Canceled class still has active reminders'; end if;
  if not exists(select 1 from public.booking_notification_jobs j join public.bookings b on b.id=j.booking_id where b.client_id='00000000-0000-4000-8000-000000000011' and j.kind='canceled' and j.status='pending') then raise exception 'Cancellation notification missing'; end if;
