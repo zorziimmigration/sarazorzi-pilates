@@ -57,5 +57,5 @@ body { background: var(--bg); color: var(--ink); }
 /* Espaço da barra de status do celular acima da barra azul */
 .sz-safe-top { height: env(safe-area-inset-top); }
 @media (pointer: coarse) {
-  .sz-safe-top { height: calc(max(env(safe-area-inset-top), 50px) + 8px); }
+  .sz-safe-top { height: calc(max(env(safe-area-inset-top), 50px) + 44px); }
 }
