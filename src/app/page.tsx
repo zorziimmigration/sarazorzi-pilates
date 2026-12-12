@@ -7,5 +7,5 @@ export default async function Home() {
   if (!user) redirect("/entrar");
   const { data } = await sb.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
   if (!data) redirect("/entrar?erro=sem-acesso");
-  redirect(data.role === "master" ? "/master" : "/aluno");
+  redirect((data.role === "master" || data.role === "admin") ? "/master" : "/aluno");
 }
