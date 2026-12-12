@@ -5,8 +5,8 @@ import { todayISO } from "@/lib/format";
 
 export default async function Agendar() {
   const { sb, user } = await requireRole("student");
-  const { data: me } = await sb.from("clients").select("id").eq("user_id", user.id).single();
-  const { data: s } = await sb.from("settings").select("class_minutes, max_days_ahead, studio_name, cancel_limit_hours").single();
+  const { data: me } = await sb.from("student_profile").select("id").eq("user_id", user.id).single();
+  const { data: s } = await sb.from("student_settings").select("class_minutes, max_days_ahead, studio_name, cancel_limit_hours").single();
   const { data: mine } = await sb.from("bookings").select("id, class_date, start_time, status")
     .eq("client_id", me!.id).in("status", ["agendado", "confirmado"]).gte("class_date", todayISO())
     .order("class_date").order("start_time");
