@@ -35,6 +35,8 @@ begin
  if public.is_master() or public.my_client_id() is distinct from '00000000-0000-4000-8000-000000000011'::uuid then raise exception 'Student linkage failed'; end if;
  if exists(select 1 from public.clients) or exists(select 1 from public.settings) or exists(select 1 from public.finance_entries) or exists(select 1 from public.finance_categories) then raise exception 'Private data visible'; end if;
  if exists(select 1 from public.bookings where id=b) then raise exception 'Other booking visible'; end if;
+ if (select count(*) from public.my_booking_notices()) <> 1 or not exists(select 1 from public.my_booking_notices() where kind='confirmed') then raise exception 'Expected exactly own confirmation'; end if;
+ if has_table_privilege('authenticated','public.booking_notification_jobs','select') then raise exception 'Notification queue exposed'; end if;
  if public.book_class(d,'08:00',null,'qa-1') is distinct from a then raise exception 'Idempotency failed'; end if;
  begin
   perform public.cancel_booking(b);
@@ -49,6 +51,7 @@ begin
  update public.clients set access_enabled=false where id='00000000-0000-4000-8000-000000000011';
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000021',true);
  if public.my_client_id() is not null or exists(select 1 from public.bookings) or exists(select 1 from public.student_profile) then raise exception 'Disabled student retained access'; end if;
+ if exists(select 1 from public.my_booking_notices()) then raise exception 'Disabled student retained notices'; end if;
 end $$;
 reset role;
 do $$
