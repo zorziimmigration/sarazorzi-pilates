@@ -1,6 +1,7 @@
 "use client";
 import { useActionState, useEffect, useMemo, useState } from "react";
-import { Search, UserPlus, MessageCircle, QrCode, ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { Search, UserPlus, MessageCircle, QrCode, ChevronDown, ClipboardList } from "lucide-react";
 import { saveClient, toggleAccess } from "./actions";
 import { brl, shortDate, firstName } from "@/lib/format";
 import { brand } from "@/lib/brand";
@@ -74,6 +75,7 @@ export function ClientsView({ clients, stats, appUrl, qr, openNew }: { clients: 
                     {c.admin_notes && <p className="text-muted">{c.admin_notes}</p>}
                     <div className="flex flex-wrap gap-2">
                       <button className="btn-primary h-10" onClick={() => invite(c)}><MessageCircle size={16} aria-hidden /> Enviar convite pelo WhatsApp</button>
+                      <Link href={`/master/ficha/${c.id}`} className="btn-soft h-10"><ClipboardList size={16} aria-hidden /> Ficha clínica</Link>
                       <button className="btn-soft h-10" onClick={() => setEditing(c)}>Editar</button>
                       <button className="btn h-10 text-muted" onClick={() => toggleAccess(c.id, !c.access_enabled)}>{c.access_enabled ? "Desativar acesso" : "Reativar acesso"}</button>
                     </div>
