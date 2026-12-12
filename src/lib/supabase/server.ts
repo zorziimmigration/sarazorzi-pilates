@@ -14,7 +14,8 @@ export async function supabaseServer() {
   });
 }
 
-export type Role = "master" | "student";
+// "master" is the existing operational route group; "owner" requires the actual Master role.
+export type Role = "master" | "student" | "owner";
 
 export async function requireRole(role: Role) {
   const sb = await supabaseServer();
@@ -26,6 +27,10 @@ export async function requireRole(role: Role) {
     const { data: active, error } = await sb.rpc("my_client_id");
     if (error || !active) redirect("/entrar?erro=sem-acesso");
   }
-  if (data.role !== role) redirect(data.role === "master" ? "/master" : "/aluno");
-  return { sb, user };
+  const actualRole = data.role;
+  const operator = actualRole === "master" || actualRole === "admin";
+  if (role === "owner" && actualRole !== "master") redirect(operator ? "/master" : "/aluno");
+  if (role === "master" && !operator) redirect("/aluno");
+  if (role === "student" && actualRole !== "student") redirect("/master");
+  return { sb, user, role: actualRole };
 }
