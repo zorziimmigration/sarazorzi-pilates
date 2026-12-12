@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { financeAction } from "./actions";
 import { brl } from "@/lib/format";
 
@@ -42,19 +42,74 @@ export function FinanceForms({categories,entries,today,month}:{categories:Catego
     </details>
   </div>;
 }
-export function FinanceDashboard({s}:{s:Summary}) {
-  const [hidden,setHidden]=useState(false);
-  const net=s.gross-s.deductions, grossProfit=net-s.direct_cost, ebitda=grossProfit-s.operating_expense;
+const MES=["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+export function calc(s:Summary){const net=s.gross-s.deductions, grossProfit=net-s.direct_cost, ebitda=grossProfit-s.operating_expense;
   const operational=ebitda-s.depreciation, beforeTax=operational+s.financial_income-s.financial_expense, profit=beforeTax-s.profit_tax;
+  const costs=s.deductions+s.direct_cost+s.operating_expense+s.depreciation+s.financial_expense+s.profit_tax;
+  return {net,grossProfit,ebitda,operational,beforeTax,profit,costs};}
+const pct=(a:number,b:number)=>b?((a-b)/Math.abs(b))*100:null;
+const fmtPct=(n:number|null)=>n==null?"—":(n>0?"+":"")+n.toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+
+function Gauge({value,goal}:{value:number;goal:number}){const r=Math.max(0,Math.min(1,goal>0?value/goal:0));const a=Math.PI*(1-r);
+  const x=100+80*Math.cos(a), y=100-80*Math.sin(a);
+  return <svg viewBox="0 0 200 115" className="w-full max-w-xs mx-auto"><path d="M20 100A80 80 0 0 1 180 100" fill="none" stroke="var(--brand-soft)" strokeWidth="16" strokeLinecap="round"/>
+    {r>0&&<path d={`M20 100A80 80 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`} fill="none" stroke="url(#gg)" strokeWidth="16" strokeLinecap="round"/>}
+    <defs><linearGradient id="gg"><stop offset="0" stopColor="#3567a3"/><stop offset="1" stopColor="#c9a352"/></linearGradient></defs>
+    <text x="100" y="88" textAnchor="middle" className="fill-ink" style={{font:"600 30px var(--font-inter)"}}>{Math.round(r*100)}%</text>
+    <text x="100" y="106" textAnchor="middle" className="fill-muted" style={{font:"11px var(--font-inter)"}}>da meta atingida</text></svg>;}
+
+function Bars({hist}:{hist:{month:string;s:Summary|null}[]}){const data=hist.map(h=>({m:MES[Number(h.month.slice(5))-1],g:h.s?.gross??0,p:h.s?calc(h.s).profit:0}));
+  const max=Math.max(1,...data.map(d=>Math.max(d.g,d.p)));const H=140,bw=14;
+  return <svg viewBox={`0 0 ${data.length*56} ${H+24}`} className="w-full">{data.map((d,i)=>{const x=i*56+10;const hg=d.g/max*H, hp=Math.max(0,d.p)/max*H;
+    return <g key={i}><rect x={x} y={H-hg} width={bw} height={hg} rx="4" fill="#3567a3"><title>{`Faturamento ${brl(d.g)}`}</title></rect>
+      <rect x={x+bw+4} y={H-hp} width={bw} height={hp} rx="4" fill="#c9a352"><title>{`Lucro ${brl(d.p)}`}</title></rect>
+      <text x={x+bw+2} y={H+16} textAnchor="middle" className="fill-muted" style={{font:"11px var(--font-inter)"}}>{d.m}</text></g>;})}</svg>;}
+
+function Donut({parts}:{parts:{label:string;value:number;color:string}[]}){const tot=parts.reduce((a,p)=>a+Math.max(0,p.value),0);let acc=0;const C=2*Math.PI*42;
+  return <div className="flex items-center gap-5"><svg viewBox="0 0 100 100" className="w-36 shrink-0 -rotate-90"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--brand-soft)" strokeWidth="14"/>
+    {tot>0&&parts.map(p=>{const v=Math.max(0,p.value)/tot*C;const el=<circle key={p.label} cx="50" cy="50" r="42" fill="none" stroke={p.color} strokeWidth="14" strokeDasharray={`${v} ${C-v}`} strokeDashoffset={-acc}/>;acc+=v;return el;})}</svg>
+    <ul className="space-y-1.5 text-sm flex-1">{parts.map(p=><li key={p.label} className="flex items-center gap-2"><span className="h-2.5 w-2.5 rounded-full" style={{background:p.color}}/><span className="flex-1">{p.label}</span><span className="text-muted tabular-nums">{tot?Math.round(Math.max(0,p.value)/tot*100):0}%</span></li>)}</ul></div>;}
+
+function Compare({label,cur,prev,color}:{label:string;cur:number;prev:number;color:string}){const m=Math.max(1,cur,prev);
+  return <div className="space-y-1"><p className="text-sm font-medium">{label}</p>{[["Mês anterior",prev,"#cbd5e1"],["Este mês",cur,color]].map(([l,v,c])=><div key={String(l)} className="flex items-center gap-2 text-xs"><span className="w-20 text-muted">{l}</span><div className="flex-1 h-3 rounded-full bg-brand-soft overflow-hidden"><div className="h-full rounded-full" style={{width:`${Math.max(0,Number(v))/m*100}%`,background:String(c)}}/></div><span className="w-24 text-right tabular-nums">{brl(Number(v))}</span></div>)}</div>;}
+
+export function FinanceDashboard({s,hist}:{s:Summary;hist:{month:string;s:Summary|null}[]}) {
+  const [hidden,setHidden]=useState(false);
+  const [goal,setGoal]=useState(1000000);
+  useEffect(()=>{const g=Number(localStorage.getItem("meta_lucro"));if(g>0)setGoal(g);},[]);// eslint-disable-line react-hooks/set-state-in-effect
+  const c=calc(s); const {net,grossProfit,ebitda,operational,beforeTax,profit}=c;
+  const p=hist.length>1?hist[hist.length-2].s:null; const pc=p?calc(p):null;
   const money=(n:number)=>hidden?"••••••":brl(n);
+  const growth=pc?pct(profit,pc.profit):null;
   const lines:[string,number,boolean][]=[
     ["Receita bruta",s.gross,true],["Deduções",-s.deductions,false],["Receita líquida",net,true],["Custos diretos",-s.direct_cost,false],["Lucro bruto",grossProfit,true],["Despesas operacionais",-s.operating_expense,false],["EBITDA",ebitda,true],["Depreciação",-s.depreciation,false],["Resultado operacional",operational,true],["Receitas financeiras",s.financial_income,false],["Despesas financeiras",-s.financial_expense,false],["Antes dos tributos sobre lucro",beforeTax,true],["Tributos sobre lucro",-s.profit_tax,false],["Lucro líquido",profit,true]
   ];
+  const alerts:string[]=[];
+  if(s.fee_overdue>0)alerts.push(`Há ${brl(s.fee_overdue)} em mensalidades vencidas.`);
+  if(pc&&c.costs>pc.costs*1.1)alerts.push(`Custos e despesas subiram ${fmtPct(pct(c.costs,pc.costs))} em relação ao mês anterior.`);
+  if(pc&&s.gross>p!.gross)alerts.push(`O faturamento cresceu ${fmtPct(pct(s.gross,p!.gross))} sobre o mês anterior.`);
+  if(goal>0&&profit>=goal*0.8&&profit<goal)alerts.push("Você está perto de bater a meta de lucro do mês.");
+  if(profit>=goal&&goal>0)alerts.push("Meta de lucro do mês atingida. Parabéns!");
   return <div className="space-y-4">
-    <section className="rounded-3xl bg-brand text-brand-ink p-5 space-y-2"><div className="flex justify-between items-center"><span className="text-sm">Lucro líquido do mês</span><button type="button" onClick={()=>setHidden(v=>!v)} className="text-sm underline">{hidden?"Mostrar":"Ocultar"}</button></div><p className="font-serif text-4xl">{money(profit)}</p><p className="text-sm">Margem sobre receita líquida: {hidden?"•••":net>0?(profit/net*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"}</p></section>
-    <div className="grid grid-cols-2 gap-3">{[["Faturamento",s.gross],["Pró-labore",s.owner_salary],["Mensalidades a receber",s.fee_expected-s.fee_received],["Mensalidades vencidas",s.fee_overdue]].map(([label,value])=><div className="card" key={String(label)}><p className="text-muted text-sm">{label}</p><p className="font-semibold text-lg">{money(Number(value))}</p></div>)}</div>
-    <section className="card space-y-3"><h2 className="font-serif text-xl">DRE gerencial</h2><p className="text-muted text-xs">Regime de competência • valores lançados, não necessariamente recebidos.</p>{lines.map(([label,value,strong])=><div className={"flex justify-between gap-3 border-b border-line pb-2 text-sm "+(strong?"font-semibold":"")} key={label}><span>{label}</span><span className="whitespace-nowrap tabular-nums">{money(value)}</span></div>)}</section>
-    <section className="card space-y-3"><h2 className="font-serif text-xl">Movimentação de caixa do mês</h2><p className="text-muted text-xs">Regime de caixa • somente liquidações efetivas; não inclui saldo inicial.</p>{[["Entradas",s.cash_in],["Saídas",s.cash_out],["Variação de caixa",s.cash_in-s.cash_out]].map(([label,value])=><div key={String(label)} className="flex justify-between text-sm"><span>{label}</span><strong>{money(Number(value))}</strong></div>)}</section>
-    {!hidden&&<section className="card space-y-3"><h2 className="font-serif text-xl">Despesas por categoria</h2>{s.categories.filter(c=>["deduction","direct_cost","operating_expense","depreciation","financial_expense","profit_tax"].includes(c.kind)).map(c=><div key={c.category_code}><div className="flex justify-between text-sm gap-2"><span>{c.label}</span><span>{money(c.total)}</span></div><progress aria-label={c.label} className="w-full h-2 accent-brand" value={c.total} max={Math.max(1,s.deductions+s.direct_cost+s.operating_expense+s.depreciation+s.financial_expense+s.profit_tax)}/></div>)}</section>}
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#3567a3] to-[#244d82] text-white p-6 shadow-lg">
+      <div className="flex justify-between items-center text-sm opacity-90"><span>Lucro líquido do mês</span><button type="button" onClick={()=>setHidden(v=>!v)} className="rounded-full bg-white/15 px-3 py-1 text-xs">{hidden?"Mostrar":"Ocultar"}</button></div>
+      <p className="font-serif text-5xl mt-2">{money(profit)}</p>
+      <p className="mt-2 text-sm"><span className={"rounded-full px-2 py-0.5 "+((growth??0)>=0?"bg-emerald-400/25":"bg-red-400/30")}>{fmtPct(growth)}</span> <span className="opacity-80">vs. mês anterior</span></p>
+    </section>
+    <div className="grid grid-cols-2 gap-3">{([["Faturamento bruto",s.gross],["Custos e despesas",c.costs],["Pró-labore",s.owner_salary],["Margem líquida",null]] as [string,number|null][]).map(([label,value])=><div className="card" key={label}><p className="text-muted text-xs">{label}</p><p className="font-semibold text-xl mt-1">{value==null?(hidden?"•••":net>0?(profit/net*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"):money(value)}</p></div>)}</div>
+    {!hidden&&<>
+    <section className="card"><div className="flex items-center justify-between"><h2 className="font-serif text-xl">Minha meta de lucro</h2>
+      <label className="text-xs text-muted flex items-center gap-1">Meta R$<input className="input h-8 w-24 text-sm" inputMode="numeric" defaultValue={goal/100} key={goal} onBlur={e=>{const v=Math.round(Number(e.target.value.replace(/\./g,"").replace(",","."))*100);if(v>0){setGoal(v);localStorage.setItem("meta_lucro",String(v));}}}/></label></div>
+      <Gauge value={profit} goal={goal}/>
+      <div className="grid grid-cols-2 text-center text-sm"><div><p className="text-muted text-xs">Lucro atual</p><p className="font-semibold text-ok">{brl(profit)}</p></div><div><p className="text-muted text-xs">Falta para a meta</p><p className="font-semibold">{brl(Math.max(0,goal-profit))}</p></div></div></section>
+    <section className="card space-y-2"><div className="flex items-center justify-between"><h2 className="font-serif text-xl">Evolução financeira</h2><div className="flex gap-3 text-xs text-muted"><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#3567a3]"/>Faturamento</span><span className="flex items-center gap-1"><i className="h-2 w-2 rounded-full bg-[#c9a352]"/>Lucro</span></div></div><Bars hist={hist}/></section>
+    <section className="card space-y-3"><h2 className="font-serif text-xl">Destinação do faturamento</h2>
+      <Donut parts={[{label:"Lucro",value:profit,color:"#3fa37a"},{label:"Pró-labore",value:s.owner_salary,color:"#c9a352"},{label:"Impostos e deduções",value:s.deductions+s.profit_tax,color:"#e08a4f"},{label:"Custos diretos",value:s.direct_cost,color:"#3567a3"},{label:"Despesas operacionais",value:s.operating_expense+s.depreciation+s.financial_expense,color:"#9b87d6"}]}/></section>
+    {pc&&<section className="card space-y-3"><h2 className="font-serif text-xl">Comparativo mensal</h2>
+      <Compare label="Faturamento" cur={s.gross} prev={p!.gross} color="#3567a3"/><Compare label="Custos e despesas" cur={c.costs} prev={pc.costs} color="#e08a4f"/><Compare label="Lucro líquido" cur={profit} prev={pc.profit} color="#3fa37a"/></section>}
+    {alerts.length>0&&<section className="card space-y-2"><h2 className="font-serif text-xl">Alertas inteligentes</h2><ul className="space-y-1.5 text-sm">{alerts.map(a=><li key={a} className="flex gap-2"><span className="text-accent">●</span>{a}</li>)}</ul></section>}
+    </>}
+    <details className="card"><summary className="font-serif text-xl cursor-pointer">DRE completo e caixa</summary><div className="space-y-3 mt-3"><p className="text-muted text-xs">Regime de competência • valores lançados, não necessariamente recebidos.</p>{lines.map(([label,value,strong])=><div className={"flex justify-between gap-3 border-b border-line pb-2 text-sm "+(strong?"font-semibold":"")} key={label}><span>{label}</span><span className="whitespace-nowrap tabular-nums">{money(value)}</span></div>)}
+      <p className="text-muted text-xs pt-2">Caixa do mês (somente liquidações efetivas)</p>{[["Entradas",s.cash_in],["Saídas",s.cash_out],["Variação de caixa",s.cash_in-s.cash_out]].map(([label,value])=><div key={String(label)} className="flex justify-between text-sm"><span>{label}</span><strong>{money(Number(value))}</strong></div>)}</div></details>
   </div>;
 }
