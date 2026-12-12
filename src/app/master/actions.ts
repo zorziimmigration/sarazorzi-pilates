@@ -30,3 +30,12 @@ export async function setSlotOverride(date: string, time: string, blocked: boole
   revalidatePath("/master/agenda");
   return { ok: true };
 }
+
+export async function bookWeeklyFor(clientId: string, date: string, time: string, weeks: number, series: string) {
+  const { sb } = await requireRole("master");
+  if (!Number.isInteger(weeks) || weeks < 2 || weeks > 12) return { error: "Escolha de 2 a 12 semanas." };
+  const { error } = await sb.rpc("book_weekly_series", { p_client: clientId, p_date: date, p_time: time, p_weeks: weeks, p_series: series });
+  if (error) return { error: friendlyError(error.message) + " Nenhuma nova aula da série foi reservada." };
+  revalidatePath("/master/agenda");
+  return { ok: true };
+}
