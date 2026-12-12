@@ -16,7 +16,8 @@ export function Splash() {
   if (!show) return null;
   return (
     <div onClick={() => { setLeaving(true); setTimeout(() => setShow(false), 500); }}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden text-white transition-opacity duration-700 ${leaving ? "opacity-0" : "opacity-100"}`}>
+      style={{ bottom: "-20vh", paddingBottom: "20vh" }}
+      className={`fixed inset-x-0 top-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#4686c9] text-white transition-opacity duration-700 ${leaving ? "opacity-0" : "opacity-100"}`}>
       <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/studio-hero.jpg)" }} />
       <div className="absolute inset-0 bg-gradient-to-b from-[#5a95d3]/70 via-[#4686c9]/55 to-[#2f68a8]/80" />
       <div className="relative flex flex-col items-center px-8 text-center">

@@ -28,7 +28,7 @@ export default function Entrar() {
   };
 
   return (
-    <main className="relative min-h-dvh flex flex-col text-white bg-[#3f74b3]">
+    <main className="relative min-h-lvh flex flex-col text-white bg-[#4686c9]">
       <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/studio-hero.jpg)" }} aria-hidden />
       <div className="absolute inset-0 bg-gradient-to-b from-[#5a95d3]/55 via-[#4686c9]/40 to-[#2f68a8]/75" aria-hidden />
       <section className="flex-1 flex flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-10 text-center relative">
