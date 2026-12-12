@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, firstName, shortDate } from "@/lib/format";
-import { Award } from "lucide-react";
+import { Award, HeartPulse } from "lucide-react";
+import { PainChart } from "@/components/pain-chart";
 
 const MILESTONES = [1, 10, 25, 50, 100, 200];
 
@@ -10,6 +11,8 @@ export default async function Jornada() {
   const { data: done } = await sb.from("bookings").select("class_date")
     .eq("client_id", me!.id).in("status", ["presente", "reposicao"]).order("class_date");
   const { data: s } = await sb.from("student_settings").select("class_minutes").single();
+  const [{ data: evoData }, { data: goal }] = await Promise.all([sb.rpc("my_evolution"), sb.rpc("my_goal")]);
+  const evolution = (evoData ?? []) as { session_date: string; pain_before: number | null; pain_after: number | null; student_note: string | null }[];
   const list = done ?? [];
   const total = list.length;
   const today = todayISO();
@@ -44,6 +47,21 @@ export default async function Jornada() {
         <Stat n={`${hours}h`} l="Horas praticadas" />
         <Stat n={months < 1 ? "Novo" : `${months} ${months === 1 ? "mês" : "meses"}`} l={`No estúdio desde ${shortDate(me!.joined_on)}`} />
       </div>
+      {(evolution.length > 0 || goal) && (
+        <section className="card space-y-3" aria-label="Minha evolução">
+          <h2 className="font-semibold flex items-center gap-2"><HeartPulse size={18} className="text-accent" aria-hidden /> Minha evolução</h2>
+          {goal && <p className="text-sm"><span className="text-muted">Seu objetivo: </span>{goal as string}</p>}
+          <ul className="space-y-2">
+            {evolution.filter((e) => e.student_note).slice(0, 5).map((e, i) => (
+              <li key={i} className="rounded-xl bg-brand-soft p-3 text-sm">
+                <p className="text-xs text-muted">{shortDate(e.session_date)}{e.pain_after != null ? ` · dor ${e.pain_after}/10` : ""}</p>
+                <p>{e.student_note}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <PainChart evolutions={evolution} title="Sua dor ao longo das aulas" />
       <section className="card">
         <h2 className="font-semibold mb-3">Frequência mensal</h2>
         <div className="flex items-end gap-3 h-32" role="img" aria-label={last6.map((m) => `${m.label}: ${m.n} aulas`).join(", ")}>

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { CalendarPlus, UserPlus, ClipboardCheck, Users, CalendarDays, Clock, PieChart, AlertCircle, Cake } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
-import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName } from "@/lib/format";
+import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDays, shortDate } from "@/lib/format";
+import { reevalDue } from "@/lib/clinical";
+import { NotebookPen } from "lucide-react";
 
 export default async function Central() {
   const { sb } = await requireRole("master");
@@ -16,6 +18,17 @@ export default async function Central() {
     sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
   ]);
   const minutes = s?.class_minutes ?? 60;
+  // Evoluções pendentes: aulas dos últimos 3 dias já encerradas e sem registro.
+  const [{ data: recent }, { data: evoDone }, { data: anams }] = await Promise.all([
+    sb.from("bookings").select("id, client_id, class_date, start_time, clients(full_name, email)")
+      .gte("class_date", addDays(today, -2)).lte("class_date", today).in("status", ["agendado", "confirmado", "presente", "reposicao"])
+      .order("class_date", { ascending: false }).order("start_time", { ascending: false }),
+    sb.from("session_evolutions").select("booking_id").gte("session_date", addDays(today, -3)),
+    sb.from("clinical_anamnesis").select("client_id, evaluated_on, reevaluation_days, clients(full_name, status)"),
+  ]);
+  const doneIds = new Set((evoDone ?? []).map((e) => e.booking_id));
+  const pendingEvo = (recent ?? []).filter((b) => !doneIds.has(b.id) && (b.class_date < today || endTime(b.start_time, minutes) <= now)).slice(0, 8);
+  const reevals = (anams ?? []).filter((a) => (a.clients as unknown as { status: string } | null)?.status === "ativo" && reevalDue(a, today)?.overdue);
   const slots = ((avail ?? []) as { start_time: string; capacity: number; booked: number }[]).filter((x) => x.capacity > 0);
   const withStudents = slots.filter((x) => x.booked > 0);
   const remaining = withStudents.filter((x) => endTime(x.start_time, minutes) > now);
@@ -61,6 +74,37 @@ export default async function Central() {
         <Kpi icon={Clock} n={`${Math.round((withStudents.length * minutes) / 60)}h`} l="Horas de trabalho" />
         <Kpi icon={PieChart} n={`${occ}%`} l="Ocupação do dia" />
       </div>
+
+      {pendingEvo.length > 0 && (
+        <section>
+          <h2 className="font-semibold mb-2">Registrar evolução</h2>
+          <ul className="card divide-y divide-line p-0">
+            {pendingEvo.map((b) => {
+              const c = b.clients as unknown as { full_name: string | null; email: string };
+              return (
+                <li key={b.id}>
+                  <Link href={`/master/ficha/${b.client_id}?sessao=${b.id}&data=${b.class_date}`} className="flex items-center gap-3 p-4">
+                    <NotebookPen size={20} className="text-accent shrink-0" aria-hidden />
+                    <div className="flex-1"><p className="font-medium">{c?.full_name || c?.email}</p><p className="text-sm text-muted">{b.class_date === today ? "Hoje" : shortDate(b.class_date)} · {hhmm(b.start_time)} · sessão encerrada</p></div>
+                    <span className="text-sm text-brand">Registrar</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {reevals.length > 0 && (
+        <section>
+          <h2 className="font-semibold mb-2">Reavaliações vencidas</h2>
+          <ul className="card divide-y divide-line p-0">
+            {reevals.map((a) => (
+              <li key={a.client_id}><Link href={`/master/ficha/${a.client_id}`} className="flex gap-3 p-4"><AlertCircle size={20} className="text-accent shrink-0" aria-hidden /><span>{(a.clients as unknown as { full_name: string | null } | null)?.full_name ?? "Aluno"}</span></Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {attention.length > 0 && (
         <section>

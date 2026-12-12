@@ -62,3 +62,8 @@ body { background: var(--bg); color: var(--ink); }
 @media (pointer: coarse) {
   .sz-safe-top { height: calc(max(env(safe-area-inset-top), 50px) + 44px); }
 }
+
+@media print {
+  .sz-bottom-nav, .sz-top-bar { display: none !important; }
+  body { background: #fff !important; }
+}
