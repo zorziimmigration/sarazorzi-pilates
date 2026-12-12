@@ -11,11 +11,13 @@ export function InstallHint() {
   useEffect(() => {
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as unknown as { standalone?: boolean }).standalone;
     if (standalone || localStorage.getItem("install-dismissed")) return;
-    setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
-    setShow(true);
+    const timer = window.setTimeout(() => {
+      setIos(/iphone|ipad|ipod/i.test(navigator.userAgent));
+      setShow(true);
+    }, 0);
     const h = (e: Event) => { e.preventDefault(); setEvt(e as BIPEvent); };
     window.addEventListener("beforeinstallprompt", h);
-    return () => window.removeEventListener("beforeinstallprompt", h);
+    return () => { window.clearTimeout(timer); window.removeEventListener("beforeinstallprompt", h); };
   }, []);
   if (!show) return null;
   return (
