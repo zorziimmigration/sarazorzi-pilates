@@ -44,6 +44,8 @@ export function greeting(d = new Date()) {
 export const firstName = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] || "";
 
 export const ERROR_MESSAGES: Record<string, string> = {
+  CAPACIDADE_OCUPADA: "Existem aulas reservadas. Resolva os agendamentos antes de reduzir a capacidade ou bloquear o horário.",
+  CHAVE_INVALIDA: "Esta tentativa de reserva não é mais válida. Tente novamente.",
   LOTADO: "Esse horário acabou de lotar. Escolha outro horário.",
   DUPLICADO: "Você já tem uma aula nesse horário.",
   INDISPONIVEL: "Esse horário não está disponível.",
