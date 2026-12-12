@@ -34,7 +34,7 @@ export default async function AlunoHome() {
         <p className="text-muted">Seu momento de cuidar de você.</p>
       </div>
 
-      <section className="relative overflow-hidden [&>*:not(svg)]:relative rounded-3xl bg-gradient-to-br from-[#1d3557] to-[#0f2140] text-brand-ink p-6" aria-label="Sua próxima aula">
+      <section className="relative overflow-hidden [&>*:not(svg)]:relative rounded-3xl bg-gradient-to-br from-[#3567a3] to-[#244d82] text-brand-ink p-6" aria-label="Sua próxima aula">
         <PilatesArt className="pointer-events-none absolute -right-6 -bottom-4 w-64 text-[#c9a352] opacity-25" />
         <p className="text-xs tracking-widest opacity-80">SUA PRÓXIMA AULA</p>
         {next ? (

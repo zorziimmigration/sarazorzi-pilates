@@ -29,8 +29,8 @@ export default function Entrar() {
   };
 
   return (
-    <main className="min-h-dvh flex flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#22406a_0%,#14284a_55%,#0b1730_100%)] text-white">
-      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-16 pb-10 text-center">
+    <main className="min-h-dvh flex flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#4a7cb5_0%,#30609a_55%,#224a7d_100%)] text-white">
+      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-10 text-center">
         <Logo large />
         <div className="mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#c9a352] to-transparent" aria-hidden />
         <p className="mt-5 font-serif text-xl text-[#e9dcc0] italic">Seu momento de cuidar de você.</p>
