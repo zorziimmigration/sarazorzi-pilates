@@ -4,7 +4,7 @@ import { RefreshButton } from "@/components/refresh-button";
 export function TopBar() {
   return (
     <header className="sticky top-0 z-40 bg-gradient-to-r from-[#5a95d3] to-[#4686c9] text-white shadow-md md:hidden">
-      <div style={{ height: "env(safe-area-inset-top)" }} />
+      <div className="sz-safe-top" />
       <div className="flex h-14 items-center justify-between px-4">
         <Logo small />
         <RefreshButton />

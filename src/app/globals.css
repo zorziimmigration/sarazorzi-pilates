@@ -53,3 +53,9 @@ body { background: var(--bg); color: var(--ink); }
 .sz-draw path, .sz-draw rect, .sz-draw circle, .sz-draw ellipse { stroke-dasharray: 600; animation: sz-draw 2s .8s ease-out both; }
 .sz-kenburns { animation: sz-kb 3.5s ease-out forwards; }
 @media (prefers-reduced-motion: reduce) { .sz-rise, .sz-line, .sz-draw *, .sz-kenburns { animation: none !important; opacity: 1; transform: none; } }
+
+/* Espaço da barra de status do celular acima da barra azul */
+.sz-safe-top { height: env(safe-area-inset-top); }
+@media (display-mode: browser) and (pointer: coarse) {
+  .sz-safe-top { height: max(env(safe-area-inset-top), 54px); }
+}
