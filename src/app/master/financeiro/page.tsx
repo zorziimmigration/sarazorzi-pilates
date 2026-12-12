@@ -1,6 +1,7 @@
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO } from "@/lib/format";
 import { Management } from "./management";
+import { YearView } from "./year";
 import { FinanceDashboard, FinanceForms, type Summary } from "./finance-view";
 
 export default async function Financeiro({searchParams}:{searchParams:Promise<{mes?:string}>}) {
@@ -21,6 +22,7 @@ export default async function Financeiro({searchParams}:{searchParams:Promise<{m
     <form className="flex items-end gap-2"><label className="label flex-1">Competência<input className="input mt-1" name="mes" type="month" defaultValue={month}/></label><button className="btn-soft mb-1">Consultar</button></form>
     {summary.error||categories.error||!summary.data ? <section className="card"><p role="alert">Não foi possível carregar o financeiro. Confira a conexão e a instalação da migração financeira.</p></section> : <>
       <FinanceDashboard s={summary.data as Summary} hist={hist}/>
+      <YearView sb={sb} month={month}/>
       <Management sb={sb} today={today} month={month} s={summary.data as Summary} categories={categories.data??[]}/>
       <FinanceForms categories={categories.data??[]} entries={(summary.data as Summary).entries} today={today} month={month}/>
       <section className="card space-y-3"><h2 className="font-serif text-xl">Lançamentos</h2>
