@@ -1,4 +1,4 @@
--- Disposable database only. Run after migrations 0001–0003.
+-- Disposable database only. Run after migrations 0001–0004.
 \set ON_ERROR_STOP on
 begin;
 update public.settings set master_email='qa-master@example.invalid', min_advance_minutes=0,max_days_ahead=30 where id=1;
@@ -17,7 +17,7 @@ insert into auth.users(id,email,email_confirmed_at) values
 ('00000000-0000-4000-8000-000000000025','qa-e@example.invalid',now());
 set local role authenticated;
 do $$
-declare d date := (now() at time zone 'America/Sao_Paulo')::date + (8-extract(isodow from now() at time zone 'America/Sao_Paulo')::int);
+declare d date := (now() at time zone 'America/Sao_Paulo')::date + (15-extract(isodow from now() at time zone 'America/Sao_Paulo')::int);
 a uuid; b uuid; got uuid; i integer; target uuid;
 begin
  perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
