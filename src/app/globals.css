@@ -2,7 +2,7 @@
 
 /* Tema provisório centralizado — substitua as cores oficiais aqui. */
 :root {
-  --bg: #eef4fb;
+  --bg: #e8f1fb;
   --card: #ffffff;
   --ink: #16202e;
   --muted: #667085;
@@ -15,19 +15,9 @@
   --ok: #3d7a52;
   --warn: #a8741a;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0e1520;
-    --card: #162132;
-    --ink: #eef2f7;
-    --muted: #98a2b3;
-    --line: #26344a;
-    --brand: #8fb0dd;
-    --brand-ink: #0e1520;
-    --brand-soft: #1c2b42;
-    --accent: #d4ae5c;
-  }
-}
+/* Tema sempre claro (azul), mesmo com o celular no modo escuro. */
+:root { color-scheme: light; }
+html, body { background: var(--bg); }
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);
