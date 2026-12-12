@@ -33,5 +33,6 @@ jobs:
       - run: supabase start
       - run: supabase db reset --local
       - run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/security_smoke.sql
+      - run: bash supabase/tests/concurrent_booking.sh
       - if: always()
         run: supabase stop --no-backup
