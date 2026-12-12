@@ -82,7 +82,7 @@ create trigger agenda_bookings_lock before insert or update or delete on public.
 
 -- Um override não pode inventar uma turma fora do horário semanal ativo.
 create or replace function public.slot_capacity(p_date date,p_time time) returns int
-language plpgsql stable security definer set search_path=public as $
+language plpgsql stable security definer set search_path=public as $$
 declare cap int; ov public.slot_overrides;
 begin
  select capacity into cap from public.time_slots where weekday=extract(isodow from p_date)::int and start_time=p_time and active;
@@ -98,7 +98,7 @@ begin
  cap:=coalesce(ov.capacity,cap);
  end if;
  return cap;
-end $;
+end $$;
 
 -- Rejeitar alterações de agenda que deixariam reservas futuras sem vaga.
 create function public.agenda_validate_capacity() returns trigger language plpgsql security definer set search_path=public as $$
