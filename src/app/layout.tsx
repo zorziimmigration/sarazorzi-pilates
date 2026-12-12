@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   description: "Agenda e gestão do estúdio " + brand.name,
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "black-translucent" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  icons: { icon: "/icons/icon-192-v2.png", apple: "/icons/apple-touch-icon-v2.png" },
 };
 export const viewport: Viewport = { themeColor: "#4382c6", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
