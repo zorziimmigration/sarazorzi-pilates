@@ -12,7 +12,6 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const today = todayISO();
   const d = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
   const view = sp.v === "semana" ? "semana" : sp.v === "mes" ? "mes" : "dia";
-  const { data: s } = await sb.from("settings").select("class_minutes").single();
   const { data: clients } = await sb.from("clients").select("id, full_name, email").in("status", ["convidado", "experimental", "ativo"]).order("full_name");
 
   const tabs = (
