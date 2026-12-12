@@ -1,0 +1,39 @@
+"use server";
+import { requireRole } from "@/lib/supabase/server";
+import { revalidatePath } from "next/cache";
+
+function cents(value: FormDataEntryValue | null) {
+  const raw = String(value ?? "").trim();
+  if (!/^\d+(?:[.,]\d{1,2})?$/.test(raw)) throw new Error("Informe um valor válido.");
+  const [whole, fraction = ""] = raw.replace(",", ".").split(".");
+  const result = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  if (!Number.isSafeInteger(result) || result <= 0 || result > 100000000000) throw new Error("Valor fora do limite.");
+  return result;
+}
+function date(value: FormDataEntryValue | null) {
+  const raw = String(value ?? "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(raw)) throw new Error("Data inválida.");
+  return raw;
+}
+export async function financeAction(_: {error?:string; ok?:string}, form: FormData) {
+  const { sb } = await requireRole("master");
+  try {
+    const kind = String(form.get("action"));
+    let result;
+    if (kind === "generate") result = await sb.rpc("finance_generate_month");
+    else if (kind === "entry") result = await sb.rpc("finance_add_entry", {
+      p_category: String(form.get("category")), p_description: String(form.get("description") ?? "").trim(),
+      p_competence: date(form.get("competence")), p_due: date(form.get("due")), p_amount: cents(form.get("amount"))
+    });
+    else if (kind === "settle") result = await sb.rpc("finance_settle", {
+      p_entry: String(form.get("entry")), p_amount: cents(form.get("amount")),
+      p_paid_on: date(form.get("paid_on")), p_method: String(form.get("method"))
+    });
+    else return {error:"Ação inválida."};
+    if (result.error) return {error:"Não foi possível salvar. Confira os valores, datas e saldo pendente."};
+    revalidatePath("/master/financeiro");
+    return {ok:kind === "generate" ? result.data + " mensalidades geradas." : "Registro salvo."};
+  } catch (error) {
+    return {error:error instanceof Error ? error.message : "Não foi possível salvar."};
+  }
+}
