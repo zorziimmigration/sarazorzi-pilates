@@ -28,10 +28,16 @@ export default function Entrar() {
   };
 
   return (
-    <main className="min-h-dvh flex flex-col justify-center px-6 max-w-md mx-auto">
-      <Logo className="mb-10" />
+    <main className="min-h-dvh flex flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#2f4638_0%,#1c2a22_55%,#121a15_100%)] text-white">
+      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-16 pb-10 text-center">
+        <Logo large />
+        <div className="mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#c9a352] to-transparent" aria-hidden />
+        <p className="mt-5 font-serif text-xl text-[#e9dcc0] italic">Seu momento de cuidar de você.</p>
+      </section>
+      <section className="bg-bg text-ink rounded-t-[2rem] px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,.25)]">
+        <div className="max-w-md mx-auto">
       <h1 className="font-serif text-4xl mb-2">{step === "email" ? "Bem-vinda(o)!" : "Confira seu e-mail"}</h1>
-      <p className="text-muted mb-8">
+      <p className="text-muted mb-6">
         {step === "email"
           ? "Digite o e-mail cadastrado no estúdio para ver e agendar suas aulas."
           : `Enviamos um e-mail para ${email}. Abra neste mesmo aparelho e toque no link para entrar. Se o e-mail trouxer um código, digite abaixo.`}
@@ -53,7 +59,7 @@ export default function Entrar() {
         )}
         {error && <p id="err" role="alert" className="text-danger text-sm">{error}</p>}
         <button className="btn-primary w-full" disabled={pending}>
-          {pending ? "Aguarde…" : step === "email" ? "Receber código" : "Entrar"}
+          {pending ? "Aguarde…" : step === "email" ? "Entrar com meu e-mail" : "Entrar"}
         </button>
         {step === "code" && (
           <button type="button" className="btn w-full text-muted" onClick={() => { setStep("email"); setCode(""); setError(null); }}>
@@ -61,7 +67,9 @@ export default function Entrar() {
           </button>
         )}
       </form>
-      <p className="text-xs text-muted mt-10 text-center">{brand.name} · sem senha, acesso seguro por código</p>
+      <p className="text-xs text-muted mt-8 text-center">{brand.name} · sem senha, acesso seguro pelo seu e-mail</p>
+        </div>
+      </section>
     </main>
   );
 }
