@@ -26,15 +26,17 @@ async function removeSlot(fd: FormData) {
   revalidatePath("/master/ajustes");
 }
 
+const F = ({ l, n, v, t = "number" }: { l: string; n: string; v: string | number; t?: string }) => (
+    <div><label className="label" htmlFor={n}>{l}</label><input id={n} name={n} type={t} defaultValue={v} className="input" /></div>
+  );
+
 export default async function Ajustes() {
   const { sb } = await requireRole("master");
   const [{ data: s }, { data: slots }] = await Promise.all([
     sb.from("settings").select("*").single(),
     sb.from("time_slots").select("*").eq("active", true).order("weekday").order("start_time"),
   ]);
-  const F = ({ l, n, v, t = "number" }: { l: string; n: string; v: string | number; t?: string }) => (
-    <div><label className="label" htmlFor={n}>{l}</label><input id={n} name={n} type={t} defaultValue={v} className="input" /></div>
-  );
+  if (!s) return <p role="alert" className="card">Não foi possível carregar os ajustes. Tente novamente.</p>;
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl">Ajustes</h1>
