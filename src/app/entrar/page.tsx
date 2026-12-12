@@ -34,7 +34,7 @@ export default function Entrar() {
       <p className="text-muted mb-8">
         {step === "email"
           ? "Digite o e-mail cadastrado no estúdio para ver e agendar suas aulas."
-          : `Enviamos um código de 6 dígitos para ${email}.`}
+          : `Enviamos um e-mail para ${email}. Abra neste mesmo aparelho e toque no link para entrar. Se o e-mail trouxer um código, digite abaixo.`}
       </p>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {step === "email" ? (
