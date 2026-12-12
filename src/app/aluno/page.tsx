@@ -1,3 +1,4 @@
+import { PilatesArt } from "@/components/pilates-art";
 import Link from "next/link";
 import { CalendarPlus, CheckCircle2, ListChecks } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
@@ -33,7 +34,8 @@ export default async function AlunoHome() {
         <p className="text-muted">Seu momento de cuidar de você.</p>
       </div>
 
-      <section className="rounded-3xl bg-brand text-brand-ink p-6" aria-label="Sua próxima aula">
+      <section className="relative overflow-hidden [&>*:not(svg)]:relative rounded-3xl bg-gradient-to-br from-[#1d3557] to-[#0f2140] text-brand-ink p-6" aria-label="Sua próxima aula">
+        <PilatesArt className="pointer-events-none absolute -right-6 -bottom-4 w-64 text-[#c9a352] opacity-25" />
         <p className="text-xs tracking-widest opacity-80">SUA PRÓXIMA AULA</p>
         {next ? (
           <>

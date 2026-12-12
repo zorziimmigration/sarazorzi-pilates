@@ -1,3 +1,4 @@
+import { PilatesArt } from "@/components/pilates-art";
 import Link from "next/link";
 import { CalendarPlus, UserPlus, ClipboardCheck, Users, CalendarDays, Clock, PieChart, AlertCircle, Cake } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
@@ -42,7 +43,8 @@ export default async function Central() {
         <p className="text-muted">{longDate(today)}</p>
       </header>
 
-      <section className="rounded-3xl bg-brand text-brand-ink p-6">
+      <section className="relative overflow-hidden [&>*:not(svg)]:relative rounded-3xl bg-gradient-to-br from-[#1d3557] to-[#0f2140] text-brand-ink p-6">
+        <PilatesArt className="pointer-events-none absolute -right-6 -bottom-4 w-64 text-[#c9a352] opacity-25" />
         {next ? (
           <>
             <p className="text-xs tracking-widest opacity-80">PRÓXIMA TURMA · {nextLabel}</p>

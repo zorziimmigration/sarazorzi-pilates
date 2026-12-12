@@ -3,6 +3,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { sendCode, verifyCode } from "./actions";
 import { brand } from "@/lib/brand";
+import { PilatesArt } from "@/components/pilates-art";
 import { Logo } from "@/components/logo";
 
 export default function Entrar() {
@@ -33,6 +34,7 @@ export default function Entrar() {
         <Logo large />
         <div className="mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#c9a352] to-transparent" aria-hidden />
         <p className="mt-5 font-serif text-xl text-[#e9dcc0] italic">Seu momento de cuidar de você.</p>
+        <PilatesArt className="mt-8 w-full max-w-sm text-[#c9a352] opacity-80" />
       </section>
       <section className="bg-bg text-ink rounded-t-[2rem] px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,.25)]">
         <div className="max-w-md mx-auto">
