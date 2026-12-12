@@ -123,7 +123,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           return (
             <Link key={x} href={`/master/agenda?d=${x}`} className={`rounded-lg p-1 h-16 border text-left ${x === today ? "border-brand" : "border-line"} ${inMonth ? "bg-card" : "opacity-30"}`}>
               <span className="text-sm font-medium">{dayNum(x)}</span>
-              {c > 0 && <span className="block text-[11px] text-muted">{b} alunos</span>}
+              {c > 0 && <span className="block text-xs text-muted">{b} alunos</span>}
               {c > 0 && <span className="block h-1 rounded bg-line mt-1"><span className="block h-1 rounded bg-brand" style={{ width: `${Math.min(100, (b / c) * 100)}%` }} /></span>}
             </Link>
           );
