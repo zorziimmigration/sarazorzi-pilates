@@ -5,14 +5,15 @@ import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName } from 
 
 export default async function Central() {
   const { sb } = await requireRole("master");
-  const today = todayISO();
-  const now = nowHHMM();
+  const requestTime = new Date();
+  const today = todayISO(requestTime);
+  const now = nowHHMM(requestTime);
   const [{ data: avail }, { data: books }, { data: s }, { data: clients }, { data: cancels }] = await Promise.all([
     sb.rpc("availability", { p_from: today, p_to: today }),
     sb.from("bookings").select("start_time, status, clients(full_name, email)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
     sb.from("settings").select("class_minutes").single(),
     sb.from("clients").select("full_name, birth_date, status"),
-    sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(Date.now() - 86400000 * 2).toISOString()),
+    sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
   ]);
   const minutes = s?.class_minutes ?? 60;
   const slots = ((avail ?? []) as { start_time: string; capacity: number; booked: number }[]).filter((x) => x.capacity > 0);
@@ -37,7 +38,7 @@ export default async function Central() {
     <div className="space-y-5">
       <header>
         <p className="text-xs tracking-widest text-muted">SARA ZORZI · PILATES</p>
-        <h1 className="font-serif text-3xl">{greeting()}, Sarah!</h1>
+        <h1 className="font-serif text-3xl">{greeting(requestTime)}, Sara!</h1>
         <p className="text-muted">{longDate(today)}</p>
       </header>
 
