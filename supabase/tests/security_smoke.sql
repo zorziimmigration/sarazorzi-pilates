@@ -51,5 +51,11 @@ begin
  if public.my_client_id() is not null or exists(select 1 from public.bookings) or exists(select 1 from public.student_profile) then raise exception 'Disabled student retained access'; end if;
 end $$;
 reset role;
+do $$
+begin
+ if exists(select 1 from public.booking_notification_jobs j join public.bookings b on b.id=j.booking_id where b.client_id='00000000-0000-4000-8000-000000000011' and j.status='pending' and j.kind in ('confirmed','reminder_24h','reminder_1h')) then raise exception 'Canceled class still has active reminders'; end if;
+ if not exists(select 1 from public.booking_notification_jobs j join public.bookings b on b.id=j.booking_id where b.client_id='00000000-0000-4000-8000-000000000011' and j.kind='canceled' and j.status='pending') then raise exception 'Cancellation notification missing'; end if;
+ if (select count(*) from public.booking_notification_jobs j join public.bookings b on b.id=j.booking_id where b.client_id='00000000-0000-4000-8000-000000000012' and j.status='pending' and j.kind in ('confirmed','reminder_24h','reminder_1h')) <> 3 then raise exception 'Expected three notifications'; end if;
+end $$;
 rollback;
 \echo Security smoke tests passed
