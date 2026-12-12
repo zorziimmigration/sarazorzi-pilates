@@ -23,16 +23,19 @@ export async function cancelBooking(id: string) {
 }
 export async function setSlotOverride(date: string, time: string, blocked: boolean, capacity: number | null) {
   const { sb } = await requireRole("master");
-  if (capacity !== null) {
-    const { count } = await sb.from("bookings").select("id", { count: "exact", head: true })
-      .eq("class_date", date).eq("start_time", time).not("status", "in", "(cancelado,cancelado_tarde)");
-    if ((count ?? 0) > capacity) return { error: `Já existem ${count} alunos nesse horário. Remaneje ou cancele alguém antes de reduzir para ${capacity}.` };
-  }
-  await sb.from("slot_overrides").delete().eq("class_date", date).eq("start_time", time);
-  if (blocked || capacity !== null) {
-    const { error } = await sb.from("slot_overrides").insert({ class_date: date, start_time: time, blocked, capacity });
-    if (error) return { error: "Não foi possível salvar." };
-  }
+  const { error } = blocked || capacity !== null
+    ? await sb.from("slot_overrides").upsert({ class_date: date, start_time: time, blocked, capacity }, { onConflict: "class_date,start_time" })
+    : await sb.from("slot_overrides").delete().eq("class_date", date).eq("start_time", time);
+  if (error) return { error: friendlyError(error.message) };
+  revalidatePath("/master/agenda");
+  return { ok: true };
+}
+
+export async function bookWeeklyFor(clientId: string, date: string, time: string, weeks: number, series: string) {
+  const { sb } = await requireRole("master");
+  if (!Number.isInteger(weeks) || weeks < 2 || weeks > 12) return { error: "Escolha de 2 a 12 semanas." };
+  const { error } = await sb.rpc("book_weekly_series", { p_client: clientId, p_date: date, p_time: time, p_weeks: weeks, p_series: series });
+  if (error) return { error: friendlyError(error.message) + " Nenhuma nova aula da série foi reservada." };
   revalidatePath("/master/agenda");
   return { ok: true };
 }

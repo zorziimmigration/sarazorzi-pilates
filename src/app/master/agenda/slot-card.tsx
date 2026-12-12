@@ -1,9 +1,11 @@
 "use client";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { Check, X, Lock, UserPlus, MoreHorizontal } from "lucide-react";
-import { bookFor, setAttendance, cancelBooking, setSlotOverride } from "../actions";
+import { waLink, absenceText } from "@/lib/wa";
+import { todayISO } from "@/lib/format";
+import { bookFor, bookWeeklyFor, setAttendance, cancelBooking, setSlotOverride } from "../actions";
 
-type Bk = { id: string; status: string; name: string };
+type Bk = { id: string; status: string; name: string; phone?: string | null };
 const LABEL: Record<string, string> = { agendado: "Agendado", confirmado: "Confirmado", presente: "Presente", falta: "Falta", cancelado: "Cancelado", cancelado_tarde: "Cancelado fora do prazo", reposicao: "Reposição" };
 
 export function SlotCard({ date, time, capacity, booked, bookings, clients, blocked, overrideCap, past }:
@@ -11,6 +13,7 @@ export function SlotCard({ date, time, capacity, booked, bookings, clients, bloc
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const series = useRef<{ payload: string; id: string } | null>(null);
   const [menu, setMenu] = useState(false);
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const run = (fn: () => Promise<{ error?: string }>) => start(async () => { setErr(null); const r = await fn(); if (r.error) setErr(r.error); });
@@ -43,12 +46,33 @@ export function SlotCard({ date, time, capacity, booked, bookings, clients, bloc
       )}
 
       {adding && (
-        <form className="flex gap-2 mt-3" onSubmit={(e) => { e.preventDefault(); const id = new FormData(e.currentTarget).get("c") as string; if (id) run(async () => { const r = await bookFor(id, date, time); if (!r.error) setAdding(false); return r; }); }}>
-          <select name="c" className="input h-10" aria-label="Aluno" defaultValue="">
+        <form className="grid gap-2 mt-3" onSubmit={(e) => {
+          e.preventDefault();
+          const form = new FormData(e.currentTarget);
+          const id = String(form.get("c") ?? "");
+          const weeks = Number(form.get("weeks") ?? 1);
+          if (!id || pending) return;
+          const payload = JSON.stringify([id, date, time, weeks]);
+          if (series.current?.payload !== payload) series.current = { payload, id: crypto.randomUUID() };
+          const token = series.current.id;
+          run(async () => {
+            const r = weeks === 1 ? await bookFor(id, date, time) : await bookWeeklyFor(id, date, time, weeks, token);
+            if (!r.error) { setAdding(false); series.current = null; }
+            return r;
+          });
+        }}>
+          <select name="c" className="input h-10" aria-label="Aluno" defaultValue="" required disabled={pending}>
             <option value="" disabled>Escolha o aluno…</option>
             {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
-          <button className="btn-primary h-10" disabled={pending}>Agendar</button>
+          <label className="text-sm text-muted">Repetição semanal
+            <select name="weeks" className="input h-10 mt-1" defaultValue="1" disabled={pending}>
+              <option value="1">Somente esta aula</option>
+              {!past && Array.from({length:11},(_,i)=>i+2).map(n=><option key={n} value={n}>{n} semanas (mesmo dia e horário)</option>)}
+            </select>
+          </label>
+          <p className="text-xs text-muted">Se uma semana da série estiver indisponível, nenhuma nova aula será reservada.</p>
+          <button className="btn-primary h-10" disabled={pending}>{pending ? "Agendando…" : "Agendar"}</button>
         </form>
       )}
 
@@ -59,6 +83,7 @@ export function SlotCard({ date, time, capacity, booked, bookings, clients, bloc
               <div>
                 <p>{b.name}</p>
                 <p className={`text-xs ${b.status === "presente" ? "text-ok" : b.status === "falta" ? "text-danger" : "text-muted"}`}>{LABEL[b.status]}</p>
+                {b.status === "falta" && <a href={waLink(b.phone, absenceText(b.name, date, todayISO()))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 mt-1 rounded-full bg-[#25D366] text-white text-xs px-3 py-1">💬 Mandar mensagem no WhatsApp</a>}
               </div>
               {confirmCancel === b.id ? (
                 <div className="flex gap-1">

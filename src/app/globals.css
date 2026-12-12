@@ -2,32 +2,30 @@
 
 /* Tema provisório centralizado — substitua as cores oficiais aqui. */
 :root {
-  --bg: #f6f3ee;
+  --bg: #e8f1fb;
   --card: #ffffff;
-  --ink: #1f2a24;
-  --muted: #6b7570;
-  --line: #e7e2d9;
-  --brand: #3f5a4a;        /* verde-sálvia escuro */
+  --ink: #16202e;
+  --muted: #667085;
+  --line: #d8e3f0;
+  --brand: #4382c6;        /* azul */
   --brand-ink: #ffffff;
-  --brand-soft: #e3eae3;
+  --brand-soft: #dfeaf7;
   --accent: #b8913f;       /* dourado do logotipo */
   --danger: #b4483c;
   --ok: #3d7a52;
   --warn: #a8741a;
 }
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #131815;
-    --card: #1c2320;
-    --ink: #eef1ee;
-    --muted: #9aa59f;
-    --line: #2c3631;
-    --brand: #7fa08a;
-    --brand-ink: #0f1512;
-    --brand-soft: #24312a;
-    --accent: #d4ae5c;
-  }
-}
+/* Tema sempre claro (azul), mesmo com o celular no modo escuro. */
+:root { color-scheme: light; }
+html { background: #4686c9; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Celular: letras maiores (todo o app cresce junto) e sem rolagem lateral */
+@media (max-width: 767px) { html { font-size: 17.5px; } }
+html, body { overflow-x: clip; touch-action: manipulation; }
+/* Campos nunca abaixo de 16px: impede o iPhone de dar zoom sozinho */
+input, select, textarea { font-size: max(16px, 1rem) !important; }
+body { background: var(--bg); min-height: 100lvh; }
+/* Barra de baixo continua azul até a borda da tela */
+.sz-bottom-nav::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 40vh; background: #4686c9; }
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);
@@ -52,3 +50,25 @@ body { background: var(--bg); color: var(--ink); }
 @utility input { @apply w-full h-12 rounded-xl border border-line bg-card px-3 text-base outline-none focus:border-brand; }
 @utility label { @apply text-sm text-muted mb-1 block; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Abertura animada */
+@keyframes sz-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes sz-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes sz-draw { from { stroke-dashoffset: 600; opacity: .2; } to { stroke-dashoffset: 0; opacity: 1; } }
+@keyframes sz-kb { from { transform: scale(1.12); } to { transform: scale(1); } }
+.sz-rise { opacity: 0; animation: sz-rise .8s cubic-bezier(.2,.7,.2,1) forwards; }
+.sz-line { transform: scaleX(0); animation: sz-line .9s .6s ease-out forwards; }
+.sz-draw path, .sz-draw rect, .sz-draw circle, .sz-draw ellipse { stroke-dasharray: 600; animation: sz-draw 2s .8s ease-out both; }
+.sz-kenburns { animation: sz-kb 3.5s ease-out forwards; }
+@media (prefers-reduced-motion: reduce) { .sz-rise, .sz-line, .sz-draw *, .sz-kenburns { animation: none !important; opacity: 1; transform: none; } }
+
+/* Espaço da barra de status do celular acima da barra azul */
+.sz-safe-top { height: env(safe-area-inset-top); }
+@media (pointer: coarse) {
+  .sz-safe-top { height: calc(max(env(safe-area-inset-top), 50px) + 44px); }
+}
+
+@media print {
+  .sz-bottom-nav, .sz-top-bar { display: none !important; }
+  body { background: #fff !important; }
+}
