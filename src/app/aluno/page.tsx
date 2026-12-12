@@ -17,6 +17,12 @@ export default async function AlunoHome() {
   const { count } = await sb.from("bookings").select("id", { count: "exact", head: true })
     .eq("client_id", me!.id).in("status", ["presente", "reposicao"]).gte("class_date", monthStart);
   const { data: s } = await sb.from("student_settings").select("class_minutes").single();
+  const { data: noticeData, error: noticeError } = await sb.rpc("my_booking_notices");
+  const notices = (noticeData ?? []) as { id: string; kind: string; class_date: string; start_time: string }[];
+  const noticeTitles: Record<string, string> = {
+    confirmed: "Aula agendada", reminder_24h: "Lembrete: sua aula se aproxima",
+    reminder_1h: "Sua aula começa em breve", rescheduled: "Horário atualizado", canceled: "Aula cancelada",
+  };
   const name = firstName(me?.full_name);
 
   return (
@@ -48,6 +54,23 @@ export default async function AlunoHome() {
         <Link href="/aluno/agendar" className="btn-primary h-14 text-base"><CalendarPlus size={20} aria-hidden /> Agendar minha aula</Link>
         <Link href="/aluno/agendar#meus" className="btn-soft h-14 text-base"><ListChecks size={20} aria-hidden /> Meus agendamentos</Link>
       </div>
+      <section className="card space-y-3" aria-label="Avisos de agendamento">
+        <h2 className="font-serif text-xl">Seus avisos</h2>
+        {noticeError ? (
+          <p className="text-sm text-muted">Não foi possível consultar os avisos agora.</p>
+        ) : notices.length === 0 ? (
+          <p className="text-sm text-muted">Nenhum aviso recente.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {notices.map((notice) => (
+              <li key={notice.id} className="py-2">
+                <p className="font-semibold text-sm">{noticeTitles[notice.kind] ?? "Atualização de aula"}</p>
+                <p className="text-sm text-muted">{longDate(notice.class_date)} · {hhmm(notice.start_time)}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
       <InstallHint />
     </div>
   );
