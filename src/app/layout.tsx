@@ -1,3 +1,4 @@
+import { Splash } from "@/components/splash";
 import type { Metadata, Viewport } from "next";
 import { Inter, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
@@ -12,10 +13,10 @@ export const metadata: Metadata = {
   title: brand.name,
   description: "Agenda e gestão do estúdio " + brand.name,
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
 };
-export const viewport: Viewport = { themeColor: "#2b5a8f", width: "device-width", initialScale: 1, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#3567a3", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const sb = supabaseConfig();
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-dvh font-sans">
         {children}
         <SWRegister />
+        <Splash />
         {sb.ok ? (
           <script dangerouslySetInnerHTML={{ __html: `window.__SB__=${JSON.stringify({ url: sb.url, key: sb.key }).replace(/</g, "\\u003c")}` }} />
         ) : (

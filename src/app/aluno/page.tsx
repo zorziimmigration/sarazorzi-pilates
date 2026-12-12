@@ -1,8 +1,6 @@
-import { PilatesArt } from "@/components/pilates-art";
 import Link from "next/link";
 import { CalendarPlus, CheckCircle2, ListChecks } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
-import { Logo } from "@/components/logo";
 import { InstallHint } from "@/components/install-hint";
 import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName } from "@/lib/format";
 
@@ -28,14 +26,19 @@ export default async function AlunoHome() {
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center justify-between"><Logo small /></header>
-      <div>
+      <div className="relative -mx-5 -mt-5 h-52 overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/brand/studio-hero.jpg" alt="Estúdio de pilates" className="h-full w-full object-cover object-[50%_65%]" />
+        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/10 to-transparent" />
+      </div>
+      <div className="-mt-10 relative">
         <h1 className="font-serif text-3xl">Olá{name ? `, ${name}` : ""}!</h1>
         <p className="text-muted">Seu momento de cuidar de você.</p>
       </div>
 
-      <section className="relative overflow-hidden [&>*:not(svg)]:relative rounded-3xl bg-gradient-to-br from-[#3567a3] to-[#244d82] text-brand-ink p-6" aria-label="Sua próxima aula">
-        <PilatesArt className="pointer-events-none absolute -right-6 -bottom-4 w-64 text-[#c9a352] opacity-25" />
+      <section className="relative overflow-hidden [&>*:not([aria-hidden])]:relative shadow-lg rounded-3xl bg-gradient-to-br from-[#4a86c8] to-[#3567a3] text-brand-ink p-6" aria-label="Sua próxima aula">
+        <div className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35" style={{ backgroundImage: "url(/brand/reformer.jpg)" }} aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#3f7cc0]/90 via-[#3567a3]/75 to-[#2b5a8f]/40" aria-hidden />
         <p className="text-xs tracking-widest opacity-80">SUA PRÓXIMA AULA</p>
         {next ? (
           <>

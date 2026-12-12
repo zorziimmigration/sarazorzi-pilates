@@ -3,7 +3,6 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { sendCode, verifyCode } from "./actions";
 import { brand } from "@/lib/brand";
-import { PilatesArt } from "@/components/pilates-art";
 import { Logo } from "@/components/logo";
 
 export default function Entrar() {
@@ -29,14 +28,16 @@ export default function Entrar() {
   };
 
   return (
-    <main className="min-h-dvh flex flex-col bg-[radial-gradient(120%_80%_at_50%_0%,#4a7cb5_0%,#30609a_55%,#224a7d_100%)] text-white">
-      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-10 text-center">
+    <main className="relative min-h-dvh flex flex-col text-white bg-[#3f74b3]">
+      <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/studio-hero.jpg)" }} aria-hidden />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#3f74b3]/55 via-[#2f62a0]/45 to-[#1f4373]/80" aria-hidden />
+      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-10 text-center relative">
         <Logo large />
         <div className="mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#c9a352] to-transparent" aria-hidden />
         <p className="mt-5 font-serif text-xl text-[#e9dcc0] italic">Seu momento de cuidar de você.</p>
-        <PilatesArt className="mt-8 w-full max-w-sm text-[#c9a352] opacity-80" />
+        
       </section>
-      <section className="bg-bg text-ink rounded-t-[2rem] px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,.25)]">
+      <section className="relative bg-bg text-ink rounded-t-[2rem] px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,.25)]">
         <div className="max-w-md mx-auto">
       <h1 className="font-serif text-4xl mb-2">{step === "email" ? "Bem-vinda(o)!" : "Confira seu e-mail"}</h1>
       <p className="text-muted mb-6">

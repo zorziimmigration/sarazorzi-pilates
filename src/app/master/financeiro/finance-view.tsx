@@ -91,7 +91,7 @@ export function FinanceDashboard({s,hist}:{s:Summary;hist:{month:string;s:Summar
   if(goal>0&&profit>=goal*0.8&&profit<goal)alerts.push("Você está perto de bater a meta de lucro do mês.");
   if(profit>=goal&&goal>0)alerts.push("Meta de lucro do mês atingida. Parabéns!");
   return <div className="space-y-4">
-    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#3567a3] to-[#244d82] text-white p-6 shadow-lg">
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#4a86c8] to-[#3567a3] text-white p-6 shadow-lg">
       <div className="flex justify-between items-center text-sm opacity-90"><span>Lucro líquido do mês</span><button type="button" onClick={()=>setHidden(v=>!v)} className="rounded-full bg-white/15 px-3 py-1 text-xs">{hidden?"Mostrar":"Ocultar"}</button></div>
       <p className="font-serif text-5xl mt-2">{money(profit)}</p>
       <p className="mt-2 text-sm"><span className={"rounded-full px-2 py-0.5 "+((growth??0)>=0?"bg-emerald-400/25":"bg-red-400/30")}>{fmtPct(growth)}</span> <span className="opacity-80">vs. mês anterior</span></p>
