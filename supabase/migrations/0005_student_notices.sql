@@ -2,7 +2,7 @@
 begin;
 create function public.my_booking_notices()
 returns table(id uuid,kind text,class_date date,start_time time,due_at timestamptz)
-language sql volatile security definer set search_path=public as $
+language sql volatile security definer set search_path=public as $$
   with cutoff as materialized (select clock_timestamp() as current_time_at)
   select j.id,j.kind,b.class_date,b.start_time,j.due_at
   from public.booking_notification_jobs j
