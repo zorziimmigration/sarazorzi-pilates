@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -16,24 +16,39 @@ export function Booker({ minutes, maxDays, studio, cancelHours, clientId, onDone
   const [time, setTime] = useState<string | null>(null);
   const [state, setState] = useState<"idle" | "saving" | "done">("idle");
   const [err, setErr] = useState<string | null>(null);
-  const key = useRef(crypto.randomUUID());
+  const key = useRef<string | null>(null);
+  const [reload, setReload] = useState(0);
   const days = useMemo(() => Array.from({ length: 6 }, (_, i) => addDays(week, i)), [week]);
   const lastDay = addDays(today, maxDays);
 
-  const load = useCallback(async () => {
-    setSlots(null);
-    const { data, error } = await supabaseBrowser().rpc("availability", { p_from: week, p_to: addDays(week, 5) });
-    if (error) setErr("Sem conexão. Tente novamente."); else setSlots(data as Slot[]);
-  }, [week]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const { data, error } = await supabaseBrowser().rpc("availability", { p_from: week, p_to: addDays(week, 5) });
+        if (!active) return;
+        if (error) { setErr("Sem conexão. Tente novamente."); setSlots([]); }
+        else setSlots((data ?? []) as Slot[]);
+      } catch {
+        if (active) { setErr("Sem conexão. Tente novamente."); setSlots([]); }
+      }
+    }
+    void load();
+    return () => { active = false; };
+  }, [week, reload]);
+  const refresh = () => { setSlots(null); setReload(v => v + 1); };
+  const changeWeek = (next: string) => {
+    setWeek(next); setDay(next < today ? today : next); setTime(null); setErr(null); setSlots(null); key.current = null;
+  };
 
   const daySlots = (slots ?? []).filter((s) => s.class_date === day && (day > today || hhmm(s.start_time) > nowHHMM()));
 
   const confirm = async () => {
     if (!time || state === "saving") return;
     setState("saving"); setErr(null);
+    key.current ??= crypto.randomUUID();
     const { error } = await supabaseBrowser().rpc("book_class", { p_date: day, p_time: time, p_client: clientId ?? null, p_key: key.current });
-    if (error) { setErr(friendlyError(error.message)); setState("idle"); key.current = crypto.randomUUID(); load(); return; }
+    if (error) { setErr(friendlyError(error.message)); setState("idle"); refresh(); return; }
     setState("done");
   };
 
@@ -48,7 +63,7 @@ export function Booker({ minutes, maxDays, studio, cancelHours, clientId, onDone
         <p className="text-muted">{longDate(day)} · {hhmm(time!)} – {endTime(time!, minutes)}</p>
         <div className="grid gap-2 pt-2">
           {clientId ? (
-            <button className="btn-primary" onClick={() => { setState("idle"); setTime(null); key.current = crypto.randomUUID(); load(); onDone?.(); }}>Concluir</button>
+            <button className="btn-primary" onClick={() => { setState("idle"); setTime(null); key.current = null; refresh(); onDone?.(); }}>Concluir</button>
           ) : (
             <>
               <Link href="/aluno" className="btn-primary">Voltar ao início</Link>
@@ -66,8 +81,8 @@ export function Booker({ minutes, maxDays, studio, cancelHours, clientId, onDone
         <div className="flex items-center justify-between mb-2">
           <p className="text-sm text-muted">1. Escolha o dia</p>
           <div className="flex gap-1">
-            <button aria-label="Semana anterior" className="btn h-9 px-2" disabled={week <= mondayOf(today)} onClick={() => setWeek(addDays(week, -7))}><ChevronLeft size={18} /></button>
-            <button aria-label="Próxima semana" className="btn h-9 px-2" disabled={addDays(week, 7) > lastDay} onClick={() => setWeek(addDays(week, 7))}><ChevronRight size={18} /></button>
+            <button aria-label="Semana anterior" className="btn h-9 px-2" disabled={state === "saving" || week <= mondayOf(today)} onClick={() => changeWeek(addDays(week, -7))}><ChevronLeft size={18} /></button>
+            <button aria-label="Próxima semana" className="btn h-9 px-2" disabled={state === "saving" || addDays(week, 7) > lastDay} onClick={() => changeWeek(addDays(week, 7))}><ChevronRight size={18} /></button>
           </div>
         </div>
         <div className="grid grid-cols-6 gap-2" role="radiogroup" aria-label="Dia">
@@ -75,7 +90,7 @@ export function Booker({ minutes, maxDays, studio, cancelHours, clientId, onDone
             const disabled = d < today || d > lastDay;
             const sel = d === day;
             return (
-              <button key={d} role="radio" aria-checked={sel} disabled={disabled} onClick={() => { setDay(d); setTime(null); }}
+              <button key={d} role="radio" aria-checked={sel} disabled={disabled || state === "saving"} onClick={() => { setDay(d); setTime(null); key.current = null; }}
                 className={`rounded-xl py-3 border text-center transition ${sel ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"} disabled:opacity-35`}>
                 <span className="block text-xs capitalize">{weekdayShort(d)}</span>
                 <span className="block text-lg font-semibold">{dayNum(d)}</span>
@@ -99,7 +114,7 @@ export function Booker({ minutes, maxDays, studio, cancelHours, clientId, onDone
               const disabled = free === 0 || s.mine;
               const sel = time === t;
               return (
-                <button key={t} role="radio" aria-checked={sel} disabled={disabled} onClick={() => setTime(t)}
+                <button key={t} role="radio" aria-checked={sel} disabled={disabled || state === "saving"} onClick={() => { if (time !== t) key.current = null; setTime(t); }}
                   className={`rounded-xl p-3 text-left border transition ${sel ? "border-brand ring-2 ring-brand bg-brand-soft" : "border-line bg-card"} disabled:opacity-45`}>
                   <span className="block text-xl font-semibold">{t}</span>
                   <span className="block text-sm text-muted">
@@ -121,7 +136,7 @@ export function Booker({ minutes, maxDays, studio, cancelHours, clientId, onDone
         </div>
       )}
       {err && <p role="alert" className="text-danger text-sm">{err}</p>}
-      <button className="btn-primary w-full" disabled={!time || state === "saving"} onClick={confirm}>
+      <button className="btn-primary w-full" disabled={!time || slots === null || state === "saving"} onClick={confirm}>
         {state === "saving" ? "Confirmando…" : "Confirmar agendamento"}
       </button>
     </div>
