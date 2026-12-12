@@ -2,14 +2,14 @@
 
 /* Tema provisório centralizado — substitua as cores oficiais aqui. */
 :root {
-  --bg: #f5f8fc;
+  --bg: #eef4fb;
   --card: #ffffff;
   --ink: #16202e;
   --muted: #667085;
-  --line: #e2e7ef;
-  --brand: #3567a3;        /* azul */
+  --line: #d8e3f0;
+  --brand: #4382c6;        /* azul */
   --brand-ink: #ffffff;
-  --brand-soft: #e6eef9;
+  --brand-soft: #dfeaf7;
   --accent: #b8913f;       /* dourado do logotipo */
   --danger: #b4483c;
   --ok: #3d7a52;

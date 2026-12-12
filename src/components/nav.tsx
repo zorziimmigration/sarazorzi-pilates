@@ -24,14 +24,14 @@ export function BottomNav({ kind }: { kind: keyof typeof sets }) {
   const items = sets[kind];
   return (
     <nav aria-label="Navegação principal"
-      className="fixed bottom-0 inset-x-0 bg-card/95 backdrop-blur border-t border-line pb-[env(safe-area-inset-bottom)] z-20 md:top-0 md:right-auto md:w-56 md:border-t-0 md:border-r md:pt-8">
+      className="fixed bottom-0 inset-x-0 bg-gradient-to-r from-[#5a95d3] to-[#4686c9] text-white shadow-[0_-4px_16px_rgba(0,0,0,.12)] pb-[env(safe-area-inset-bottom)] z-20 md:top-0 md:right-auto md:w-56 md:bg-gradient-to-b md:pt-8">
       <ul className="flex md:flex-col max-w-xl mx-auto md:px-3 md:gap-1">
         {items.map(({ href, label, icon: Icon }) => {
           const active = href === `/${kind}` ? path === href : path.startsWith(href);
           return (
             <li key={href} className="flex-1">
               <Link href={href} aria-current={active ? "page" : undefined}
-                className={`flex flex-col md:flex-row items-center md:gap-3 gap-1 py-2 md:px-3 md:py-3 rounded-xl text-[11px] md:text-sm ${active ? "text-brand font-semibold md:bg-brand-soft" : "text-muted"}`}>
+                className={`flex flex-col md:flex-row items-center md:gap-3 gap-1 py-2 md:px-3 md:py-3 rounded-xl text-[11px] md:text-sm ${active ? "text-white font-semibold bg-white/20" : "text-white/75"}`}>
                 <Icon size={22} aria-hidden />
                 {label}
               </Link>

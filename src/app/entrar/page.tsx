@@ -30,7 +30,7 @@ export default function Entrar() {
   return (
     <main className="relative min-h-dvh flex flex-col text-white bg-[#3f74b3]">
       <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/studio-hero.jpg)" }} aria-hidden />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#3f74b3]/55 via-[#2f62a0]/45 to-[#1f4373]/80" aria-hidden />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#5a95d3]/55 via-[#4686c9]/40 to-[#2f68a8]/75" aria-hidden />
       <section className="flex-1 flex flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-10 text-center relative">
         <Logo large />
         <div className="mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#c9a352] to-transparent" aria-hidden />

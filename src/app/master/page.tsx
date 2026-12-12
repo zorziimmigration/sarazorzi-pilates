@@ -42,9 +42,9 @@ export default async function Central() {
         <p className="text-muted">{longDate(today)}</p>
       </header>
 
-      <section className="relative overflow-hidden [&>*:not([aria-hidden])]:relative shadow-lg rounded-3xl bg-gradient-to-br from-[#4a86c8] to-[#3567a3] text-brand-ink p-6">
+      <section className="relative overflow-hidden [&>*:not([aria-hidden])]:relative shadow-lg rounded-3xl bg-gradient-to-br from-[#5a95d3] to-[#4382c6] text-brand-ink p-6">
         <div className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35" style={{ backgroundImage: "url(/brand/reformer.jpg)" }} aria-hidden />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#3f7cc0]/90 via-[#3567a3]/75 to-[#2b5a8f]/40" aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#5a95d3]/90 via-[#4686c9]/75 to-[#3a76b8]/40" aria-hidden />
         {next ? (
           <>
             <p className="text-xs tracking-widest opacity-80">PRÓXIMA TURMA · {nextLabel}</p>

@@ -18,7 +18,7 @@ export function Splash() {
     <div onClick={() => { setLeaving(true); setTimeout(() => setShow(false), 500); }}
       className={`fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden text-white transition-opacity duration-700 ${leaving ? "opacity-0" : "opacity-100"}`}>
       <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/studio-hero.jpg)" }} />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#3f74b3]/70 via-[#2b5a8f]/60 to-[#1f4373]/85" />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#5a95d3]/70 via-[#4686c9]/55 to-[#2f68a8]/80" />
       <div className="relative flex flex-col items-center px-8 text-center">
         <p className="sz-rise text-sm tracking-[.35em] text-[#f1e2bd]" style={{ animationDelay: ".1s" }}>BEM-VINDA(O) AO</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
