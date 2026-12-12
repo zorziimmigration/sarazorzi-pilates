@@ -6,10 +6,10 @@ const MILESTONES = [1, 10, 25, 50, 100, 200];
 
 export default async function Jornada() {
   const { sb, user } = await requireRole("student");
-  const { data: me } = await sb.from("clients").select("id, full_name, joined_on").eq("user_id", user.id).single();
+  const { data: me } = await sb.from("student_profile").select("id, full_name, joined_on").eq("user_id", user.id).single();
   const { data: done } = await sb.from("bookings").select("class_date")
     .eq("client_id", me!.id).in("status", ["presente", "reposicao"]).order("class_date");
-  const { data: s } = await sb.from("settings").select("class_minutes").single();
+  const { data: s } = await sb.from("student_settings").select("class_minutes").single();
   const list = done ?? [];
   const total = list.length;
   const today = todayISO();
