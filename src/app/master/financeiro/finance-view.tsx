@@ -1,5 +1,5 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { financeAction } from "./actions";
 import { brl } from "@/lib/format";
 
@@ -43,7 +43,7 @@ export function FinanceForms({categories,entries,today,month}:{categories:Catego
   </div>;
 }
 export function FinanceDashboard({s}:{s:Summary}) {
-  const [hidden,toggle]=useActionState(async (prev:boolean)=>!prev,false);
+  const [hidden,setHidden]=useState(false);
   const net=s.gross-s.deductions, grossProfit=net-s.direct_cost, ebitda=grossProfit-s.operating_expense;
   const operational=ebitda-s.depreciation, beforeTax=operational+s.financial_income-s.financial_expense, profit=beforeTax-s.profit_tax;
   const money=(n:number)=>hidden?"••••••":brl(n);
@@ -51,7 +51,7 @@ export function FinanceDashboard({s}:{s:Summary}) {
     ["Receita bruta",s.gross,true],["Deduções",-s.deductions,false],["Receita líquida",net,true],["Custos diretos",-s.direct_cost,false],["Lucro bruto",grossProfit,true],["Despesas operacionais",-s.operating_expense,false],["EBITDA",ebitda,true],["Depreciação",-s.depreciation,false],["Resultado operacional",operational,true],["Receitas financeiras",s.financial_income,false],["Despesas financeiras",-s.financial_expense,false],["Antes dos tributos sobre lucro",beforeTax,true],["Tributos sobre lucro",-s.profit_tax,false],["Lucro líquido",profit,true]
   ];
   return <div className="space-y-4">
-    <section className="rounded-3xl bg-brand text-brand-ink p-5 space-y-2"><div className="flex justify-between items-center"><span className="text-sm">Lucro líquido do mês</span><form action={toggle}><button type="submit" className="text-sm underline">{hidden?"Mostrar":"Ocultar"}</button></form></div><p className="font-serif text-4xl">{money(profit)}</p><p className="text-sm">Margem sobre receita líquida: {hidden?"•••":net>0?(profit/net*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"}</p></section>
+    <section className="rounded-3xl bg-brand text-brand-ink p-5 space-y-2"><div className="flex justify-between items-center"><span className="text-sm">Lucro líquido do mês</span><button type="button" onClick={()=>setHidden(v=>!v)} className="text-sm underline">{hidden?"Mostrar":"Ocultar"}</button></div><p className="font-serif text-4xl">{money(profit)}</p><p className="text-sm">Margem sobre receita líquida: {hidden?"•••":net>0?(profit/net*100).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%":"—"}</p></section>
     <div className="grid grid-cols-2 gap-3">{[["Faturamento",s.gross],["Pró-labore",s.owner_salary],["Mensalidades a receber",s.fee_expected-s.fee_received],["Mensalidades vencidas",s.fee_overdue]].map(([label,value])=><div className="card" key={String(label)}><p className="text-muted text-sm">{label}</p><p className="font-semibold text-lg">{money(Number(value))}</p></div>)}</div>
     <section className="card space-y-3"><h2 className="font-serif text-xl">DRE gerencial</h2><p className="text-muted text-xs">Regime de competência • valores lançados, não necessariamente recebidos.</p>{lines.map(([label,value,strong])=><div className={"flex justify-between gap-3 border-b border-line pb-2 text-sm "+(strong?"font-semibold":"")} key={label}><span>{label}</span><span className="whitespace-nowrap tabular-nums">{money(value)}</span></div>)}</section>
     <section className="card space-y-3"><h2 className="font-serif text-xl">Movimentação de caixa do mês</h2><p className="text-muted text-xs">Regime de caixa • somente liquidações efetivas; não inclui saldo inicial.</p>{[["Entradas",s.cash_in],["Saídas",s.cash_out],["Variação de caixa",s.cash_in-s.cash_out]].map(([label,value])=><div key={String(label)} className="flex justify-between text-sm"><span>{label}</span><strong>{money(Number(value))}</strong></div>)}</section>
