@@ -1,9 +1,11 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import { Check, X, Lock, UserPlus, MoreHorizontal } from "lucide-react";
+import { waLink, absenceText } from "@/lib/wa";
+import { todayISO } from "@/lib/format";
 import { bookFor, bookWeeklyFor, setAttendance, cancelBooking, setSlotOverride } from "../actions";
 
-type Bk = { id: string; status: string; name: string };
+type Bk = { id: string; status: string; name: string; phone?: string | null };
 const LABEL: Record<string, string> = { agendado: "Agendado", confirmado: "Confirmado", presente: "Presente", falta: "Falta", cancelado: "Cancelado", cancelado_tarde: "Cancelado fora do prazo", reposicao: "Reposição" };
 
 export function SlotCard({ date, time, capacity, booked, bookings, clients, blocked, overrideCap, past }:
@@ -81,6 +83,7 @@ export function SlotCard({ date, time, capacity, booked, bookings, clients, bloc
               <div>
                 <p>{b.name}</p>
                 <p className={`text-xs ${b.status === "presente" ? "text-ok" : b.status === "falta" ? "text-danger" : "text-muted"}`}>{LABEL[b.status]}</p>
+                {b.status === "falta" && <a href={waLink(b.phone, absenceText(b.name, date, todayISO()))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 mt-1 rounded-full bg-[#25D366] text-white text-xs px-3 py-1">💬 Mandar mensagem no WhatsApp</a>}
               </div>
               {confirmCancel === b.id ? (
                 <div className="flex gap-1">

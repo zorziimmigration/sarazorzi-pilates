@@ -7,7 +7,7 @@ export type Category = {code:string;label:string;kind:string;cash_direction:numb
 export type Entry = {id:string;description:string;label:string;amount_cents:number;settled:number;due_on:string;cash_direction:number;category_code:string};
 export type Summary = {gross:number;deductions:number;direct_cost:number;operating_expense:number;depreciation:number;financial_income:number;financial_expense:number;profit_tax:number;owner_salary:number;fee_expected:number;fee_received:number;fee_overdue:number;cash_in:number;cash_out:number;entry_count:number;entries:Entry[];categories:{category_code:string;label:string;kind:string;total:number}[]};
 
-function ActionForm({children,button,action}:{children?:React.ReactNode;button:string;action:string}) {
+export function ActionForm({children,button,action}:{children?:React.ReactNode;button:string;action:string}) {
   const [state,submit,pending] = useActionState(financeAction,{});
   return <form action={submit} className="space-y-3">
     <input type="hidden" name="action" value={action}/>
@@ -113,3 +113,27 @@ export function FinanceDashboard({s,hist}:{s:Summary;hist:{month:string;s:Summar
       <p className="text-muted text-xs pt-2">Caixa do mês (somente liquidações efetivas)</p>{[["Entradas",s.cash_in],["Saídas",s.cash_out],["Variação de caixa",s.cash_in-s.cash_out]].map(([label,value])=><div key={String(label)} className="flex justify-between text-sm"><span>{label}</span><strong>{money(Number(value))}</strong></div>)}</div></details>
   </div>;
 }
+
+export type Fixed = {id:string;category_code:string;description:string;amount_cents:number;due_day:number;active:boolean};
+export function FixedExpenses({fixed,categories,month}:{fixed:Fixed[];categories:Category[];month:string}) {
+  const total=fixed.filter(f=>f.active).reduce((a,f)=>a+f.amount_cents,0);
+  const label=(c:string)=>categories.find(x=>x.code===c)?.label??c;
+  return <div className="space-y-3">
+    {fixed.length===0&&<p className="text-muted text-sm">Cadastre aluguel, energia, contador, internet e outras contas que se repetem todo mês.</p>}
+    <ul className="divide-y divide-line">{fixed.map(f=><li key={f.id} className={"py-2 flex items-center justify-between gap-2 "+(f.active?"":"opacity-50")}>
+      <div><p className="text-sm font-medium">{f.description}</p><p className="text-xs text-muted">{label(f.category_code)} • dia {f.due_day}</p></div>
+      <div className="flex items-center gap-2"><span className="text-sm tabular-nums">{brl(f.amount_cents)}</span>
+        <ToggleFixed id={f.id} active={f.active}/></div></li>)}</ul>
+    {fixed.length>0&&<p className="text-sm flex justify-between font-semibold"><span>Total fixo por mês</span><span>{brl(total)}</span></p>}
+    <ActionForm action="fixed_generate" button="Lançar despesas fixas neste mês"><input type="hidden" name="month" value={month+"-01"}/></ActionForm>
+    <details><summary className="cursor-pointer text-sm text-brand">+ Nova despesa fixa</summary><div className="mt-3"><ActionForm action="fixed_add" button="Salvar despesa fixa">
+      <label className="label">Categoria<select className="input mt-1" name="category" required defaultValue=""><option value="" disabled>Selecione</option>{categories.filter(c=>c.cash_direction===-1).map(c=><option key={c.code} value={c.code}>{c.label}</option>)}</select></label>
+      <label className="label">Descrição<input className="input mt-1" name="description" required maxLength={200} placeholder="Ex.: aluguel da sala"/></label>
+      <label className="label">Valor por mês (R$)<input className="input mt-1" name="amount" inputMode="decimal" placeholder="1500,00" required/></label>
+      <label className="label">Dia do vencimento<input className="input mt-1" name="due_day" type="number" min={1} max={31} defaultValue={10} required/></label>
+    </ActionForm></div></details>
+  </div>;
+}
+function ToggleFixed({id,active}:{id:string;active:boolean}){const [,submit,pending]=useActionState(financeAction,{});
+  return <form action={submit}><input type="hidden" name="action" value="fixed_toggle"/><input type="hidden" name="id" value={id}/><input type="hidden" name="active" value={active?"0":"1"}/>
+    <button className="btn h-8 px-2 text-xs border border-line" disabled={pending}>{active?"Pausar":"Ativar"}</button></form>;}

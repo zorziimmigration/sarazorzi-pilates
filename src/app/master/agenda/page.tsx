@@ -26,7 +26,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   if (view === "dia") {
     const [{ data: avail }, { data: books }] = await Promise.all([
       sb.rpc("availability", { p_from: d, p_to: d }),
-      sb.from("bookings").select("id, start_time, status, clients(full_name, email)").eq("class_date", d).order("created_at"),
+      sb.from("bookings").select("id, start_time, status, clients(full_name, email, phone)").eq("class_date", d).order("created_at"),
     ]);
     const { data: ovs } = await sb.from("slot_overrides").select("start_time, blocked, capacity").eq("class_date", d);
     return (
@@ -43,8 +43,8 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
             {((avail ?? []) as Avail[]).map((a) => {
               const t = hhmm(a.start_time);
               const list = (books ?? []).filter((b) => hhmm(b.start_time) === t).map((b) => {
-                const c = b.clients as unknown as { full_name: string | null; email: string };
-                return { id: b.id, status: b.status, name: c?.full_name || c?.email };
+                const c = b.clients as unknown as { full_name: string | null; email: string; phone: string | null };
+                return { id: b.id, status: b.status, name: c?.full_name || c?.email, phone: c?.phone };
               });
               const ov = (ovs ?? []).find((o) => o.start_time && hhmm(o.start_time) === t);
               return <SlotCard key={t} date={d} time={t} capacity={a.capacity} booked={a.booked} bookings={list}
