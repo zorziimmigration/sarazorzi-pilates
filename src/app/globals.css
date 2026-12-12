@@ -17,7 +17,10 @@
 }
 /* Tema sempre claro (azul), mesmo com o celular no modo escuro. */
 :root { color-scheme: light; }
-html, body { background: var(--bg); }
+html { background: #4686c9; }
+body { background: var(--bg); min-height: 100lvh; }
+/* Barra de baixo continua azul até a borda da tela */
+.sz-bottom-nav::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 40vh; background: #4686c9; }
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);

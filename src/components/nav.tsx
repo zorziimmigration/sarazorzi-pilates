@@ -24,7 +24,7 @@ export function BottomNav({ kind }: { kind: keyof typeof sets }) {
   const items = sets[kind];
   return (
     <nav aria-label="Navegação principal"
-      className="fixed bottom-0 inset-x-0 bg-gradient-to-r from-[#5a95d3] to-[#4686c9] text-white shadow-[0_-4px_16px_rgba(0,0,0,.12)] pb-[env(safe-area-inset-bottom)] z-20 md:top-0 md:right-auto md:w-56 md:bg-gradient-to-b md:pt-8">
+      className="sz-bottom-nav fixed bottom-0 inset-x-0 bg-gradient-to-r from-[#5a95d3] to-[#4686c9] text-white shadow-[0_-4px_16px_rgba(0,0,0,.12)] pb-[env(safe-area-inset-bottom)] z-20 md:top-0 md:right-auto md:w-56 md:bg-gradient-to-b md:pt-8">
       <ul className="flex md:flex-col max-w-xl mx-auto md:px-3 md:gap-1">
         {items.map(({ href, label, icon: Icon }) => {
           const active = href === `/${kind}` ? path === href : path.startsWith(href);
