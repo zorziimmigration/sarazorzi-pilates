@@ -22,6 +22,7 @@ language plpgsql security definer set search_path = public as $$
 begin
  if new.email_confirmed_at is null or new.email is null then return new; end if;
  if exists(select 1 from public.user_roles where user_id=new.id) then return new; end if;
+ perform pg_catalog.pg_advisory_xact_lock(78164203,1);
  perform 1 from public.settings where id=1 for update;
  if exists(select 1 from public.settings where id=1 and lower(master_email::text)=lower(new.email))
  and not exists(select 1 from public.user_roles where role='master') then
@@ -78,6 +79,26 @@ create trigger agenda_slots_lock before insert or update or delete on public.tim
 create trigger agenda_overrides_lock before insert or update or delete on public.slot_overrides for each statement execute function public.agenda_lock();
 create trigger agenda_clients_lock before update or delete on public.clients for each statement execute function public.agenda_lock();
 create trigger agenda_bookings_lock before insert or update or delete on public.bookings for each statement execute function public.agenda_lock();
+
+-- Um override não pode inventar uma turma fora do horário semanal ativo.
+create or replace function public.slot_capacity(p_date date,p_time time) returns int
+language plpgsql stable security definer set search_path=public as $
+declare cap int; ov public.slot_overrides;
+begin
+ select capacity into cap from public.time_slots where weekday=extract(isodow from p_date)::int and start_time=p_time and active;
+ if not found then return 0; end if;
+ select * into ov from public.slot_overrides where class_date=p_date and start_time is null;
+ if found then
+ if ov.blocked then return 0; end if;
+ cap:=coalesce(ov.capacity,cap);
+ end if;
+ select * into ov from public.slot_overrides where class_date=p_date and start_time=p_time;
+ if found then
+ if ov.blocked then return 0; end if;
+ cap:=coalesce(ov.capacity,cap);
+ end if;
+ return cap;
+end $;
 
 -- Rejeitar alterações de agenda que deixariam reservas futuras sem vaga.
 create function public.agenda_validate_capacity() returns trigger language plpgsql security definer set search_path=public as $$
