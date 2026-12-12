@@ -13,12 +13,18 @@ export async function saveClient(_: unknown, fd: FormData) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Informe um e-mail válido." };
   const due = fd.get("due_day") ? Number(fd.get("due_day")) : null;
   if (due !== null && (due < 1 || due > 31)) return { error: "Dia de vencimento entre 1 e 31." };
+  const weekly = fd.get("weekly_sessions") ? Number(fd.get("weekly_sessions")) : null;
+  const price = toCents(fd.get("session_price"));
+  let fee = toCents(fd.get("fee"));
+  if (fee === null && weekly && price !== null) fee = price * weekly * 4;
   const row = {
     email,
     full_name: String(fd.get("full_name") ?? "").trim() || null,
     phone: String(fd.get("phone") ?? "").trim() || null,
     birth_date: String(fd.get("birth_date") ?? "") || null,
-    monthly_fee_cents: toCents(fd.get("fee")),
+    monthly_fee_cents: fee,
+    weekly_sessions: weekly,
+    session_price_cents: price,
     due_day: due,
     admin_notes: String(fd.get("admin_notes") ?? "").trim() || null,
   };

@@ -2,14 +2,14 @@
 
 /* Tema provisório centralizado — substitua as cores oficiais aqui. */
 :root {
-  --bg: #f6f3ee;
+  --bg: #f4f6fa;
   --card: #ffffff;
-  --ink: #1f2a24;
-  --muted: #6b7570;
-  --line: #e7e2d9;
-  --brand: #3f5a4a;        /* verde-sálvia escuro */
+  --ink: #16202e;
+  --muted: #667085;
+  --line: #e2e7ef;
+  --brand: #1d3557;        /* azul-marinho */
   --brand-ink: #ffffff;
-  --brand-soft: #e3eae3;
+  --brand-soft: #e5ebf4;
   --accent: #b8913f;       /* dourado do logotipo */
   --danger: #b4483c;
   --ok: #3d7a52;
@@ -17,14 +17,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #131815;
-    --card: #1c2320;
-    --ink: #eef1ee;
-    --muted: #9aa59f;
-    --line: #2c3631;
-    --brand: #7fa08a;
-    --brand-ink: #0f1512;
-    --brand-soft: #24312a;
+    --bg: #0e1520;
+    --card: #162132;
+    --ink: #eef2f7;
+    --muted: #98a2b3;
+    --line: #26344a;
+    --brand: #8fb0dd;
+    --brand-ink: #0e1520;
+    --brand-soft: #1c2b42;
     --accent: #d4ae5c;
   }
 }
