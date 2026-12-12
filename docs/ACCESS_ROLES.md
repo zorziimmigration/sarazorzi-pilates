@@ -10,9 +10,9 @@ Solicitação do proprietário: Jonatas terá o login Master, Sara terá o login
 
 A divisão detalhada de permissões operacionais acima é proposta para implementação, preservando a autonomia de Sara na gestão do estúdio. A identidade de cada conta será configurada por e-mail confirmado, sem credenciais no repositório.
 
-## Implementação pendente
+## Implementação e validação
 
-O MVP possui somente os papéis master e student. Adicionar admin por migração aditiva, sem alterar a main nem elevar privilégios automaticamente. Preservar is_master como verificação exclusiva do proprietário e adicionar uma verificação de acesso operacional que aceite master ou admin autorizados e ativos. Revisar individualmente as políticas RLS, RPCs, rotas, telas, autenticação e configurações críticas para conceder acesso operacional sem permitir escalada. Atribuição/revogação de admin deve ser auditada e protegida por autorização no servidor/banco. Manter proteção das identidades e evitar que alterações cadastrais transfiram privilégios.
+A migração 0007 adiciona o perfil admin, preserva is_master e introduz is_studio_operator. O painel permite configurar e revogar o acesso administrativo por e-mail, exclusivamente pelo Master. As políticas e RPCs operacionais foram adaptadas. O teste automatizado da revisão fbd1fe90fe1427a53e1d823371a6ea15ef1fadb5 passou, incluindo revogação e isolamento do Master.
 
 ## Critérios de aceite
 
@@ -24,4 +24,4 @@ O MVP possui somente os papéis master e student. Adicionar admin por migração
 6. Preservar os testes de concorrência, financeiro, avisos e reservas recorrentes; acrescentar testes de isolamento e escalada de privilégios.
 7. Validar o procedimento de instalação e, se houver dados existentes, migração das contas antes de publicação.
 
-Status: requisito registrado; terceiro perfil ainda não implementado nem homologado.
+Status: implementado e aprovado nos testes automatizados; login real, configuração das contas e homologação em dispositivo continuam pendentes.
