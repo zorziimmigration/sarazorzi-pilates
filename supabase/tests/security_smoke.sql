@@ -76,6 +76,58 @@ begin
   raise exception 'Expected ACESSO_NEGADO';
  exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
 end $$;
+-- Finance acceptance checks in the same disposable transaction.
+do $$
+declare
+ today date := (now() at time zone 'America/Sao_Paulo')::date;
+ m date := date_trunc('month',today)::date;
+ client uuid := '00000000-0000-4000-8000-000000000012';
+ fee uuid; expense uuid; dep uuid; totals jsonb;
+begin
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+ update public.clients set status='ativo',monthly_fee_cents=35000,due_day=31,joined_on=m where id=client;
+ if public.finance_generate_month() <> 1 then raise exception 'Expected one monthly fee'; end if;
+ if public.finance_generate_month() <> 0 then raise exception 'Monthly generation duplicated'; end if;
+ select id into strict fee from public.finance_entries where client_id=client and competence=m and category_code='monthly_fee';
+ if not exists(select 1 from public.finance_entries where id=fee and due_on=(m+interval '1 month - 1 day')::date and amount_cents=35000) then raise exception 'Monthly fee amount or due date incorrect'; end if;
+ update public.clients set monthly_fee_cents=40000 where id=client;
+ if public.finance_generate_month() <> 0 or not exists(select 1 from public.finance_entries where id=fee and amount_cents=35000) then raise exception 'Historical fee was modified'; end if;
+ perform public.finance_settle(fee,10000,today,'pix');
+ perform public.finance_settle(fee,25000,today,'pix');
+ begin
+  perform public.finance_settle(fee,1,today,'pix');
+  raise exception 'Expected VALOR_INVALIDO';
+ exception when others then if sqlerrm <> 'VALOR_INVALIDO' then raise; end if; end;
+ expense := public.finance_add_entry('rent','QA rent',m,today,10000);
+ begin
+  perform public.finance_settle(expense,10000,today+1,'pix');
+  raise exception 'Expected DATA_FUTURA';
+ exception when others then if sqlerrm <> 'DATA_FUTURA' then raise; end if; end;
+ perform public.finance_settle(expense,10000,today,'pix');
+ dep := public.finance_add_entry('depreciation','QA depreciation',m,today,5000);
+ begin
+  perform public.finance_settle(dep,5000,today,'pix');
+  raise exception 'Expected SEM_MOVIMENTO_CAIXA';
+ exception when others then if sqlerrm <> 'SEM_MOVIMENTO_CAIXA' then raise; end if; end;
+ totals := public.finance_summary(m);
+ if (totals->>'gross')::bigint is distinct from 35000
+ or (totals->>'operating_expense')::bigint is distinct from 10000
+ or (totals->>'depreciation')::bigint is distinct from 5000
+ or (totals->>'fee_received')::bigint is distinct from 35000
+ or (totals->>'cash_in')::bigint is distinct from 35000
+ or (totals->>'cash_out')::bigint is distinct from 10000
+ or (totals->>'entry_count')::bigint is distinct from 3 then raise exception 'Finance summary mismatch: %',totals; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',true);
+ if exists(select 1 from public.finance_entries) or exists(select 1 from public.finance_settlements) then raise exception 'Student can read financial records'; end if;
+ begin
+  perform public.finance_summary(m);
+  raise exception 'Expected ACESSO_NEGADO';
+ exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
+ begin
+  perform public.finance_generate_month();
+  raise exception 'Expected ACESSO_NEGADO';
+ exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
+end $$;
 reset role;
 do $$
 begin
