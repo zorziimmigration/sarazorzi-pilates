@@ -7,7 +7,7 @@ import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName } from "@/lib/for
 
 export default async function AlunoHome() {
   const { sb, user } = await requireRole("student");
-  const { data: me } = await sb.from("clients").select("id, full_name").eq("user_id", user.id).single();
+  const { data: me } = await sb.from("student_profile").select("id, full_name").eq("user_id", user.id).single();
   const today = todayISO();
   const { data: upcoming } = await sb.from("bookings").select("id, class_date, start_time, status")
     .eq("client_id", me!.id).in("status", ["agendado", "confirmado"]).gte("class_date", today)
@@ -16,7 +16,7 @@ export default async function AlunoHome() {
   const monthStart = today.slice(0, 8) + "01";
   const { count } = await sb.from("bookings").select("id", { count: "exact", head: true })
     .eq("client_id", me!.id).in("status", ["presente", "reposicao"]).gte("class_date", monthStart);
-  const { data: s } = await sb.from("settings").select("class_minutes").single();
+  const { data: s } = await sb.from("student_settings").select("class_minutes").single();
   const name = firstName(me?.full_name);
 
   return (
