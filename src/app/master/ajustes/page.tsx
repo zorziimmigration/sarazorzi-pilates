@@ -1,4 +1,5 @@
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/supabase/server";
 import { hhmm } from "@/lib/format";
 
@@ -6,12 +7,20 @@ const DAYS = ["", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 async function saveSettings(fd: FormData) {
   "use server";
-  const { sb } = await requireRole("master");
+  const { sb } = await requireRole("owner");
   const n = (k: string) => Number(fd.get(k));
   await sb.from("settings").update({ studio_name: String(fd.get("studio_name")), whatsapp: String(fd.get("whatsapp") || "") || null,
     class_minutes: n("class_minutes"), min_advance_minutes: n("min_advance_minutes"), max_days_ahead: n("max_days_ahead"),
     cancel_limit_hours: n("cancel_limit_hours"), max_active_bookings: n("max_active_bookings"), updated_at: new Date().toISOString() }).eq("id", 1);
   revalidatePath("/master/ajustes");
+}
+async function saveAdministrator(fd: FormData) {
+  "use server";
+  const { sb } = await requireRole("owner");
+  const email = String(fd.get("admin_email") ?? "").trim();
+  const { error } = await sb.rpc("set_studio_admin", { p_email: email || null });
+  revalidatePath("/master/ajustes");
+  redirect("/master/ajustes?admin=" + (error ? "erro" : "salvo"));
 }
 async function addSlot(fd: FormData) {
   "use server";
@@ -30,8 +39,10 @@ const F = ({ l, n, v, t = "number" }: { l: string; n: string; v: string | number
     <div><label className="label" htmlFor={n}>{l}</label><input id={n} name={n} type={t} defaultValue={v} className="input" /></div>
   );
 
-export default async function Ajustes() {
-  const { sb } = await requireRole("master");
+export default async function Ajustes({ searchParams }: { searchParams: Promise<{ admin?: string }> }) {
+  const { sb, role } = await requireRole("master");
+  const result = (await searchParams).admin;
+  const owner = role === "master";
   const [{ data: s }, { data: slots }] = await Promise.all([
     sb.from("settings").select("*").single(),
     sb.from("time_slots").select("*").eq("active", true).order("weekday").order("start_time"),
@@ -40,7 +51,7 @@ export default async function Ajustes() {
   return (
     <div className="space-y-6">
       <h1 className="font-serif text-3xl">Ajustes</h1>
-      <form action={saveSettings} className="card space-y-3">
+      {owner && <form action={saveSettings} className="card space-y-3">
         <h2 className="font-semibold">Estúdio e regras</h2>
         <F l="Nome do estúdio" n="studio_name" v={s.studio_name} t="text" />
         <F l="WhatsApp do estúdio" n="whatsapp" v={s.whatsapp ?? ""} t="tel" />
@@ -52,7 +63,15 @@ export default async function Ajustes() {
           <F l="Máx. aulas futuras por aluno" n="max_active_bookings" v={s.max_active_bookings} />
         </div>
         <button className="btn-primary w-full">Salvar</button>
-      </form>
+      </form>}
+      {owner && <form action={saveAdministrator} className="card space-y-3">
+        <h2 className="font-semibold">Acesso da administradora</h2>
+        <p className="text-sm text-muted">Somente o Master pode conceder ou revogar o acesso. Deixe o campo vazio para revogar.</p>
+        <F l="E-mail da administradora" n="admin_email" v={s.admin_email ?? ""} t="email" />
+        <button className="btn-primary w-full">Salvar acesso</button>
+        {result === "salvo" && <p role="status" className="text-ok text-sm">Acesso atualizado.</p>}
+        {result === "erro" && <p role="alert" className="text-danger text-sm">Não foi possível alterar o acesso. Confira o e-mail e se já existe cadastro de aluno.</p>}
+      </form>}
       <section className="card space-y-3">
         <h2 className="font-semibold">Horários e vagas</h2>
         <form action={addSlot} className="grid grid-cols-4 gap-2 items-end">
