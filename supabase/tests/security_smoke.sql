@@ -1,4 +1,4 @@
--- Disposable database only. Run after migrations 0001–0006.
+-- Disposable database only. Run after migrations 0001–0007.
 \set ON_ERROR_STOP on
 begin;
 update public.settings set master_email='qa-master@example.invalid', min_advance_minutes=0,max_days_ahead=30 where id=1;
@@ -125,6 +125,49 @@ begin
  exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
  begin
   perform public.finance_generate_month();
+  raise exception 'Expected ACESSO_NEGADO';
+ exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
+end $$;
+-- Verify three-level access, owner-only controls and revocation with existing session.
+reset role;
+insert into auth.users(id,email,email_confirmed_at) values
+('00000000-0000-4000-8000-000000000031','qa-admin@example.invalid',now());
+set local role authenticated;
+do $$
+declare
+ d date := (now() at time zone 'America/Sao_Paulo')::date + (15-extract(isodow from now() at time zone 'America/Sao_Paulo')::int);
+ n integer;
+begin
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+ perform public.set_studio_admin('qa-admin@example.invalid');
+ if not public.is_master() then raise exception 'Owner lost access'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',true);
+ if public.is_master() or not public.is_studio_admin() or not public.is_studio_operator() then raise exception 'Admin role incorrect'; end if;
+ if not exists(select 1 from public.user_roles where user_id=auth.uid() and role='admin') then raise exception 'Admin cannot see own role'; end if;
+ if not exists(select 1 from public.clients) then raise exception 'Admin cannot manage clients'; end if;
+ perform public.finance_summary(d);
+ perform public.book_class(d,'09:00','00000000-0000-4000-8000-000000000015','admin-book');
+ begin
+  perform public.set_studio_admin('other@example.invalid');
+  raise exception 'Expected ACESSO_NEGADO';
+ exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
+ update public.settings set master_email='other@example.invalid' where id=1;
+ get diagnostics n = row_count;
+ if n <> 0 then raise exception 'Admin changed owner identity'; end if;
+ if exists(select 1 from public.audit_logs) then raise exception 'Admin can read owner-only audit logs'; end if;
+ if has_table_privilege('authenticated','public.user_roles','update') then raise exception 'Role updates granted directly'; end if;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000022',true);
+ if public.is_studio_operator() then raise exception 'Student became operator'; end if;
+ begin
+  perform public.set_studio_admin('qa-b@example.invalid');
+  raise exception 'Expected ACESSO_NEGADO';
+ exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000001',true);
+ perform public.set_studio_admin(null);
+ perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000031',true);
+ if public.is_studio_operator() or exists(select 1 from public.user_roles) or exists(select 1 from public.clients) then raise exception 'Revoked admin retained access'; end if;
+ begin
+  perform public.finance_summary(d);
   raise exception 'Expected ACESSO_NEGADO';
  exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
 end $$;
