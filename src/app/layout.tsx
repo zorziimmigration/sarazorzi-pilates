@@ -3,6 +3,7 @@ import { Inter, Cormorant_Garamond } from "next/font/google";
 import "./globals.css";
 import { brand } from "@/lib/brand";
 import { SWRegister } from "@/components/sw-register";
+import { supabaseConfig } from "@/lib/env";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const serif = Cormorant_Garamond({ variable: "--font-serif-brand", subsets: ["latin"], weight: ["500", "600"] });
@@ -17,11 +18,19 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#3f5a4a", width: "device-width", initialScale: 1, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const sb = supabaseConfig();
   return (
     <html lang="pt-BR" className={`${inter.variable} ${serif.variable} antialiased`}>
       <body className="min-h-dvh font-sans">
         {children}
         <SWRegister />
+        {sb.ok ? (
+          <script dangerouslySetInnerHTML={{ __html: `window.__SB__=${JSON.stringify({ url: sb.url, key: sb.key }).replace(/</g, "\\u003c")}` }} />
+        ) : (
+          <div role="alert" className="fixed bottom-24 inset-x-4 z-50 rounded-xl bg-danger text-white p-3 text-sm">
+            Configuração do servidor incompleta: defina NEXT_PUBLIC_SUPABASE_URL e NEXT_PUBLIC_SUPABASE_ANON_KEY no Cloudflare.
+          </div>
+        )}
       </body>
     </html>
   );
