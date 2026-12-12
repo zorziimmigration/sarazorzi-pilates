@@ -17,7 +17,12 @@
 }
 /* Tema sempre claro (azul), mesmo com o celular no modo escuro. */
 :root { color-scheme: light; }
-html { background: #4686c9; }
+html { background: #4686c9; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+/* Celular: letras maiores (todo o app cresce junto) e sem rolagem lateral */
+@media (max-width: 767px) { html { font-size: 17.5px; } }
+html, body { overflow-x: clip; touch-action: manipulation; }
+/* Campos nunca abaixo de 16px: impede o iPhone de dar zoom sozinho */
+input, select, textarea { font-size: max(16px, 1rem) !important; }
 body { background: var(--bg); min-height: 100lvh; }
 /* Barra de baixo continua azul até a borda da tela */
 .sz-bottom-nav::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 40vh; background: #4686c9; }

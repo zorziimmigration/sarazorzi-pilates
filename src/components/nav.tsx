@@ -31,7 +31,7 @@ export function BottomNav({ kind }: { kind: keyof typeof sets }) {
           return (
             <li key={href} className="flex-1">
               <Link href={href} aria-current={active ? "page" : undefined}
-                className={`flex flex-col md:flex-row items-center md:gap-3 gap-1 py-2 md:px-3 md:py-3 rounded-xl text-[11px] md:text-sm ${active ? "text-white font-semibold bg-white/20" : "text-white/75"}`}>
+                className={`flex flex-col md:flex-row items-center md:gap-3 gap-1 py-2 md:px-3 md:py-3 rounded-xl text-[12.5px] md:text-sm ${active ? "text-white font-semibold bg-white/20" : "text-white/75"}`}>
                 <Icon size={22} aria-hidden />
                 {label}
               </Link>
