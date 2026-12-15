@@ -3,7 +3,8 @@ import { CalendarPlus, UserPlus, ClipboardCheck, Users, CalendarDays, Clock, Pie
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDays, shortDate } from "@/lib/format";
 import { reevalDue } from "@/lib/clinical";
-import { NotebookPen } from "lucide-react";
+import { NotebookPen, Bell, Megaphone, Trash2 } from "lucide-react";
+import { markAllAlertsRead, postAnnouncement, deleteAnnouncement } from "./alerts-actions";
 
 export default async function Central() {
   const { sb } = await requireRole("master");
@@ -26,6 +27,11 @@ export default async function Central() {
     sb.from("session_evolutions").select("booking_id").gte("session_date", addDays(today, -3)),
     sb.from("clinical_anamnesis").select("client_id, evaluated_on, reevaluation_days, clients(full_name, status)"),
   ]);
+  const [{ data: alerts }, { data: anns }] = await Promise.all([
+    sb.from("staff_alerts").select("id, title, body, link, created_at, read_at").order("created_at", { ascending: false }).limit(12),
+    sb.from("studio_announcements").select("id, message, ends_on").gte("ends_on", today).order("created_at", { ascending: false }),
+  ]);
+  const unread = (alerts ?? []).filter((a) => !a.read_at).length;
   const doneIds = new Set((evoDone ?? []).map((e) => e.booking_id));
   const pendingEvo = (recent ?? []).filter((b) => !doneIds.has(b.id) && (b.class_date < today || endTime(b.start_time, minutes) <= now)).slice(0, 8);
   const reevals = (anams ?? []).filter((a) => (a.clients as unknown as { status: string } | null)?.status === "ativo" && reevalDue(a, today)?.overdue);
@@ -116,6 +122,49 @@ export default async function Central() {
           </ul>
         </section>
       )}
+
+      <section id="avisos" className="scroll-mt-20">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-semibold flex items-center gap-2"><Bell size={18} className="text-accent" aria-hidden /> Avisos {unread > 0 && <span className="rounded-full bg-accent px-2 text-xs text-white">{unread}</span>}</h2>
+          {unread > 0 && <form action={markAllAlertsRead}><button className="text-sm text-brand">Marcar todos como lidos</button></form>}
+        </div>
+        {(alerts ?? []).length === 0 ? (
+          <p className="card text-sm text-muted">Nenhum aviso ainda. Aqui aparecem matrículas, anamneses preenchidas, agendamentos e cancelamentos dos alunos.</p>
+        ) : (
+          <ul className="card divide-y divide-line p-0">
+            {(alerts ?? []).map((a) => (
+              <li key={a.id}>
+                <Link href={a.link ?? "/master"} className={`flex gap-3 p-4 ${a.read_at ? "opacity-60" : ""}`}>
+                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.read_at ? "bg-line" : "bg-accent"}`} aria-hidden />
+                  <div className="flex-1"><p className="font-medium">{a.title}</p>{a.body && <p className="text-sm text-muted">{a.body}</p>}</div>
+                  <span className="text-xs text-muted whitespace-nowrap">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(a.created_at))}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2 className="font-semibold mb-2 flex items-center gap-2"><Megaphone size={18} className="text-accent" aria-hidden /> Comunicado para os alunos</h2>
+        <div className="card space-y-3">
+          {(anns ?? []).map((n) => (
+            <div key={n.id} className="flex items-start gap-2 rounded-xl bg-[#fff8e8] p-3">
+              <p className="flex-1 text-sm whitespace-pre-line">{n.message}<span className="block text-xs text-muted mt-1">Aparece até {shortDate(n.ends_on)}</span></p>
+              <form action={deleteAnnouncement.bind(null, n.id)}><button className="p-1 text-muted" aria-label="Remover comunicado"><Trash2 size={16} /></button></form>
+            </div>
+          ))}
+          <form action={postAnnouncement} className="space-y-2">
+            <textarea name="message" required maxLength={400} rows={2} className="input h-auto py-2" placeholder="Ex.: Dia 24 o estúdio não abre. Boas festas!" />
+            <div className="flex gap-2">
+              <select name="days" className="input w-auto" defaultValue="7" aria-label="Por quantos dias">
+                <option value="1">Só hoje</option><option value="3">3 dias</option><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option>
+              </select>
+              <button className="btn-primary flex-1">Publicar banner</button>
+            </div>
+          </form>
+        </div>
+      </section>
 
       <section>
         <h2 className="font-semibold mb-2">Ações rápidas</h2>
