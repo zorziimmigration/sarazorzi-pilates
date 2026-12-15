@@ -44,6 +44,7 @@ export function greeting(d = new Date()) {
 export const firstName = (n?: string | null) => (n ?? "").trim().split(/\s+/)[0] || "";
 
 export const ERROR_MESSAGES: Record<string, string> = {
+  ANAMNESE_PENDENTE: "Conclua a mini anamnese antes de agendar. Abra o app de novo para preenchê-la.",
   CAPACIDADE_OCUPADA: "Existem aulas reservadas. Resolva os agendamentos antes de reduzir a capacidade ou bloquear o horário.",
   CHAVE_INVALIDA: "Esta tentativa de reserva não é mais válida. Tente novamente.",
   LOTADO: "Esse horário acabou de lotar. Escolha outro horário.",
