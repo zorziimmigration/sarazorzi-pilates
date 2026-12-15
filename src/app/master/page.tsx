@@ -1,20 +1,40 @@
 import Link from "next/link";
 import { CalendarPlus, UserPlus, ClipboardCheck, Users, CalendarDays, Clock, PieChart, AlertCircle, Cake } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
-import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName } from "@/lib/format";
+import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDays, shortDate } from "@/lib/format";
+import { reevalDue } from "@/lib/clinical";
+import { NotebookPen, Bell, Megaphone, Trash2 } from "lucide-react";
+import { markAllAlertsRead, postAnnouncement, deleteAnnouncement } from "./alerts-actions";
 
 export default async function Central() {
   const { sb } = await requireRole("master");
-  const today = todayISO();
-  const now = nowHHMM();
+  const requestTime = new Date();
+  const today = todayISO(requestTime);
+  const now = nowHHMM(requestTime);
   const [{ data: avail }, { data: books }, { data: s }, { data: clients }, { data: cancels }] = await Promise.all([
     sb.rpc("availability", { p_from: today, p_to: today }),
     sb.from("bookings").select("start_time, status, clients(full_name, email)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
     sb.from("settings").select("class_minutes").single(),
     sb.from("clients").select("full_name, birth_date, status"),
-    sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(Date.now() - 86400000 * 2).toISOString()),
+    sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
   ]);
   const minutes = s?.class_minutes ?? 60;
+  // Evoluções pendentes: aulas dos últimos 3 dias já encerradas e sem registro.
+  const [{ data: recent }, { data: evoDone }, { data: anams }] = await Promise.all([
+    sb.from("bookings").select("id, client_id, class_date, start_time, clients(full_name, email)")
+      .gte("class_date", addDays(today, -2)).lte("class_date", today).in("status", ["agendado", "confirmado", "presente", "reposicao"])
+      .order("class_date", { ascending: false }).order("start_time", { ascending: false }),
+    sb.from("session_evolutions").select("booking_id").gte("session_date", addDays(today, -3)),
+    sb.from("clinical_anamnesis").select("client_id, evaluated_on, reevaluation_days, clients(full_name, status)"),
+  ]);
+  const [{ data: alerts }, { data: anns }] = await Promise.all([
+    sb.from("staff_alerts").select("id, title, body, link, created_at, read_at").order("created_at", { ascending: false }).limit(12),
+    sb.from("studio_announcements").select("id, message, ends_on").gte("ends_on", today).order("created_at", { ascending: false }),
+  ]);
+  const unread = (alerts ?? []).filter((a) => !a.read_at).length;
+  const doneIds = new Set((evoDone ?? []).map((e) => e.booking_id));
+  const pendingEvo = (recent ?? []).filter((b) => !doneIds.has(b.id) && (b.class_date < today || endTime(b.start_time, minutes) <= now)).slice(0, 8);
+  const reevals = (anams ?? []).filter((a) => (a.clients as unknown as { status: string } | null)?.status === "ativo" && reevalDue(a, today)?.overdue);
   const slots = ((avail ?? []) as { start_time: string; capacity: number; booked: number }[]).filter((x) => x.capacity > 0);
   const withStudents = slots.filter((x) => x.booked > 0);
   const remaining = withStudents.filter((x) => endTime(x.start_time, minutes) > now);
@@ -37,11 +57,13 @@ export default async function Central() {
     <div className="space-y-5">
       <header>
         <p className="text-xs tracking-widest text-muted">SARA ZORZI · PILATES</p>
-        <h1 className="font-serif text-3xl">{greeting()}, Sarah!</h1>
+        <h1 className="font-serif text-3xl">{greeting(requestTime)}, Sara!</h1>
         <p className="text-muted">{longDate(today)}</p>
       </header>
 
-      <section className="rounded-3xl bg-brand text-brand-ink p-6">
+      <section className="relative overflow-hidden [&>*:not([aria-hidden])]:relative shadow-lg rounded-3xl bg-gradient-to-br from-[#5a95d3] to-[#4382c6] text-brand-ink p-6">
+        <div className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35" style={{ backgroundImage: "url(/brand/reformer.jpg)" }} aria-hidden />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#5a95d3]/90 via-[#4686c9]/75 to-[#3a76b8]/40" aria-hidden />
         {next ? (
           <>
             <p className="text-xs tracking-widest opacity-80">PRÓXIMA TURMA · {nextLabel}</p>
@@ -59,6 +81,37 @@ export default async function Central() {
         <Kpi icon={PieChart} n={`${occ}%`} l="Ocupação do dia" />
       </div>
 
+      {pendingEvo.length > 0 && (
+        <section>
+          <h2 className="font-semibold mb-2">Registrar evolução</h2>
+          <ul className="card divide-y divide-line p-0">
+            {pendingEvo.map((b) => {
+              const c = b.clients as unknown as { full_name: string | null; email: string };
+              return (
+                <li key={b.id}>
+                  <Link href={`/master/ficha/${b.client_id}?sessao=${b.id}&data=${b.class_date}`} className="flex items-center gap-3 p-4">
+                    <NotebookPen size={20} className="text-accent shrink-0" aria-hidden />
+                    <div className="flex-1"><p className="font-medium">{c?.full_name || c?.email}</p><p className="text-sm text-muted">{b.class_date === today ? "Hoje" : shortDate(b.class_date)} · {hhmm(b.start_time)} · sessão encerrada</p></div>
+                    <span className="text-sm text-brand">Registrar</span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {reevals.length > 0 && (
+        <section>
+          <h2 className="font-semibold mb-2">Reavaliações vencidas</h2>
+          <ul className="card divide-y divide-line p-0">
+            {reevals.map((a) => (
+              <li key={a.client_id}><Link href={`/master/ficha/${a.client_id}`} className="flex gap-3 p-4"><AlertCircle size={20} className="text-accent shrink-0" aria-hidden /><span>{(a.clients as unknown as { full_name: string | null } | null)?.full_name ?? "Aluno"}</span></Link></li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {attention.length > 0 && (
         <section>
           <h2 className="font-semibold mb-2">Atenção necessária</h2>
@@ -69,6 +122,49 @@ export default async function Central() {
           </ul>
         </section>
       )}
+
+      <section id="avisos" className="scroll-mt-20">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="font-semibold flex items-center gap-2"><Bell size={18} className="text-accent" aria-hidden /> Avisos {unread > 0 && <span className="rounded-full bg-accent px-2 text-xs text-white">{unread}</span>}</h2>
+          {unread > 0 && <form action={markAllAlertsRead}><button className="text-sm text-brand">Marcar todos como lidos</button></form>}
+        </div>
+        {(alerts ?? []).length === 0 ? (
+          <p className="card text-sm text-muted">Nenhum aviso ainda. Aqui aparecem matrículas, anamneses preenchidas, agendamentos e cancelamentos dos alunos.</p>
+        ) : (
+          <ul className="card divide-y divide-line p-0">
+            {(alerts ?? []).map((a) => (
+              <li key={a.id}>
+                <Link href={a.link ?? "/master"} className={`flex gap-3 p-4 ${a.read_at ? "opacity-60" : ""}`}>
+                  <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${a.read_at ? "bg-line" : "bg-accent"}`} aria-hidden />
+                  <div className="flex-1"><p className="font-medium">{a.title}</p>{a.body && <p className="text-sm text-muted">{a.body}</p>}</div>
+                  <span className="text-xs text-muted whitespace-nowrap">{new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date(a.created_at))}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
+        <h2 className="font-semibold mb-2 flex items-center gap-2"><Megaphone size={18} className="text-accent" aria-hidden /> Comunicado para os alunos</h2>
+        <div className="card space-y-3">
+          {(anns ?? []).map((n) => (
+            <div key={n.id} className="flex items-start gap-2 rounded-xl bg-[#fff8e8] p-3">
+              <p className="flex-1 text-sm whitespace-pre-line">{n.message}<span className="block text-xs text-muted mt-1">Aparece até {shortDate(n.ends_on)}</span></p>
+              <form action={deleteAnnouncement.bind(null, n.id)}><button className="p-1 text-muted" aria-label="Remover comunicado"><Trash2 size={16} /></button></form>
+            </div>
+          ))}
+          <form action={postAnnouncement} className="space-y-2">
+            <textarea name="message" required maxLength={400} rows={2} className="input h-auto py-2" placeholder="Ex.: Dia 24 o estúdio não abre. Boas festas!" />
+            <div className="flex gap-2">
+              <select name="days" className="input w-auto" defaultValue="7" aria-label="Por quantos dias">
+                <option value="1">Só hoje</option><option value="3">3 dias</option><option value="7">7 dias</option><option value="15">15 dias</option><option value="30">30 dias</option>
+              </select>
+              <button className="btn-primary flex-1">Publicar banner</button>
+            </div>
+          </form>
+        </div>
+      </section>
 
       <section>
         <h2 className="font-semibold mb-2">Ações rápidas</h2>

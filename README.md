@@ -1,25 +1,34 @@
 # Sara Zorzi Pilates — App (PWA)
 
-App instalável para o estúdio: alunos agendam aulas e acompanham a jornada; Sarah (perfil Master) gerencia agenda, alunos e ajustes.
-Stack: Next.js 16 + Supabase (Postgres, Auth por código no e-mail, RLS). Hospedagem recomendada: Cloudflare (plano grátis permite uso comercial; Vercel Hobby não).
+App instalável para o estúdio. Next.js, Supabase, autenticação por código no e-mail e PostgreSQL com RLS.
 
-## Status (Fase 1 — MVP)
-Pronto no código: login sem senha (código de 6 dígitos, só e-mails cadastrados), cadastro de alunos + convite WhatsApp + QR Code, motor de agendamento atômico (capacidade, sem duplicidade, última vaga disputada, idempotência), telas do aluno (Início, Agendar em 3 passos, Meus agendamentos, Minha jornada, Perfil), telas da Sarah (Central do dia, Agenda dia/semana/mês com presença/falta/bloqueio/capacidade, Alunos, Ajustes), PWA instalável com página offline.
-Próximas fases: (2) notificações push + horários fixos recorrentes + lista de espera; (3) financeiro, DRE, fluxo de caixa, metas, simulador, relatórios. Especificação completa: `docs/PROJECT_SPEC.md`.
+## Acessos
+- Master (Jonatas): controle do acesso administrativo, configurações críticas e operação.
+- Administradora (Sara): agenda, alunos, mensalidades, financeiro e operação; não pode alterar a identidade do Master nem conceder privilégios.
+- Aluno: perfil, agenda, reservas e avisos próprios.
 
-## Como colocar no ar
-1. **Supabase** (supabase.com, plano grátis): crie um projeto (região São Paulo).
-   - SQL Editor → cole e rode `supabase/migrations/0001_mvp.sql`.
-   - Rode: `update public.settings set master_email = 'EMAIL_DA_SARAH';` (no 1º login esse e-mail vira Master).
-   - Authentication → Email Templates → "Magic Link": inclua `{{ .Token }}` no texto (é o código de 6 dígitos que o app pede).
-   - Authentication → URL Configuration → Site URL = endereço do app.
-   - Para volume real de e-mails, configure um SMTP próprio (ex.: Resend/Brevo grátis); o e-mail padrão do Supabase tem limite baixo por hora.
-2. **Variáveis**: copie `.env.example` para `.env.local` e preencha (Supabase → Project Settings → API).
-3. **Local**: `npm install && npm run dev`.
-4. **Cloudflare**: Workers & Pages → importar este repositório do GitHub, usando o adaptador OpenNext (`npm i -D @opennextjs/cloudflare` e seguir opennext.js.org/cloudflare). Coloque as mesmas variáveis em Settings → Variables.
+## Estado da branch de homologação
+Na revisão fbd1fe90fe1427a53e1d823371a6ea15ef1fadb5, o GitHub Actions aprovou build, lint, migrações 0001–0007, testes de segurança, hierarquia de acesso, financeiro e disputa simultânea de vaga.
+Isso não substitui teste de login real, homologação móvel ou revisão de segurança de produção.
+Notificações internas estão implementadas; entrega externa e push, recorrência automática completa, lista de espera, módulos financeiros complementares e publicação ainda precisam ser concluídos.
 
-## Segurança
-Permissões no banco (RLS): aluno só lê as próprias aulas; disponibilidade é exposta só como contagem (sem nomes); escrita de agendamentos apenas via funções `book_class`/`cancel_booking`/`set_attendance`; ninguém altera o próprio papel; chave de serviço nunca vai para o frontend.
+## Preparar ambiente de homologação
+1. Crie um projeto Supabase **separado da produção**, sem dados reais. Não altere projetos existentes sem backup e aprovação.
+2. Aplique **todas** as migrações em ordem, de 0001 a 0007. Use o Supabase CLI com o projeto de homologação explicitamente selecionado e confira o destino antes de rodar `supabase db push`. Para ambiente local descartável, use `supabase start` e `supabase db reset --local`.
+3. Em um banco novo, configure o e-mail do proprietário pelo SQL Editor, substituindo o endereço fictício pelo e-mail autorizado de teste: `update public.settings set master_email = 'master@example.invalid' where id=1;`. Se já houver conta Master, NÃO altere o endereço diretamente: a troca exige procedimento de migração de identidade específico.
+4. Configure Authentication → Email Templates → Magic Link com o token `{{ .Token }}`. Configure o endereço da aplicação em URL Configuration. Use SMTP de homologação apropriado; não envie códigos ou convites a clientes reais nesta fase.
+5. Copie `.env.example` para `.env.local` e preencha URL e chave pública do Supabase de homologação. Nunca coloque a chave service_role ou credenciais SMTP em variáveis NEXT_PUBLIC ou no Git.
+6. Execute `npm ci`, `npm run lint`, `npm run build` e `npm run dev`.
+7. Entre com o e-mail do Master por código confirmado. Em Ajustes → Acesso da administradora, autorize o e-mail de teste da Sara. Entre em outra sessão para confirmar o acesso administrativo. Crie um aluno fictício e valide o terceiro perfil.
+8. Para acesso remoto, prepare uma hospedagem HTTPS de homologação compatível com Next.js (a proposta original é Cloudflare com OpenNext). Confirme a compatibilidade do adaptador, os limites e os termos comerciais antes de contratar ou publicar. Não vincule a produção nesta etapa.
 
-## Marca
-Logo oficial em `public/brand/logo.jpg`; cores centralizadas em `src/app/globals.css` (verde-sálvia + dourado); nome em `src/lib/brand.ts`.
+## Verificações antes da entrega
+- GitHub Actions: Validate Pilates (app e database).
+- Em iPhone e Android: login, instalação PWA, agendamento, cancelamento, visualização de avisos, gestão de alunos e financeiro.
+- Teste a revogação do acesso administrativo com sessão já aberta.
+- Confirme que a instalação não expõe dados de terceiros e que os convites usam o endereço correto de homologação.
+- Não publicar nem integrar à main antes da aprovação.
+
+## Marca e especificação
+Logo oficial: `public/brand/logo.jpg`; cores: `src/app/globals.css`; nome: `src/lib/brand.ts`.
+Especificação original: `docs/PROJECT_SPEC.md`. Hierarquia atualizada: `docs/ACCESS_ROLES.md` (substitui os dois perfis previstos originalmente).

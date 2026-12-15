@@ -3,8 +3,8 @@ import { ProfileForm } from "./profile-form";
 import { InstallHint } from "@/components/install-hint";
 
 export default async function Perfil() {
-  const { sb, user } = await requireRole("student");
-  const { data: me } = await sb.from("clients").select("full_name, phone, email").eq("user_id", user.id).single();
+  const { sb, user } = await requireRole("student", { skipIntake: true });
+  const { data: me } = await sb.from("student_profile").select("full_name, phone, email").eq("user_id", user.id).single();
   return (
     <div className="space-y-5">
       <h1 className="font-serif text-3xl">Meu perfil</h1>

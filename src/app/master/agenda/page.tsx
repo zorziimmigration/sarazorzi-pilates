@@ -12,7 +12,6 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   const today = todayISO();
   const d = sp.d && /^\d{4}-\d{2}-\d{2}$/.test(sp.d) ? sp.d : today;
   const view = sp.v === "semana" ? "semana" : sp.v === "mes" ? "mes" : "dia";
-  const { data: s } = await sb.from("settings").select("class_minutes").single();
   const { data: clients } = await sb.from("clients").select("id, full_name, email").in("status", ["convidado", "experimental", "ativo"]).order("full_name");
 
   const tabs = (
@@ -27,7 +26,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   if (view === "dia") {
     const [{ data: avail }, { data: books }] = await Promise.all([
       sb.rpc("availability", { p_from: d, p_to: d }),
-      sb.from("bookings").select("id, start_time, status, clients(full_name, email)").eq("class_date", d).order("created_at"),
+      sb.from("bookings").select("id, start_time, status, clients(full_name, email, phone)").eq("class_date", d).order("created_at"),
     ]);
     const { data: ovs } = await sb.from("slot_overrides").select("start_time, blocked, capacity").eq("class_date", d);
     return (
@@ -44,8 +43,8 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
             {((avail ?? []) as Avail[]).map((a) => {
               const t = hhmm(a.start_time);
               const list = (books ?? []).filter((b) => hhmm(b.start_time) === t).map((b) => {
-                const c = b.clients as unknown as { full_name: string | null; email: string };
-                return { id: b.id, status: b.status, name: c?.full_name || c?.email };
+                const c = b.clients as unknown as { full_name: string | null; email: string; phone: string | null };
+                return { id: b.id, status: b.status, name: c?.full_name || c?.email, phone: c?.phone };
               });
               const ov = (ovs ?? []).find((o) => o.start_time && hhmm(o.start_time) === t);
               return <SlotCard key={t} date={d} time={t} capacity={a.capacity} booked={a.booked} bookings={list}
@@ -124,7 +123,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           return (
             <Link key={x} href={`/master/agenda?d=${x}`} className={`rounded-lg p-1 h-16 border text-left ${x === today ? "border-brand" : "border-line"} ${inMonth ? "bg-card" : "opacity-30"}`}>
               <span className="text-sm font-medium">{dayNum(x)}</span>
-              {c > 0 && <span className="block text-[11px] text-muted">{b} alunos</span>}
+              {c > 0 && <span className="block text-xs text-muted">{b} alunos</span>}
               {c > 0 && <span className="block h-1 rounded bg-line mt-1"><span className="block h-1 rounded bg-brand" style={{ width: `${Math.min(100, (b / c) * 100)}%` }} /></span>}
             </Link>
           );

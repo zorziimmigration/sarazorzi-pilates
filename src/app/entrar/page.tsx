@@ -28,13 +28,22 @@ export default function Entrar() {
   };
 
   return (
-    <main className="min-h-dvh flex flex-col justify-center px-6 max-w-md mx-auto">
-      <Logo className="mb-10" />
+    <main className="relative min-h-lvh flex flex-col text-white bg-[#4686c9]">
+      <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/studio-hero.jpg)" }} aria-hidden />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#5a95d3]/55 via-[#4686c9]/40 to-[#2f68a8]/75" aria-hidden />
+      <section className="flex-1 flex flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+4rem)] pb-10 text-center relative">
+        <Logo large />
+        <div className="mt-6 h-px w-24 bg-gradient-to-r from-transparent via-[#c9a352] to-transparent" aria-hidden />
+        <p className="mt-5 font-serif text-xl text-[#e9dcc0] italic">Seu momento de cuidar de você.</p>
+        
+      </section>
+      <section className="relative bg-bg text-ink rounded-t-[2rem] px-6 pt-8 pb-[max(2rem,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,.25)]">
+        <div className="max-w-md mx-auto">
       <h1 className="font-serif text-4xl mb-2">{step === "email" ? "Bem-vinda(o)!" : "Confira seu e-mail"}</h1>
-      <p className="text-muted mb-8">
+      <p className="text-muted mb-6">
         {step === "email"
           ? "Digite o e-mail cadastrado no estúdio para ver e agendar suas aulas."
-          : `Enviamos um código de 6 dígitos para ${email}.`}
+          : `Enviamos um e-mail para ${email}. Abra neste mesmo aparelho e toque no link para entrar. Se o e-mail trouxer um código, digite abaixo.`}
       </p>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {step === "email" ? (
@@ -53,7 +62,7 @@ export default function Entrar() {
         )}
         {error && <p id="err" role="alert" className="text-danger text-sm">{error}</p>}
         <button className="btn-primary w-full" disabled={pending}>
-          {pending ? "Aguarde…" : step === "email" ? "Receber código" : "Entrar"}
+          {pending ? "Aguarde…" : step === "email" ? "Entrar com meu e-mail" : "Entrar"}
         </button>
         {step === "code" && (
           <button type="button" className="btn w-full text-muted" onClick={() => { setStep("email"); setCode(""); setError(null); }}>
@@ -61,7 +70,9 @@ export default function Entrar() {
           </button>
         )}
       </form>
-      <p className="text-xs text-muted mt-10 text-center">{brand.name} · sem senha, acesso seguro por código</p>
+      <p className="text-xs text-muted mt-8 text-center">{brand.name} · sem senha, acesso seguro pelo seu e-mail</p>
+        </div>
+      </section>
     </main>
   );
 }

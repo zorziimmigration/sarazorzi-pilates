@@ -1,9 +1,9 @@
 // Service worker mínimo: cache de arquivos estáticos e página offline.
 // Nunca guarda dados (agenda/financeiro) nem confirma ações offline.
-const CACHE = "sz-v1";
+const CACHE = "sz-v2";
 const OFFLINE = "/offline.html";
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/brand/logo.jpg", "/icons/icon-192.png"])));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll([OFFLINE, "/brand/logo.jpg", "/icons/icon-192-v2.png"])));
   self.skipWaiting();
 });
 self.addEventListener("activate", (e) => {
@@ -23,6 +23,6 @@ self.addEventListener("fetch", (e) => {
 // Push (Fase 2): exibe notificações enviadas pelo servidor.
 self.addEventListener("push", (e) => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.title || "Sara Zorzi Pilates", { body: d.body || "", icon: "/icons/icon-192.png", data: { url: d.url || "/" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "Sara Zorzi Pilates", { body: d.body || "", icon: "/icons/icon-192-v2.png", data: { url: d.url || "/" } }));
 });
 self.addEventListener("notificationclick", (e) => { e.notification.close(); e.waitUntil(clients.openWindow(e.notification.data.url || "/")); });

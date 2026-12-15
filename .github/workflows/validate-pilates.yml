@@ -1,0 +1,41 @@
+name: Validate Pilates
+on:
+  pull_request:
+  push:
+    branches: ['chatgpt/financeiro-dre']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: test-only-placeholder
+      NEXT_PUBLIC_APP_URL: https://example.invalid
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        id: supabase_cli
+        with:
+          version: latest
+          github-token: ${{ github.token }}
+      - run: supabase --version
+      - run: test -f supabase/config.toml || supabase init
+      - run: supabase start
+      - run: supabase db reset --local
+      - run: psql 'postgresql://postgres:postgres@127.0.0.1:54322/postgres' -v ON_ERROR_STOP=1 -f supabase/tests/security_smoke.sql
+      - run: bash supabase/tests/concurrent_booking.sh
+      - if: always() && steps.supabase_cli.outcome == 'success'
+        run: supabase stop --no-backup
