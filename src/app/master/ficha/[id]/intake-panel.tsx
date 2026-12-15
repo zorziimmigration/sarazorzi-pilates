@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { History, RefreshCw, Save, Stethoscope } from "lucide-react";
 import { BodyMap } from "@/components/body-map";
-import { DURATION, GOALS, HISTORY, HISTORY_ANSWER, SIDE_LABEL, SYMPTOMS, WHEN, label, painBand, painColor, regionLabel, type Intake } from "@/lib/intake";
+import { ACTIVITY, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, SIDE_LABEL, SYMPTOMS, WHEN, label, painBand, painColor, regionLabel, type Intake } from "@/lib/intake";
 import { requestNewIntake, saveIntakeNotes } from "../actions";
 import { shortDate } from "@/lib/format";
 
@@ -74,6 +74,12 @@ function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
           <p><span className="text-muted">Quando sente dor:</span> {list(WHEN, a.when, a.when_other)}</p>
           <p><span className="text-muted">Há quanto tempo:</span> {label(DURATION, a.duration) || "—"}</p>
           <p><span className="text-muted">Sintomas:</span> {list(SYMPTOMS, a.symptoms, a.symptoms_other)}</p>
+        </section>
+      )}
+      {a.conditions && (
+        <section className="card text-sm space-y-2 break-inside-avoid">
+          <p><span className="text-muted">Condições de saúde:</span> <b>{list(CONDITIONS, a.conditions, a.conditions_other)}</b></p>
+          <p><span className="text-muted">Hábitos:</span> {[label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</p>
         </section>
       )}
       <section className="card text-sm space-y-1.5 break-inside-avoid">

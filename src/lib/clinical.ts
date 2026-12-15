@@ -1,3 +1,4 @@
+import type { RegionAnswer } from "@/lib/intake";
 export const BODY_AREAS = [
   "Cervical", "Ombros", "Torácica", "Lombar", "Quadril", "Joelhos", "Tornozelos/pés",
   "Punhos/mãos", "Cotovelos", "Pelve/assoalho", "Sacroilíaca", "Outro",
@@ -8,12 +9,14 @@ export type Evolution = {
   id: string; session_date: string; pain_before: number | null; pain_after: number | null;
   equipment: string[]; worked_on: string | null; notes: string | null; next_plan: string | null;
   summary: string | null; student_note: string | null; shared_with_student: boolean;
+  pain_regions?: RegionAnswer[] | null; progress?: string | null;
 };
 export type Anamnesis = {
   client_id: string; chief_complaint: string | null; injuries: string | null; conditions: string | null;
   medications: string | null; pain_level: number | null; pain_areas: string[]; posture_notes: string | null;
   goals: string | null; medical_clearance: boolean; clearance_notes: string | null; health_consent: boolean;
   evaluated_on: string; reevaluation_days: number; student_goal_note: string | null;
+  pain_map?: RegionAnswer[] | null;
 };
 
 type In = { name: string; pain_before: number | null; pain_after: number | null; equipment: string[]; worked_on: string; notes: string; next_plan: string };

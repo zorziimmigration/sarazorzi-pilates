@@ -2,6 +2,21 @@
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/supabase/server";
 import { smartSummary } from "@/lib/clinical";
+import { REGIONS, regionLabel, type RegionAnswer } from "@/lib/intake";
+
+const IDS = new Set(REGIONS.map((r) => r.id));
+function regionsFrom(fd: FormData, k: string): RegionAnswer[] {
+  try {
+    const v = JSON.parse(String(fd.get(k) ?? "[]"));
+    if (!Array.isArray(v)) return [];
+    return v.filter((r) => r && IDS.has(r.id)).slice(0, 20).map((r) => ({
+      id: String(r.id),
+      ...(["D", "E", "A"].includes(r.side) ? { side: r.side } : {}),
+      ...(Number.isInteger(r.intensity) && r.intensity >= 0 && r.intensity <= 10 ? { intensity: r.intensity } : {}),
+    }));
+  } catch { return []; }
+}
+const PROG = ["piorou", "igual", "melhorou", "muito_melhor"];
 
 const txt = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim().slice(0, 4000) || null;
 const pain = (fd: FormData, k: string) => {
@@ -22,7 +37,8 @@ export async function saveAnamnesis(_: unknown, fd: FormData) {
     conditions: txt(fd, "conditions"),
     medications: txt(fd, "medications"),
     pain_level: pain(fd, "pain_level"),
-    pain_areas: fd.getAll("pain_areas").map(String).slice(0, 20),
+    pain_map: regionsFrom(fd, "pain_map"),
+    pain_areas: regionsFrom(fd, "pain_map").map((r) => regionLabel(r.id)),
     posture_notes: txt(fd, "posture_notes"),
     goals: txt(fd, "goals"),
     medical_clearance: fd.get("medical_clearance") === "on",
@@ -55,7 +71,7 @@ export async function saveEvolution(_: unknown, fd: FormData) {
   };
   const session_date = String(fd.get("session_date") ?? "");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(session_date)) return { error: "Informe a data da sessão." };
-  if (!input.worked_on && !input.notes && input.pain_before == null && input.pain_after == null)
+  if (!input.worked_on && !input.notes && input.pain_before == null && input.pain_after == null && !fd.get("progress"))
     return { error: "Escreva ao menos o que foi trabalhado ou uma observação." };
   const row = {
     client_id,
@@ -63,6 +79,8 @@ export async function saveEvolution(_: unknown, fd: FormData) {
     session_date,
     pain_before: input.pain_before,
     pain_after: input.pain_after,
+    pain_regions: regionsFrom(fd, "pain_regions"),
+    progress: PROG.includes(String(fd.get("progress"))) ? String(fd.get("progress")) : null,
     equipment: input.equipment,
     worked_on: input.worked_on || null,
     notes: input.notes || null,

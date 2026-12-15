@@ -11,6 +11,8 @@ export type IntakeAnswers = {
   symptoms?: string[]; symptoms_other?: string;
   history?: Record<string, HistoryAnswer>;
   goals?: string[]; goals_other?: string;
+  conditions?: string[]; conditions_other?: string;
+  activity?: string; sleep?: string; smoker?: string; work?: string;
 };
 export type Intake = {
   id: string; client_id: string; status: "draft" | "completed"; answers: IntakeAnswers; consent: boolean;
@@ -59,7 +61,22 @@ export const HISTORY = [
   ["lesao", "Possui alguma lesão diagnosticada?"], ["hernia", "Possui hérnia de disco?"], ["cirurgia", "Já realizou alguma cirurgia?"],
   ["restricao", "Possui alguma restrição médica?"], ["acidente", "Sofreu algum acidente recentemente?"],
   ["dificuldade", "Possui dificuldade para realizar movimentos?"], ["fisio", "Já realizou tratamento fisioterapêutico?"],
+  ["trauma", "Já sofreu algum trauma, fratura, entorse ou queda?"],
+  ["mudanca", "Fez algo diferente recentemente (esporte novo, esforço, viagem, mudança de rotina)?"],
+  ["medicamento", "Usa algum medicamento contínuo?"],
+  ["gestante", "Está gestante ou teve parto no último ano?"],
 ] as const;
+export const CONDITIONS = [
+  ["hipertensao", "Pressão alta"], ["diabetes", "Diabetes"], ["cardiaco", "Problema cardíaco"], ["osteoporose", "Osteoporose / osteopenia"],
+  ["artrose", "Artrose"], ["artrite", "Artrite / reumatismo"], ["fibromialgia", "Fibromialgia"], ["escoliose", "Escoliose"],
+  ["labirintite", "Labirintite / tontura"], ["respiratorio", "Asma / problema respiratório"], ["tireoide", "Tireoide"],
+  ["emocional", "Ansiedade / depressão"], ["varizes", "Varizes / circulação"], ["cancer", "Câncer (atual ou anterior)"],
+  ["nenhuma", "Nenhuma"], ["outros", "Outras"],
+] as const;
+export const ACTIVITY = [["sedentario", "Não pratico"], ["1_2", "1 a 2 vezes por semana"], ["3_mais", "3 ou mais vezes por semana"]] as const;
+export const SLEEP = [["bom", "Durmo bem"], ["regular", "Regular"], ["ruim", "Durmo mal"]] as const;
+export const SMOKER = [["nao", "Não fumo"], ["sim", "Fumo"], ["ex", "Ex-fumante"]] as const;
+export const WORK = [["sentado", "Muito tempo sentado(a)"], ["em_pe", "Muito tempo em pé"], ["esforco", "Esforço físico / carga"], ["misto", "Misto"], ["nao", "Não trabalho / aposentado(a)"]] as const;
 export const HISTORY_ANSWER = { sim: "Sim", nao: "Não", prefiro: "Prefiro informar à fisioterapeuta" } as const;
 export const GOALS = [
   ["alivio", "Alívio de dores"], ["postura", "Melhora da postura"], ["reabilitacao", "Reabilitação física"],
@@ -77,10 +94,10 @@ const txt = (s?: string, min = 2) => (s ?? "").trim().length >= min;
 
 /** Etapas visíveis (perguntas condicionais). */
 export function stepsFor(a: IntakeAnswers) {
-  return a.no_pain ? ["regioes", "historico", "objetivos", "revisao"] as const
-    : ["regioes", "intensidade", "quando", "sintomas", "historico", "objetivos", "revisao"] as const;
+  return a.no_pain ? ["regioes", "saude", "historico", "objetivos", "revisao"] as const
+    : ["regioes", "intensidade", "quando", "sintomas", "saude", "historico", "objetivos", "revisao"] as const;
 }
-export type StepId = "regioes" | "intensidade" | "quando" | "sintomas" | "historico" | "objetivos" | "revisao";
+export type StepId = "regioes" | "intensidade" | "quando" | "sintomas" | "saude" | "historico" | "objetivos" | "revisao";
 
 /** Mesmo critério de public.intake_error no banco. Retorna mensagem ou null. */
 export function stepError(step: StepId, a: IntakeAnswers): string | null {
@@ -103,6 +120,11 @@ export function stepError(step: StepId, a: IntakeAnswers): string | null {
       if (!a.symptoms?.length) return "Informe os sintomas.";
       if (a.symptoms.includes("outros") && !txt(a.symptoms_other)) return "Descreva os outros sintomas.";
       return null;
+    case "saude":
+      if (!a.conditions?.length) return "Marque suas condições de saúde (ou \"Nenhuma\").";
+      if (a.conditions.includes("outros") && !txt(a.conditions_other)) return "Descreva as outras condições de saúde.";
+      if (!a.activity || !a.sleep || !a.smoker || !a.work) return "Responda as perguntas sobre seus hábitos.";
+      return null;
     case "historico":
       return HISTORY.every(([k]) => a.history?.[k]?.answer) ? null : "Responda todas as perguntas do histórico de saúde.";
     case "objetivos":
@@ -121,5 +143,7 @@ export const intakeError = (a: IntakeAnswers) => {
 /** Remove respostas que não se aplicam (ex.: "não sinto dores"). */
 export function cleanAnswers(a: IntakeAnswers): IntakeAnswers {
   if (!a.no_pain) return a;
-  return { no_pain: true, history: a.history, goals: a.goals, goals_other: a.goals_other };
+  const { regions: _r, other_region: _o, when: _w, when_other: _wo, duration: _d, symptoms: _s, symptoms_other: _so, ...rest } = a;
+  void _r; void _o; void _w; void _wo; void _d; void _s; void _so;
+  return rest;
 }
