@@ -22,6 +22,7 @@ export async function saveClient(_: unknown, fd: FormData) {
     full_name: String(fd.get("full_name") ?? "").trim() || null,
     phone: String(fd.get("phone") ?? "").trim() || null,
     birth_date: String(fd.get("birth_date") ?? "") || null,
+    sex: ["F", "M"].includes(String(fd.get("sex"))) ? String(fd.get("sex")) : null,
     monthly_fee_cents: fee,
     weekly_sessions: weekly,
     session_price_cents: price,

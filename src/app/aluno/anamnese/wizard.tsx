@@ -172,7 +172,15 @@ function Regions({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">Toque no corpo ou nas opções abaixo. Pode escolher mais de uma.</p>
-      {!a.no_pain && <div className="card p-2"><BodyMap regions={regions} onChange={set} /></div>}
+      {!a.no_pain && <>
+        <div className="flex gap-1 justify-center" role="radiogroup" aria-label="Boneco">
+          {([["F", "Feminino"], ["M", "Masculino"]] as const).map(([v, l]) => (
+            <button key={v} type="button" role="radio" aria-checked={(a.body ?? "F") === v} onClick={() => up({ body: v })}
+              className={`h-8 px-3 rounded-full text-xs border ${(a.body ?? "F") === v ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"}`}>{l}</button>
+          ))}
+        </div>
+        <div className="card p-2"><BodyMap regions={regions} onChange={set} sex={a.body} /></div>
+      </>}
       <Chip className="w-full" on={!!a.no_pain} onClick={() => up({ no_pain: !a.no_pain, regions: [] })}>Não sinto dores</Chip>
       {!a.no_pain && (
         <div className="grid grid-cols-2 gap-2">

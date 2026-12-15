@@ -6,7 +6,7 @@ import { saveClient, toggleAccess } from "./actions";
 import { brl, shortDate, firstName } from "@/lib/format";
 import { brand } from "@/lib/brand";
 
-type C = { id: string; email: string; full_name: string | null; phone: string | null; birth_date: string | null; monthly_fee_cents: number | null; weekly_sessions: number | null; session_price_cents: number | null; due_day: number | null; status: string; access_enabled: boolean; user_id: string | null; admin_notes: string | null; joined_on: string };
+type C = { id: string; email: string; full_name: string | null; phone: string | null; birth_date: string | null; sex?: string | null; monthly_fee_cents: number | null; weekly_sessions: number | null; session_price_cents: number | null; due_day: number | null; status: string; access_enabled: boolean; user_id: string | null; admin_notes: string | null; joined_on: string };
 type S = Record<string, { next?: string; presentes: number; faltas: number }>;
 
 export function ClientsView({ clients, stats, appUrl, qr, openNew }: { clients: C[]; stats: S; appUrl: string; qr: string; openNew: boolean }) {
@@ -108,6 +108,10 @@ function ClientForm({ c, onClose }: { c: C | null; onClose: () => void }) {
         <F l="Mensalidade (R$)" n="fee" d={c?.monthly_fee_cents != null ? (c.monthly_fee_cents / 100).toFixed(2).replace(".", ",") : ""} mode="decimal" ph="Calculada automaticamente" />
         <F l="Dia do vencimento" n="due_day" type="number" d={c?.due_day?.toString() ?? ""} ph="10" />
       </div>
+      <div><label className="label" htmlFor="sex">Sexo (define o boneco do mapa de dor)</label>
+        <select id="sex" name="sex" className="input" defaultValue={c?.sex ?? ""}>
+          <option value="">Não informado</option><option value="F">Feminino</option><option value="M">Masculino</option>
+        </select></div>
       <details>
         <summary className="text-sm text-brand cursor-pointer">Mais dados (opcional)</summary>
         <div className="space-y-3 mt-3">

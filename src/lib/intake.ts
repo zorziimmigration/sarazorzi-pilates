@@ -13,6 +13,7 @@ export type IntakeAnswers = {
   goals?: string[]; goals_other?: string;
   conditions?: string[]; conditions_other?: string;
   activity?: string; sleep?: string; smoker?: string; work?: string; clearance?: string;
+  body?: "F" | "M";
 };
 export type Intake = {
   id: string; client_id: string; status: "draft" | "completed"; answers: IntakeAnswers; consent: boolean;

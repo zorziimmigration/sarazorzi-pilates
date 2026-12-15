@@ -5,6 +5,7 @@ import type { Anamnesis, Evolution } from "@/lib/clinical";
 import { FichaView } from "./ficha-view";
 import { IntakePanel } from "./intake-panel";
 import { FichaTabs } from "./tabs";
+import { BodySexProvider } from "@/components/body-map";
 import type { Intake } from "@/lib/intake";
 
 export default async function Ficha({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sessao?: string; data?: string }> }) {
@@ -12,14 +13,17 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
   const { id } = await params;
   const sp = await searchParams;
   const [{ data: client }, { data: an, error: anErr }, { data: evos }, { data: intakes, error: inErr }] = await Promise.all([
-    sb.from("clients").select("id, full_name, email, birth_date, phone, joined_on").eq("id", id).maybeSingle(),
+    sb.from("clients").select("*").eq("id", id).maybeSingle(),
     sb.from("clinical_anamnesis").select("*").eq("client_id", id).maybeSingle(),
     sb.from("session_evolutions").select("*").eq("client_id", id).order("session_date", { ascending: false }).order("created_at", { ascending: false }),
     sb.from("client_intakes").select("*").eq("client_id", id).order("created_at", { ascending: false }),
   ]);
   if (!client) notFound();
   const list = (intakes as Intake[] | null) ?? [];
+  const done = list.find((x) => x.status === "completed");
+  const sex = (client.sex === "F" || client.sex === "M" ? client.sex : done?.answers?.body) ?? null;
   return (
+    <BodySexProvider sex={sex}>
     <FichaTabs badge={list[0]?.status === "completed" && !list[0].physio_notes}
       intake={<IntakePanel clientId={id} intakes={list} missing={!!inErr} />}
       ficha={<FichaView
@@ -31,5 +35,6 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
       newSession={sp.sessao ? { booking: sp.sessao, date: sp.data ?? todayISO() } : null}
       intakeRegions={list.find((x) => x.status === "completed")?.answers?.regions ?? []}
     />} />
+    </BodySexProvider>
   );
 }

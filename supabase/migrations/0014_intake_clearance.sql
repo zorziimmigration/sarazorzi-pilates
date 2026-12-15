@@ -1,4 +1,4 @@
--- Pergunta obrigatória: liberação médica para atividade física.
+-- Pergunta obrigatória: liberação médica para atividade física; sexo do aluno para o boneco.
 begin;
 
 create or replace function public.intake_error(a jsonb) returns text
@@ -50,4 +50,16 @@ begin
   return null;
 end $$;
 
+commit;
+
+-- Sexo do aluno (define o boneco feminino/masculino do mapa de dor).
+begin;
+alter table public.clients add column if not exists sex text check (sex in ('F','M'));
+-- O aluno não lê a tabela clients: só o próprio sexo, por função.
+create or replace function public.my_sex() returns text
+language sql stable security definer set search_path=public as $$
+  select sex from public.clients where id = public.my_client_id();
+$$;
+revoke execute on function public.my_sex() from public, anon;
+grant execute on function public.my_sex() to authenticated;
 commit;

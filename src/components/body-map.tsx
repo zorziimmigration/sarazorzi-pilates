@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
 import { playOuch, setSound, soundOn } from "@/lib/ouch";
 import { isSided, painColor, regionLabel, type RegionAnswer, type Side } from "@/lib/intake";
@@ -75,7 +75,9 @@ export function toggleShape(regions: RegionAnswer[], id: string, s?: "D" | "E"):
 }
 
 type Mood = "hurt" | "relief" | null;
-function Body({ front, g, mood }: { front: boolean; g: string; mood: Mood }) {
+export type Sex = "F" | "M";
+function Body({ front, g, mood, sex }: { front: boolean; g: string; mood: Mood; sex: Sex }) {
+  const male = sex === "M";
   const skin = `url(#${g}-skin)`;
   const sides = (f: (x: (n: number) => number) => React.ReactNode) => <>{f((n) => n)}{f((n) => 200 - n)}</>;
   const hint = { fill: "none", stroke: "#8a5a44", strokeOpacity: 0.28, strokeWidth: 1, strokeLinecap: "round" as const };
@@ -102,12 +104,26 @@ function Body({ front, g, mood }: { front: boolean; g: string; mood: Mood }) {
       <ellipse cx={120.5} cy={38} rx={3.5} ry={6} fill={skin} stroke="#b98a70" strokeWidth={0.6} />
       <ellipse cx={100} cy={36} rx={20} ry={25.5} fill={skin} stroke="#b98a70" strokeWidth={0.8} />
       {/* roupa de treino: top e bermuda */}
-      <path d="M72,96 C80,92 90,96 100,100 C110,96 120,92 128,96 C128,118 125,138 123,150 C110,154 90,154 77,150 C75,138 72,118 72,96 Z" fill="#1f3b63" />
-      <path d="M73,96 C82,93 92,97 100,101 C108,97 118,93 127,96" fill="none" stroke="#c9a24a" strokeWidth={1.4} />
+      {!male && <>
+        <path d="M72,96 C80,92 90,96 100,100 C110,96 120,92 128,96 C128,118 125,138 123,150 C110,154 90,154 77,150 C75,138 72,118 72,96 Z" fill="#1f3b63" />
+        <path d="M73,96 C82,93 92,97 100,101 C108,97 118,93 127,96" fill="none" stroke="#c9a24a" strokeWidth={1.4} />
+      </>}
+      {male && front && (
+        <g fill="none" stroke="#8a5a44" strokeOpacity={0.32} strokeWidth={1} strokeLinecap="round">
+          <path d="M76,100 Q86,122 99,116 M124,100 Q114,122 101,116" />
+          <path d="M100,104 L100,170" />
+          <path d="M89,132 Q100,135 111,132 M90,146 Q100,149 110,146" />
+          <circle cx={88} cy={112} r={1.2} fill="#9b5a4a" stroke="none" /><circle cx={112} cy={112} r={1.2} fill="#9b5a4a" stroke="none" />
+        </g>
+      )}
       <path d="M75,176 C90,180 110,180 125,176 C127,190 129,202 128,214 L129,252 L104,252 L100,222 L96,252 L71,252 L72,214 C71,202 73,190 75,176 Z" fill="#1f3b63" />
       <path d="M75,177 C90,181 110,181 125,177" fill="none" stroke="#c9a24a" strokeWidth={1.4} />
       {/* cabelo */}
-      {front ? (
+      {male ? (
+        front
+          ? <path d="M79,32 C78,14 92,8 100,9 C112,8 123,15 121,32 C118,24 112,20 100,21 C89,20 82,24 79,32 Z" fill="#3b2a20" />
+          : <path d="M79,38 C76,14 92,8 100,9 C112,8 125,15 121,38 C118,45 110,48 100,48 C90,48 82,45 79,38 Z" fill="#3b2a20" />
+      ) : front ? (
         <path d="M79,40 C76,14 92,6 100,8 C112,6 125,15 121,40 C119,30 116,22 108,19 C100,25 88,24 84,22 C81,27 80,33 79,40 Z" fill="#5b3a29" />
       ) : (
         <>
@@ -160,7 +176,7 @@ function Face({ mood }: { mood: Mood }) {
   );
 }
 
-function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAnswer[]; onPick?: (id: string, s?: "D" | "E") => void }) {
+function Figure({ front, regions, onPick, sex }: { front: boolean; regions: RegionAnswer[]; onPick?: (id: string, s?: "D" | "E") => void; sex: Sex }) {
   const g = useId().replace(/:/g, "");
   const hots = front ? FRONT : BACK;
   const [fx, setFx] = useState<{ mood: Mood; x: number; y: number; n: number }>({ mood: null, x: 0, y: 0, n: 0 });
@@ -186,7 +202,7 @@ function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAns
           <filter id={`${g}-glow`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" /></filter>
         </defs>
         <g key={fx.mood ? fx.n : "idle"} className={fx.mood === "hurt" ? "sz-flinch" : fx.mood === "relief" ? "sz-hop" : undefined}>
-          <Body front={front} g={g} mood={fx.mood} />
+          <Body front={front} g={g} mood={fx.mood} sex={sex} />
         </g>
         {hots.map((h, i) => {
           const s = patientSide(front, h.v);
@@ -221,14 +237,21 @@ function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAns
   );
 }
 
-export function BodyMap({ regions, onChange }: { regions: RegionAnswer[]; onChange?: (r: RegionAnswer[]) => void }) {
+const SexCtx = createContext<"F" | "M" | null>(null);
+export function BodySexProvider({ sex, children }: { sex: "F" | "M" | null; children: React.ReactNode }) {
+  return <SexCtx.Provider value={sex}>{children}</SexCtx.Provider>;
+}
+
+export function BodyMap({ regions, onChange, sex }: { regions: RegionAnswer[]; onChange?: (r: RegionAnswer[]) => void; sex?: Sex | null }) {
+  const ctx = useContext(SexCtx);
+  const sx: Sex = (sex ?? ctx) === "M" ? "M" : "F";
   const pick = onChange ? (id: string, s?: "D" | "E") => onChange(toggleShape(regions, id, s)) : undefined;
   const [snd, setSnd] = useState(soundOn);
   return (
     <div className="relative">
       <div className="flex gap-2">
-        <Figure front regions={regions} onPick={pick} />
-        <Figure front={false} regions={regions} onPick={pick} />
+        <Figure front regions={regions} onPick={pick} sex={sx} />
+        <Figure front={false} regions={regions} onPick={pick} sex={sx} />
       </div>
       {pick && (
         <button type="button" className="absolute top-0 right-0 size-9 grid place-items-center rounded-full bg-card/80 text-muted"
