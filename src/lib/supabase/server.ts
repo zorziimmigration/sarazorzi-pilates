@@ -19,7 +19,7 @@ export async function supabaseServer() {
 // "master" is the existing operational route group; "owner" requires the actual Master role.
 export type Role = "master" | "student" | "owner";
 
-export async function requireRole(role: Role) {
+export async function requireRole(role: Role, opts: { skipIntake?: boolean } = {}) {
   const sb = await supabaseServer();
   const { data: { user } } = await sb.auth.getUser();
   if (!user) redirect("/entrar");
@@ -28,6 +28,11 @@ export async function requireRole(role: Role) {
   if (data.role === "student") {
     const { data: active, error } = await sb.rpc("my_client_id");
     if (error || !active) redirect("/entrar?erro=sem-acesso");
+    // Mini anamnese obrigatória no primeiro acesso (se a migração 0012 não existir, não bloqueia).
+    if (role === "student" && !opts.skipIntake) {
+      const { data: done, error: e2 } = await sb.rpc("intake_done", { p_client: active });
+      if (!e2 && done === false) redirect("/aluno/anamnese");
+    }
   }
   const actualRole = data.role;
   const operator = actualRole === "master" || actualRole === "admin";

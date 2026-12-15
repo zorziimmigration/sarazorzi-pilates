@@ -90,3 +90,22 @@ export async function deleteEvolution(id: string, clientId: string) {
   await sb.from("session_evolutions").delete().eq("id", id);
   revalidatePath(`/master/ficha/${clientId}`);
 }
+
+export async function saveIntakeNotes(intakeId: string, clientId: string, notes: string) {
+  const { sb, user } = await requireRole("master");
+  const { error } = await sb.from("client_intakes")
+    .update({ physio_notes: notes.trim().slice(0, 8000) || null, notes_updated_by: user.id, updated_at: new Date().toISOString() })
+    .eq("id", intakeId).eq("client_id", clientId);
+  if (error) return { error: "Não foi possível salvar as observações." };
+  revalidatePath(`/master/ficha/${clientId}`);
+  return { ok: true };
+}
+
+/** Pede ao aluno uma nova mini anamnese (reavaliação). As anteriores ficam no histórico. */
+export async function requestNewIntake(clientId: string) {
+  const { sb, user } = await requireRole("master");
+  const { error } = await sb.from("client_intakes").insert({ client_id: clientId, requested_by: user.id });
+  if (error) return { error: error.code === "23505" ? "Já existe uma anamnese pendente para este aluno." : "Não foi possível solicitar." };
+  revalidatePath(`/master/ficha/${clientId}`);
+  return { ok: true };
+}
