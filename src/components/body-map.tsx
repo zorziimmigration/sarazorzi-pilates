@@ -1,5 +1,7 @@
 "use client";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
+import { Volume2, VolumeX } from "lucide-react";
+import { playOuch, setSound, soundOn } from "@/lib/ouch";
 import { isSided, painColor, regionLabel, type RegionAnswer, type Side } from "@/lib/intake";
 
 // Silhueta anatômica (manequim) em viewBox 200x415. Lado "L" = esquerda da tela.
@@ -72,7 +74,8 @@ export function toggleShape(regions: RegionAnswer[], id: string, s?: "D" | "E"):
   return regions.map((r) => (r.id === id ? { ...r, side: "A" } : r));
 }
 
-function Body({ front, g }: { front: boolean; g: string }) {
+type Mood = "hurt" | "relief" | null;
+function Body({ front, g, mood }: { front: boolean; g: string; mood: Mood }) {
   const skin = `url(#${g}-skin)`;
   const sides = (f: (x: (n: number) => number) => React.ReactNode) => <>{f((n) => n)}{f((n) => 200 - n)}</>;
   const hint = { fill: "none", stroke: "#8a5a44", strokeOpacity: 0.28, strokeWidth: 1, strokeLinecap: "round" as const };
@@ -94,28 +97,65 @@ function Body({ front, g }: { front: boolean; g: string }) {
       {/* tronco, pescoço e cabeça */}
       <path d={TORSO} fill={skin} stroke="#b98a70" strokeWidth={0.8} />
       <rect x={91} y={54} width={18} height={26} rx={7} fill={skin} />
+      {/* orelhas e cabeça */}
+      <ellipse cx={79.5} cy={38} rx={3.5} ry={6} fill={skin} stroke="#b98a70" strokeWidth={0.6} />
+      <ellipse cx={120.5} cy={38} rx={3.5} ry={6} fill={skin} stroke="#b98a70" strokeWidth={0.6} />
       <ellipse cx={100} cy={36} rx={20} ry={25.5} fill={skin} stroke="#b98a70" strokeWidth={0.8} />
+      {/* roupa de treino: top e bermuda */}
+      <path d="M72,96 C80,92 90,96 100,100 C110,96 120,92 128,96 C128,118 125,138 123,150 C110,154 90,154 77,150 C75,138 72,118 72,96 Z" fill="#1f3b63" />
+      <path d="M73,96 C82,93 92,97 100,101 C108,97 118,93 127,96" fill="none" stroke="#c9a24a" strokeWidth={1.4} />
+      <path d="M75,176 C90,180 110,180 125,176 C127,190 129,202 128,214 L129,252 L104,252 L100,222 L96,252 L71,252 L72,214 C71,202 73,190 75,176 Z" fill="#1f3b63" />
+      <path d="M75,177 C90,181 110,181 125,177" fill="none" stroke="#c9a24a" strokeWidth={1.4} />
+      {/* cabelo */}
+      {front ? (
+        <path d="M79,40 C76,14 92,6 100,8 C112,6 125,15 121,40 C119,30 116,22 108,19 C100,25 88,24 84,22 C81,27 80,33 79,40 Z" fill="#5b3a29" />
+      ) : (
+        <>
+          <path d="M79,42 C75,14 92,6 100,8 C112,6 126,15 121,42 C120,52 114,58 100,59 C86,58 80,52 79,42 Z" fill="#5b3a29" />
+          <ellipse cx={100} cy={10} rx={8} ry={6} fill="#4a2e20" />
+        </>
+      )}
+      {front && <Face mood={mood} />}
       {front ? (
         <g {...hint}>
           <path d="M80,84 Q90,88 99,84 M120,84 Q110,88 101,84" />
-          <path d="M76,100 Q86,122 100,116 Q114,122 124,100" />
-          <path d="M100,118 L100,186" />
-          <path d="M88,134 Q100,137 112,134 M89,150 Q100,153 111,150 M90,166 Q100,169 110,166" />
+          <path d="M100,154 L100,176" />
+          <path d="M90,160 Q100,163 110,160" />
           <circle cx={100} cy={176} r={1.4} />
-          <path d="M80,190 Q90,206 100,212 Q110,206 120,190" />
+
           
-          <path d="M93,48 Q100,52 107,48" strokeOpacity={0.18} />
+
         </g>
       ) : (
         <g {...hint}>
           <path d="M100,80 L100,196" strokeDasharray="2 3" />
           {sides((x) => <path d={`M${x(76)},96 Q${x(84)},120 ${x(96)},126`} />)}
-          <path d="M80,160 Q100,168 120,160" />
-          <path d="M100,196 L100,214 M84,212 Q92,218 100,214 Q108,218 116,212" />
+          <path d="M80,162 Q100,168 120,162" />
           {sides((x) => <path d={`M${x(80)},301 Q${x(86)},304 ${x(92)},301`} />)}
-          <path d="M84,24 Q100,14 116,24" strokeOpacity={0.18} />
+
         </g>
       )}
+    </g>
+  );
+}
+
+function Face({ mood }: { mood: Mood }) {
+  const ink = "#4a2e20";
+  if (mood === "hurt") return (
+    <g stroke={ink} strokeWidth={1.3} fill="none" strokeLinecap="round">
+      <path d="M87,30 L94,33 M113,30 L106,33" />
+      <path d="M88,37 L93,39 L88,41 M112,37 L107,39 L112,41" />
+      <ellipse cx={100} cy={51} rx={3.6} ry={2.6} fill="#8a3b2e" stroke="none" />
+    </g>
+  );
+  return (
+    <g stroke={ink} strokeWidth={1.1} fill="none" strokeLinecap="round">
+      <path d="M87,32 Q91,30 95,32 M105,32 Q109,30 113,32" />
+      {mood === "relief"
+        ? <path d="M88,38 Q91,36 94,38 M106,38 Q109,36 112,38" />
+        : <><ellipse cx={91} cy={38} rx={1.8} ry={2.1} fill={ink} stroke="none" /><ellipse cx={109} cy={38} rx={1.8} ry={2.1} fill={ink} stroke="none" /></>}
+      <path d="M100,40 Q98.5,45 100.5,46" strokeOpacity={0.5} />
+      <path d={mood === "relief" ? "M93,50 Q100,56 107,50" : "M95,51 Q100,53.5 105,51"} stroke="#9b5a4a" />
     </g>
   );
 }
@@ -123,6 +163,19 @@ function Body({ front, g }: { front: boolean; g: string }) {
 function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAnswer[]; onPick?: (id: string, s?: "D" | "E") => void }) {
   const g = useId().replace(/:/g, "");
   const hots = front ? FRONT : BACK;
+  const [fx, setFx] = useState<{ mood: Mood; x: number; y: number; n: number }>({ mood: null, x: 0, y: 0, n: 0 });
+  useEffect(() => {
+    if (!fx.mood) return;
+    const t = setTimeout(() => setFx((f) => ({ ...f, mood: null })), 1100);
+    return () => clearTimeout(t);
+  }, [fx.n, fx.mood]);
+  const react = (h: Hot, wasOn: boolean) => {
+    const mood: Mood = wasOn ? "relief" : "hurt";
+    const [x, y] = h.k === "l" ? [(h.a[0] + h.a[2]) / 2, (h.a[1] + h.a[3]) / 2] : [h.a[0], h.a[1]];
+    setFx((f) => ({ mood, x, y, n: f.n + 1 }));
+    playOuch(mood);
+    if (mood === "hurt") navigator.vibrate?.(30);
+  };
   return (
     <figure className="flex-1 min-w-0">
       <svg viewBox="0 0 200 415" className="w-full h-auto max-h-[56vh]" role="group" aria-label={front ? "Corpo, vista frontal" : "Corpo, vista posterior"}>
@@ -132,7 +185,9 @@ function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAns
           </linearGradient>
           <filter id={`${g}-glow`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.4" /></filter>
         </defs>
-        <Body front={front} g={g} />
+        <g key={fx.mood ? fx.n : "idle"} className={fx.mood === "hurt" ? "sz-flinch" : fx.mood === "relief" ? "sz-hop" : undefined}>
+          <Body front={front} g={g} mood={fx.mood} />
+        </g>
         {hots.map((h, i) => {
           const s = patientSide(front, h.v);
           const r = regions.find((x) => x.id === h.id);
@@ -147,8 +202,8 @@ function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAns
           return (
             <g key={i}
               className={onPick ? "cursor-pointer focus:outline-none [&:hover>.hv]:opacity-100 [&:focus-visible>.hv]:opacity-100" : undefined}
-              onClick={onPick ? () => onPick(h.id, s) : undefined}
-              onKeyDown={onPick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onPick(h.id, s); } } : undefined}
+              onClick={onPick ? () => { react(h, on); onPick(h.id, s); } : undefined}
+              onKeyDown={onPick ? (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); react(h, on); onPick(h.id, s); } } : undefined}
               tabIndex={onPick ? 0 : undefined} role={onPick ? "button" : undefined} aria-pressed={onPick ? on : undefined} aria-label={title}>
               <title>{title}</title>
               {on && shape({ ...paint(color, 0.55), filter: `url(#${g}-glow)` })}
@@ -157,6 +212,7 @@ function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAns
             </g>
           );
         })}
+        {fx.mood && <circle key={fx.n} cx={fx.x} cy={fx.y} r={9} fill="none" stroke={fx.mood === "hurt" ? "#c0392b" : "#3d7a52"} strokeWidth={2} className="sz-ping" pointerEvents="none" />}
         <text x="10" y="74" fontSize="12" fontWeight="600" fill="var(--muted)">{front ? "D" : "E"}</text>
         <text x="182" y="74" fontSize="12" fontWeight="600" fill="var(--muted)">{front ? "E" : "D"}</text>
       </svg>
@@ -167,10 +223,19 @@ function Figure({ front, regions, onPick }: { front: boolean; regions: RegionAns
 
 export function BodyMap({ regions, onChange }: { regions: RegionAnswer[]; onChange?: (r: RegionAnswer[]) => void }) {
   const pick = onChange ? (id: string, s?: "D" | "E") => onChange(toggleShape(regions, id, s)) : undefined;
+  const [snd, setSnd] = useState(soundOn);
   return (
-    <div className="flex gap-2">
-      <Figure front regions={regions} onPick={pick} />
-      <Figure front={false} regions={regions} onPick={pick} />
+    <div className="relative">
+      <div className="flex gap-2">
+        <Figure front regions={regions} onPick={pick} />
+        <Figure front={false} regions={regions} onPick={pick} />
+      </div>
+      {pick && (
+        <button type="button" className="absolute top-0 right-0 size-9 grid place-items-center rounded-full bg-card/80 text-muted"
+          aria-label={snd ? "Desligar som" : "Ligar som"} onClick={() => { setSound(!snd); setSnd(!snd); }}>
+          {snd ? <Volume2 size={16} aria-hidden /> : <VolumeX size={16} aria-hidden />}
+        </button>
+      )}
     </div>
   );
 }

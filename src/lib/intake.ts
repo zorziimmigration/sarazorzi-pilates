@@ -12,7 +12,7 @@ export type IntakeAnswers = {
   history?: Record<string, HistoryAnswer>;
   goals?: string[]; goals_other?: string;
   conditions?: string[]; conditions_other?: string;
-  activity?: string; sleep?: string; smoker?: string; work?: string;
+  activity?: string; sleep?: string; smoker?: string; work?: string; clearance?: string;
 };
 export type Intake = {
   id: string; client_id: string; status: "draft" | "completed"; answers: IntakeAnswers; consent: boolean;
@@ -73,6 +73,7 @@ export const CONDITIONS = [
   ["emocional", "Ansiedade / depressão"], ["varizes", "Varizes / circulação"], ["cancer", "Câncer (atual ou anterior)"],
   ["nenhuma", "Nenhuma"], ["outros", "Outras"],
 ] as const;
+export const CLEARANCE = [["sim", "Sim, estou liberado(a)"], ["nao", "Não estou liberado(a)"], ["nao_sei", "Não sei / não consultei"]] as const;
 export const ACTIVITY = [["sedentario", "Não pratico"], ["1_2", "1 a 2 vezes por semana"], ["3_mais", "3 ou mais vezes por semana"]] as const;
 export const SLEEP = [["bom", "Durmo bem"], ["regular", "Regular"], ["ruim", "Durmo mal"]] as const;
 export const SMOKER = [["nao", "Não fumo"], ["sim", "Fumo"], ["ex", "Ex-fumante"]] as const;
@@ -123,6 +124,7 @@ export function stepError(step: StepId, a: IntakeAnswers): string | null {
     case "saude":
       if (!a.conditions?.length) return "Marque suas condições de saúde (ou \"Nenhuma\").";
       if (a.conditions.includes("outros") && !txt(a.conditions_other)) return "Descreva as outras condições de saúde.";
+      if (!a.clearance) return "Informe se está liberado(a) pelo médico para atividade física.";
       if (!a.activity || !a.sleep || !a.smoker || !a.work) return "Responda as perguntas sobre seus hábitos.";
       return null;
     case "historico":
