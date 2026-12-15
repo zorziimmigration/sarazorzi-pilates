@@ -2,7 +2,7 @@
 import { useState, useTransition } from "react";
 import { History, RefreshCw, Save, Stethoscope } from "lucide-react";
 import { BodyMap } from "@/components/body-map";
-import { ACTIVITY, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, SIDE_LABEL, SYMPTOMS, WHEN, label, painBand, painColor, regionLabel, type Intake } from "@/lib/intake";
+import { ACTIVITY, CLEARANCE, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, SIDE_LABEL, SYMPTOMS, WHEN, label, painBand, painColor, regionLabel, type Intake } from "@/lib/intake";
 import { requestNewIntake, saveIntakeNotes } from "../actions";
 import { shortDate } from "@/lib/format";
 
@@ -78,6 +78,7 @@ function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
       )}
       {a.conditions && (
         <section className="card text-sm space-y-2 break-inside-avoid">
+          {a.clearance && <p><span className="text-muted">Liberação médica para atividade física:</span> <b className={a.clearance === "sim" ? "text-ok" : "text-danger"}>{label(CLEARANCE, a.clearance)}</b></p>}
           <p><span className="text-muted">Condições de saúde:</span> <b>{list(CONDITIONS, a.conditions, a.conditions_other)}</b></p>
           <p><span className="text-muted">Hábitos:</span> {[label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</p>
         </section>

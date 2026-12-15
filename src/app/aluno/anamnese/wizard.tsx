@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, ChevronLeft, ChevronRight, Cloud, ShieldCheck } from "lucide-react";
 import { BodyMap } from "@/components/body-map";
 import {
-  ACTIVITY, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, REGIONS, SIDE_LABEL, SYMPTOMS, WHEN, isSided, label, painBand, painColor, regionLabel,
+  ACTIVITY, CLEARANCE, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, REGIONS, SIDE_LABEL, SYMPTOMS, WHEN, isSided, label, painBand, painColor, regionLabel,
   stepError, stepsFor, type HistoryAnswer, type IntakeAnswers, type RegionAnswer, type Side, type StepId,
 } from "@/lib/intake";
 import { saveIntakeDraft, submitIntake } from "./actions";
@@ -99,6 +99,11 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
             }} />
             {a.conditions?.includes("outros") && <Other v={a.conditions_other} on={(conditions_other) => up({ conditions_other })} ph="Quais outras condições?" />}
           </div>
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Você está liberado(a) pelo seu médico para praticar atividade física?</p>
+            <Single options={CLEARANCE} value={a.clearance} onChange={(clearance) => up({ clearance })} />
+            {a.clearance === "nao" && <p className="text-xs text-danger">Sem problema: a fisioterapeuta vai conversar com você antes das aulas.</p>}
+          </div>
           {([["Atividade física", ACTIVITY, "activity"], ["Sono", SLEEP, "sleep"], ["Cigarro", SMOKER, "smoker"], ["No dia a dia / trabalho", WORK, "work"]] as const).map(([t, opts, k]) => (
             <div key={k} className="space-y-2">
               <p className="text-sm font-medium">{t}</p>
@@ -167,7 +172,15 @@ function Regions({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">Toque no corpo ou nas opções abaixo. Pode escolher mais de uma.</p>
-      {!a.no_pain && <div className="card p-2"><BodyMap regions={regions} onChange={set} /></div>}
+      {!a.no_pain && <>
+        <div className="flex gap-1 justify-center" role="radiogroup" aria-label="Boneco">
+          {([["F", "Feminino"], ["M", "Masculino"]] as const).map(([v, l]) => (
+            <button key={v} type="button" role="radio" aria-checked={(a.body ?? "F") === v} onClick={() => up({ body: v })}
+              className={`h-8 px-3 rounded-full text-xs border ${(a.body ?? "F") === v ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"}`}>{l}</button>
+          ))}
+        </div>
+        <div className="card p-2"><BodyMap regions={regions} onChange={set} sex={a.body} /></div>
+      </>}
       <Chip className="w-full" on={!!a.no_pain} onClick={() => up({ no_pain: !a.no_pain, regions: [] })}>Não sinto dores</Chip>
       {!a.no_pain && (
         <div className="grid grid-cols-2 gap-2">
@@ -264,7 +277,7 @@ function Review({ a, consent, setConsent, goTo }: { a: IntakeAnswers; consent: b
           <Row goTo={goTo} t="Quando" s="quando">{list(WHEN, a.when, a.when_other)} · {label(DURATION, a.duration)}</Row>
           <Row goTo={goTo} t="Sintomas" s="sintomas">{list(SYMPTOMS, a.symptoms, a.symptoms_other)}</Row>
         </>}
-        <Row goTo={goTo} t="Saúde e hábitos" s="saude">{list(CONDITIONS, a.conditions, a.conditions_other)} · {[label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</Row>
+        <Row goTo={goTo} t="Saúde e hábitos" s="saude">{list(CONDITIONS, a.conditions, a.conditions_other)} · {[label(CLEARANCE, a.clearance), label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</Row>
         <Row goTo={goTo} t="Histórico" s="historico">{HISTORY.filter(([k]) => a.history?.[k]?.answer === "sim").map(([k, q]) => a.history?.[k]?.detail || q.replace(/^(Possui|Já realizou|Já sofreu|Sofreu|Fez|Usa|Está) /, "").replace(/\?.*$/, "")).join(", ") || "Nada a declarar"}</Row>
         <Row goTo={goTo} t="Objetivos" s="objetivos">{list(GOALS, a.goals, a.goals_other)}</Row>
       </div>

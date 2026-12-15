@@ -72,3 +72,10 @@ body { background: var(--bg); color: var(--ink); }
   .sz-bottom-nav, .sz-top-bar { display: none !important; }
   body { background: #fff !important; }
 }
+@keyframes sz-flinch { 0%,100% { transform: none; } 20% { transform: translateX(-2.5px) rotate(-1.6deg); } 45% { transform: translateX(2px) rotate(1.2deg); } 70% { transform: translateX(-1px) rotate(-.5deg); } }
+@keyframes sz-hop { 0%,100% { transform: none; } 40% { transform: translateY(-3px); } }
+@keyframes sz-ping { from { transform: scale(.4); opacity: .9; } to { transform: scale(2.6); opacity: 0; } }
+.sz-flinch { animation: sz-flinch .5s ease-out; transform-origin: 100px 400px; }
+.sz-hop { animation: sz-hop .45s ease-out; transform-origin: 100px 400px; }
+.sz-ping { animation: sz-ping .6s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+@media (prefers-reduced-motion: reduce) { .sz-flinch, .sz-hop, .sz-ping { animation: none; } }
