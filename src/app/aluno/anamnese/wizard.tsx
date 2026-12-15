@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, ChevronLeft, ChevronRight, Cloud, ShieldCheck } from "lucide-react";
 import { BodyMap } from "@/components/body-map";
 import {
-  DURATION, GOALS, HISTORY, HISTORY_ANSWER, REGIONS, SIDE_LABEL, SYMPTOMS, WHEN, isSided, label, painBand, painColor, regionLabel,
+  ACTIVITY, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, REGIONS, SIDE_LABEL, SYMPTOMS, WHEN, isSided, label, painBand, painColor, regionLabel,
   stepError, stepsFor, type HistoryAnswer, type IntakeAnswers, type RegionAnswer, type Side, type StepId,
 } from "@/lib/intake";
 import { saveIntakeDraft, submitIntake } from "./actions";
@@ -13,6 +13,7 @@ const TITLES: Record<StepId, string> = {
   intensidade: "Qual a intensidade da dor?",
   quando: "Quando você sente dor?",
   sintomas: "Quais sintomas você apresenta?",
+  saude: "Sua saúde e seus hábitos",
   historico: "Histórico de saúde",
   objetivos: "Qual é o seu objetivo com o Pilates?",
   revisao: "Revisar e enviar",
@@ -85,6 +86,25 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
         <div className="space-y-3">
           <Multi options={SYMPTOMS} value={a.symptoms} onChange={(symptoms) => up({ symptoms })} />
           {a.symptoms?.includes("outros") && <Other v={a.symptoms_other} on={(symptoms_other) => up({ symptoms_other })} ph="Quais outros sintomas?" />}
+        </div>
+      )}
+      {step === "saude" && (
+        <div className="space-y-5">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">Você tem alguma destas condições?</p>
+            <Multi options={CONDITIONS} value={a.conditions} onChange={(v) => {
+              const prev = a.conditions ?? [];
+              const conditions = v.includes("nenhuma") && !prev.includes("nenhuma") ? ["nenhuma"] : v.filter((x) => x !== "nenhuma" || v.length === 1);
+              up({ conditions });
+            }} />
+            {a.conditions?.includes("outros") && <Other v={a.conditions_other} on={(conditions_other) => up({ conditions_other })} ph="Quais outras condições?" />}
+          </div>
+          {([["Atividade física", ACTIVITY, "activity"], ["Sono", SLEEP, "sleep"], ["Cigarro", SMOKER, "smoker"], ["No dia a dia / trabalho", WORK, "work"]] as const).map(([t, opts, k]) => (
+            <div key={k} className="space-y-2">
+              <p className="text-sm font-medium">{t}</p>
+              <Single options={opts} value={a[k]} onChange={(v) => up({ [k]: v })} />
+            </div>
+          ))}
         </div>
       )}
       {step === "historico" && <History a={a} up={up} />}
@@ -244,7 +264,8 @@ function Review({ a, consent, setConsent, goTo }: { a: IntakeAnswers; consent: b
           <Row goTo={goTo} t="Quando" s="quando">{list(WHEN, a.when, a.when_other)} · {label(DURATION, a.duration)}</Row>
           <Row goTo={goTo} t="Sintomas" s="sintomas">{list(SYMPTOMS, a.symptoms, a.symptoms_other)}</Row>
         </>}
-        <Row goTo={goTo} t="Histórico" s="historico">{HISTORY.filter(([k]) => a.history?.[k]?.answer === "sim").map(([, q]) => q.replace(/^(Possui|Já realizou|Sofreu) /, "").replace("?", "")).join(", ") || "Nada a declarar"}</Row>
+        <Row goTo={goTo} t="Saúde e hábitos" s="saude">{list(CONDITIONS, a.conditions, a.conditions_other)} · {[label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</Row>
+        <Row goTo={goTo} t="Histórico" s="historico">{HISTORY.filter(([k]) => a.history?.[k]?.answer === "sim").map(([k, q]) => a.history?.[k]?.detail || q.replace(/^(Possui|Já realizou|Já sofreu|Sofreu|Fez|Usa|Está) /, "").replace(/\?.*$/, "")).join(", ") || "Nada a declarar"}</Row>
         <Row goTo={goTo} t="Objetivos" s="objetivos">{list(GOALS, a.goals, a.goals_other)}</Row>
       </div>
       <label className="card flex gap-3 items-start text-sm cursor-pointer">

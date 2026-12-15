@@ -15,6 +15,9 @@ insert into auth.users(id,email,email_confirmed_at) values
 ('00000000-0000-4000-8000-000000000023','qa-c@example.invalid',now()),
 ('00000000-0000-4000-8000-000000000024','qa-d@example.invalid',now()),
 ('00000000-0000-4000-8000-000000000025','qa-e@example.invalid',now());
+-- Alunos de teste com a mini anamnese concluída (0012 bloqueia agendamento sem ela).
+insert into public.client_intakes(client_id,status,consent,completed_at)
+select id,'completed',true,now() from public.clients where email like 'qa-%@example.invalid';
 set local role authenticated;
 do $$
 declare d date := (now() at time zone 'America/Sao_Paulo')::date + (15-extract(isodow from now() at time zone 'America/Sao_Paulo')::int);

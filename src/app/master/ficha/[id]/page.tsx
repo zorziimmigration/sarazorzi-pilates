@@ -29,6 +29,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
       missingTables={anErr?.code === "42P01" || anErr?.code === "PGRST205"}
       today={todayISO()}
       newSession={sp.sessao ? { booking: sp.sessao, date: sp.data ?? todayISO() } : null}
+      intakeRegions={list.find((x) => x.status === "completed")?.answers?.regions ?? []}
     />} />
   );
 }
