@@ -18,7 +18,7 @@ export function PageHeader({ eyebrow, title, sub, action }: { eyebrow?: React.Re
 
 export function SectionTitle({ icon, action, children }: { icon?: React.ReactNode; action?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
       <h2 className="font-serif text-2xl leading-tight flex items-center gap-2.5">{icon && <span className="text-accent [&>svg]:size-5" aria-hidden>{icon}</span>}{children}</h2>
       {action}
     </div>
@@ -42,6 +42,7 @@ export function Avatar({ name, size = "md" }: { name?: string | null; size?: key
 const TONES = {
   presenca: "bg-st-presenca/12 text-[#22613f]", falta: "bg-st-falta/12 text-[#93372c]", avisada: "bg-st-avisada/20 text-[#74540a]",
   reposicao: "bg-st-reposicao/12 text-[#2a5589]", futura: "bg-st-futura/15 text-[#526074]",
+  pilates: "bg-sv-pilates/12 text-[#2a5589]", fisio: "bg-sv-fisio/18 text-[#76591a]", miofascial: "bg-sv-miofascial/14 text-[#694569]",
   gold: "bg-gold-soft text-accent ring-1 ring-inset ring-gold/40", brand: "bg-brand-soft text-brand", ok: "bg-ok/12 text-ok",
   danger: "bg-danger/10 text-danger", warn: "bg-st-avisada/20 text-[#74540a]", neutral: "bg-line/70 text-muted",
 };

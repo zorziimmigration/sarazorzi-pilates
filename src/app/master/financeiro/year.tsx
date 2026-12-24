@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brl } from "@/lib/format";
 
@@ -20,23 +21,22 @@ export async function YearView({ sb, month }: { sb: SupabaseClient; month: strin
   const tick = withRev.filter((r) => r.n > 0);
   const avgTicket = tick.length ? Math.round(tick.reduce((a, r) => a + r.t, 0) / tick.length) : 0;
   const max = Math.max(1, ...rows.map((r) => r.g));
-  return <section className="card space-y-3">
+  return <section className="card space-y-4">
     <div className="flex items-center justify-between">
-      <Link href={`/master/financeiro?mes=${year - 1}-12`} className="btn h-9 px-3 text-sm" aria-label="Ano anterior">‹</Link>
-      <h2 className="font-serif text-xl">Faturamento de {year}</h2>
-      <Link href={`/master/financeiro?mes=${year + 1}-01`} className="btn h-9 px-3 text-sm" aria-label="Próximo ano">›</Link>
+      <Link href={`/master/financeiro?mes=${year - 1}-12`} className="btn-soft size-11 px-0 text-lg" aria-label="Ano anterior"><ChevronLeft size={19} aria-hidden /></Link>
+      <h2 className="font-serif text-2xl">Faturamento de {year}</h2>
+      <Link href={`/master/financeiro?mes=${year + 1}-01`} className="btn-soft size-11 px-0 text-lg" aria-label="Próximo ano"><ChevronRight size={19} aria-hidden /></Link>
     </div>
-    <p className="font-serif text-4xl text-center">{brl(total)}</p>
+    <p className="font-serif text-5xl leading-tight text-center">{brl(total)}</p>
     <div className="grid grid-cols-2 gap-2 text-center">
-      <div className="rounded-xl bg-brand-soft p-2"><p className="text-xs text-muted">Média mensal</p><p className="font-semibold">{brl(avg)}</p></div>
-      <div className="rounded-xl bg-brand-soft p-2"><p className="text-xs text-muted">Ticket médio por aluno</p><p className="font-semibold">{brl(avgTicket)}</p></div>
+      <div className="rounded-2xl bg-brand-soft p-3.5"><p className="text-xs text-muted">Média mensal</p><p className="mt-1 font-serif text-2xl leading-none">{brl(avg)}</p></div>
+      <div className="rounded-2xl bg-brand-soft p-3.5"><p className="text-xs text-muted">Ticket médio por aluno</p><p className="mt-1 font-serif text-2xl leading-none">{brl(avgTicket)}</p></div>
     </div>
     <p className="text-xs text-muted">Toque em um mês para ver os detalhes dele.</p>
-    <div className="space-y-1">{rows.map((r) => <Link key={r.m} href={`/master/financeiro?mes=${r.m}`} className={"flex items-center gap-2 text-xs rounded-lg px-1 py-1 " + (r.m === month ? "bg-brand-soft font-semibold" : "")}>
+    <div className="divide-y divide-line">{rows.map((r) => <Link key={r.m} href={`/master/financeiro?mes=${r.m}`} className={"flex items-center gap-3 min-h-12 py-1.5 text-sm " + (r.m === month ? "font-semibold text-brand" : "")}>
       <span className="w-8 capitalize">{MES[r.i]}</span>
-      <div className="flex-1 h-2.5 rounded-full bg-brand-soft overflow-hidden"><div className="h-full rounded-full bg-[#4382c6]" style={{ width: `${r.g / max * 100}%` }} /></div>
-      <span className="w-20 text-right tabular-nums">{brl(r.g)}</span>
-      <span className="w-24 text-right text-muted tabular-nums">{r.n ? `${r.n} alunos • ${brl(r.t)}` : "—"}</span>
+      <div className="flex-1 h-2.5 rounded-full bg-brand-soft overflow-hidden"><div className={"h-full rounded-full" + (r.m === month ? " bg-gradient-to-r from-[#c9a352] to-[#ecd59b]" : " bg-brand")} style={{ width: `${r.g / max * 100}%` }} /></div>
+      <span className="w-28 text-right tabular-nums">{brl(r.g)}<span className="block text-xs font-normal text-muted">{r.n ? `${r.n} alunos · ${brl(r.t)}` : "sem dados"}</span></span>
     </Link>)}</div>
   </section>;
 }
