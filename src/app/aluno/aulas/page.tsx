@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarPlus, ChevronDown, History, RotateCcw } from "lucide-react";
+import { CalendarPlus, History, RotateCcw } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
 import { hhmm, listDate, monthYear, nowHHMM, shortDate, todayISO } from "@/lib/format";
@@ -22,7 +22,7 @@ export default async function MinhasAulas() {
       <div key={m}><h3 className="mb-2 font-serif text-xl first-letter:uppercase">{monthYear(m + "-01")}</h3>
         <ul className="card divide-y divide-line p-0">{past.filter((b) => b.class_date.startsWith(m)).map((b) => {
           const s = b.status === "agendado" || b.status === "confirmado" ? { tone: "neutral" as const, label: "Aguardando registro" } : bookingStatus(b);
-          return <li key={b.id} className="flex items-center gap-3.5 px-5 py-3.5"><span className={`h-10 w-1 shrink-0 rounded-full ${STATUS_BG[s.tone] ?? "bg-line"}`} aria-hidden /><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{listDate(b.class_date)}</span><span className="block text-sm text-muted">{hhmm(b.start_time)}{b.original_date && `, remarcada de ${shortDate(b.original_date).slice(0, 5)}`}</span></span><Pill tone={s.tone}>{s.label}</Pill></li>;
+          return <li key={b.id} className="flex items-center gap-3.5 px-5 py-3.5"><span className={`h-10 w-1 shrink-0 rounded-full ${STATUS_BG[s.tone] ?? "bg-line"}`} aria-hidden /><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{listDate(b.class_date).split(" de ")[0]}</span><span className="block text-sm text-muted">{hhmm(b.start_time)}{b.original_date && `, remarcada de ${shortDate(b.original_date).slice(0, 5)}`}</span></span><Pill tone={s.tone}>{s.label}</Pill></li>;
         })}</ul></div>
   );
   return (
@@ -45,7 +45,7 @@ export default async function MinhasAulas() {
         {months.length === 0 ? <EmptyState icon={<History />} title="Seu histórico começa em breve">As aulas feitas aparecem aqui.</EmptyState> : <>
           <ul className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">{STATUS_LEGEND.filter((l) => l.tone !== "futura").map((l) => <li key={l.tone} className="flex items-center gap-1.5"><span className={`size-2.5 rounded-full ${STATUS_BG[l.tone]}`} aria-hidden />{l.label}</li>)}</ul>
           {months.slice(0, 2).map(month)}
-          {months.length > 2 && <details className="sz-details group space-y-5"><summary className="btn w-full cursor-pointer border border-line bg-card text-brand">Ver meses anteriores <ChevronDown size={18} className="transition group-open:rotate-180" aria-hidden /></summary><div className="mt-5 space-y-5">{months.slice(2).map(month)}</div></details>}</>}
+          {months.length > 2 && <details className="sz-details"><summary className="flex min-h-12 cursor-pointer items-center justify-between rounded-xl border border-line bg-card px-5 font-medium text-brand">Ver meses anteriores</summary><div className="mt-5 space-y-5">{months.slice(2).map(month)}</div></details>}</>}
       </section>
     </div>
   );

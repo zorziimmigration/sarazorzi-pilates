@@ -52,7 +52,7 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
       <label className="relative block"><span className="sr-only">Buscar aluno</span><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden /><input className="input pl-11" type="search" placeholder="Buscar por nome ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <div className="seg" role="tablist" aria-label="Filtrar alunos">
         <button role="tab" aria-selected={tab === "ativos"} className="seg-item" onClick={() => setTab("ativos")}>Ativos</button>
-        {hasTerm && <button role="tab" aria-selected={tab === "assinar"} className="seg-item" onClick={() => setTab("assinar")}>Sem contrato ({groups.assinar.length})</button>}
+        {hasTerm && <button role="tab" aria-selected={tab === "assinar"} className="seg-item" onClick={() => setTab("assinar")}>A assinar ({groups.assinar.length})</button>}
         <button role="tab" aria-selected={tab === "encerrados"} className="seg-item" onClick={() => setTab("encerrados")}>Encerrados</button>
       </div>
       {list.length === 0 ? <EmptyState icon={<Users />} title={q ? "Ninguém com esse nome" : tab === "ativos" ? "Cadastre o primeiro aluno" : "Nenhum aluno aqui"} /> : (
