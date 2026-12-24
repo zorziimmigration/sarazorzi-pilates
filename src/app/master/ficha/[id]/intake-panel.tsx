@@ -1,13 +1,12 @@
 "use client";
 import { useState, useTransition } from "react";
 import { History, RefreshCw, Save, Stethoscope } from "lucide-react";
-import { BodyMap } from "@/components/body-map";
-import { ACTIVITY, CLEARANCE, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, SIDE_LABEL, SYMPTOMS, WHEN, label, painBand, painColor, regionLabel, type Intake } from "@/lib/intake";
+import { SignatureView } from "@/components/signature-view";
+import { IntakeAnswersView } from "@/components/intake-answers";
+import { INTAKE_STATEMENT, type Intake } from "@/lib/intake";
 import { requestNewIntake, saveIntakeNotes } from "../actions";
 import { shortDate } from "@/lib/format";
-
-const list = (opts: readonly (readonly [string, string])[], v?: string[], other?: string) =>
-  (v ?? []).map((x) => (x === "outros" && other ? `Outros: ${other}` : label(opts, x))).join(", ") || "—";
+import { dateTimeBR } from "@/lib/studio";
 
 export function IntakePanel({ clientId, intakes, missing }: { clientId: string; intakes: Intake[]; missing: boolean }) {
   const done = intakes.filter((x) => x.status === "completed");
@@ -22,7 +21,7 @@ export function IntakePanel({ clientId, intakes, missing }: { clientId: string; 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="font-serif text-2xl flex items-center gap-2.5"><Stethoscope size={20} className="text-accent" aria-hidden /> Anamnese Fisioterapêutica</h2>
+        <h2 className="font-serif text-2xl flex items-center gap-2.5"><Stethoscope size={20} className="text-accent" aria-hidden /> Anamnese do aluno</h2>
         {!pending && <button className="btn-soft h-11 text-sm print:hidden" disabled={busy}
           onClick={() => start(async () => { const r = await requestNewIntake(clientId); setMsg(r.error ?? "Nova anamnese solicitada. O aluno preencherá no próximo acesso."); })}>
           <RefreshCw size={15} aria-hidden /> Pedir reavaliação</button>}
@@ -47,54 +46,21 @@ export function IntakePanel({ clientId, intakes, missing }: { clientId: string; 
 }
 
 function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
-  const a = it.answers ?? {};
   const [notes, setNotes] = useState(it.physio_notes ?? "");
   const [st, setSt] = useState<string | null>(null);
   const [busy, start] = useTransition();
-  const yes = HISTORY.filter(([k]) => a.history?.[k]?.answer);
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted">Respondida pelo aluno em {shortDate((it.completed_at ?? it.created_at).slice(0, 10))} · consentimento LGPD {it.consent ? "registrado" : "não registrado"}</p>
+      <IntakeAnswersView a={it.answers ?? {}} />
       <section className="card space-y-3 break-inside-avoid">
-        <h3 className="font-serif text-xl">Mapa corporal</h3>
-        {a.no_pain ? <p className="text-sm">O aluno informou que <b>não sente dores</b>.</p> : <>
-          <div className="max-w-sm mx-auto"><BodyMap regions={a.regions ?? []} /></div>
-          <ul className="space-y-1.5">
-            {(a.regions ?? []).map((r) => (
-              <li key={r.id} className="flex items-center gap-2 text-sm">
-                <span className="size-8 rounded-full grid place-items-center text-white text-xs font-bold shrink-0" style={{ background: painColor(r.intensity ?? 0) }}>{r.intensity ?? "?"}</span>
-                <span><b>{r.id === "outra" ? `Outra: ${a.other_region ?? ""}` : regionLabel(r.id)}</b>{r.side ? ` · ${SIDE_LABEL[r.side]}` : ""} <span className="text-muted">· {typeof r.intensity === "number" ? painBand(r.intensity) : ""}</span></span>
-              </li>
-            ))}
-          </ul>
-        </>}
+        <h3 className="font-serif text-xl">Assinatura do aluno</h3>
+        {it.signature && it.signed_at ? <>
+          <p className="text-sm text-muted">{INTAKE_STATEMENT}</p>
+          <SignatureView path={it.signature} name={it.signer_name ?? ""} guardian={it.is_guardian} />
+          <p className="text-center text-sm text-muted">Assinada em {dateTimeBR(it.signed_at)}</p>
+        </> : <p className="text-sm text-muted">Ainda sem assinatura. O aluno assina em Perfil, Minha anamnese.</p>}
       </section>
-      {!a.no_pain && (
-        <section className="card text-sm space-y-2 break-inside-avoid">
-          <p><span className="text-muted">Quando sente dor:</span> {list(WHEN, a.when, a.when_other)}</p>
-          <p><span className="text-muted">Há quanto tempo:</span> {label(DURATION, a.duration) || "—"}</p>
-          <p><span className="text-muted">Sintomas:</span> {list(SYMPTOMS, a.symptoms, a.symptoms_other)}</p>
-        </section>
-      )}
-      {a.conditions && (
-        <section className="card text-sm space-y-2 break-inside-avoid">
-          {a.clearance && <p><span className="text-muted">Liberação médica para atividade física:</span> <b className={a.clearance === "sim" ? "text-ok" : "text-danger"}>{label(CLEARANCE, a.clearance)}</b></p>}
-          <p><span className="text-muted">Condições de saúde:</span> <b>{list(CONDITIONS, a.conditions, a.conditions_other)}</b></p>
-          <p><span className="text-muted">Hábitos:</span> {[label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</p>
-        </section>
-      )}
-      <section className="card text-sm space-y-2.5 break-inside-avoid">
-        <h3 className="font-serif text-xl mb-1">Histórico de saúde</h3>
-        {yes.map(([k, q]) => {
-          const h = a.history![k]!;
-          return (
-            <p key={k}><span className="text-muted">{q}</span>{" "}
-              <b className={h.answer === "sim" ? "text-danger" : h.answer === "prefiro" ? "text-warn" : ""}>{HISTORY_ANSWER[h.answer!]}</b>
-              {h.detail ? <> — {h.detail}</> : null}</p>
-          );
-        })}
-      </section>
-      <section className="card text-sm break-inside-avoid"><span className="text-muted">Objetivos:</span> {list(GOALS, a.goals, a.goals_other)}</section>
       <section className="card space-y-2 break-inside-avoid">
         <label className="label" htmlFor={`n-${it.id}`}>Observações profissionais (privado, só a equipe vê)</label>
         <textarea id={`n-${it.id}`} className="input h-auto py-3" rows={4} maxLength={8000} value={notes} onChange={(e) => { setNotes(e.target.value); setSt(null); }} />

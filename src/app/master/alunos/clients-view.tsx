@@ -1,14 +1,15 @@
 "use client";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Cake, ChevronRight, QrCode, Search, UserPlus, Users } from "lucide-react";
+import { Cake, ClipboardList, QrCode, Search, UserPlus, Users } from "lucide-react";
 import { ClientForm, type Client, type Plan } from "./client-form";
-import { Avatar, EmptyState, PageHeader, Pill } from "@/components/ui";
+import { Avatar, EmptyState, LinkRow, PageHeader, Pill } from "@/components/ui";
 import { shortDate, hhmm } from "@/lib/format";
 import { CLIENT_STATUS } from "@/lib/studio";
 import { waLink } from "@/lib/wa";
+import type { IntakeState } from "@/lib/intake";
 
-export type Item = Pick<Client, "id" | "email" | "full_name" | "phone" | "status" | "access_enabled" | "user_id" | "weekly_sessions"> & { next: string | null; signed: boolean };
+export type Item = Pick<Client, "id" | "email" | "full_name" | "phone" | "status" | "access_enabled" | "user_id" | "weekly_sessions"> & { next: string | null; signed: boolean; intake: IntakeState["key"] };
 const LABEL = Object.fromEntries(CLIENT_STATUS);
 const ENDED = ["inativo", "cancelado"];
 
@@ -24,6 +25,7 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
     assinar: hasTerm ? clients.filter((c) => !ENDED.includes(c.status) && !c.signed) : [],
     encerrados: clients.filter((c) => ENDED.includes(c.status)),
   }), [clients, hasTerm]);
+  const missing = groups.ativos.filter((c) => c.intake !== "ok").length;
   const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const list = groups[tab].filter((c) => norm(`${c.full_name ?? ""} ${c.email}`).includes(norm(q)));
 
@@ -49,6 +51,7 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
           </ul>
         </section>
       )}
+      <ul className="card p-0"><LinkRow href="/master/anamneses" icon={<ClipboardList />} title="Fichas de anamnese" sub="Respostas dos alunos e avaliações da Sara" right={missing ? <Pill tone="gold">{missing} {missing === 1 ? "falta" : "faltam"}</Pill> : undefined} /></ul>
       <label className="relative block"><span className="sr-only">Buscar aluno</span><Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted" aria-hidden /><input className="input pl-11" type="search" placeholder="Buscar por nome ou e-mail" value={q} onChange={(e) => setQ(e.target.value)} /></label>
       <div className="seg" role="tablist" aria-label="Filtrar alunos">
         <button role="tab" aria-selected={tab === "ativos"} className="seg-item" onClick={() => setTab("ativos")}>Ativos</button>
@@ -58,13 +61,13 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
       {list.length === 0 ? <EmptyState icon={<Users />} title={q ? "Ninguém com esse nome" : tab === "ativos" ? "Cadastre o primeiro aluno" : "Nenhum aluno aqui"} /> : (
         <ul className="card divide-y divide-line p-0">
           {list.map((c) => (
-            <li key={c.id}><Link href={`/master/alunos/${c.id}`} className="flex min-h-[4.75rem] items-center gap-3.5 px-4 sm:px-5 py-3.5 transition active:bg-brand-soft/70">
+            <li key={c.id} className="flex items-center"><Link href={`/master/alunos/${c.id}`} className="flex min-h-[4.75rem] min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-4 pr-2 sm:pl-5 transition active:bg-brand-soft/70">
               <Avatar name={c.full_name || c.email} />
               <span className="min-w-0 flex-1"><span className="block break-words font-medium leading-snug">{c.full_name || c.email}</span>
                 <span className="mt-0.5 block text-sm text-muted">{c.next ? `${shortDate(c.next.slice(0, 10)).slice(0, 5)} às ${hhmm(c.next.slice(11))}` : ENDED.includes(c.status) ? LABEL[c.status] : "Sem aula marcada"}</span>{c.status !== "ativo" && !ENDED.includes(c.status) && <span className="mt-1.5 block"><Pill tone="gold">{LABEL[c.status]}</Pill></span>}</span>
               {c.weekly_sessions && !ENDED.includes(c.status) ? <Pill tone="brand">{c.weekly_sessions}x</Pill> : null}
-              <ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden />
-            </Link></li>
+            </Link>
+              <Link href={`/master/ficha/${c.id}`} className="relative mr-3 grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand" aria-label={`Ficha de anamnese de ${c.full_name || c.email}${c.intake === "ok" ? "" : ", falta responder"}`}><ClipboardList size={19} aria-hidden />{c.intake !== "ok" && !ENDED.includes(c.status) && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-accent ring-2 ring-card" aria-hidden />}</Link></li>
           ))}
         </ul>
       )}

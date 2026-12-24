@@ -1,10 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, ClipboardList, FileSignature, History, Repeat, Wallet } from "lucide-react";
+import { CalendarDays, ClipboardList, FileSignature, History, Repeat, Stethoscope, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, hhmm, listDate, phoneBR, shortDate, monthYear, brl, addDays } from "@/lib/format";
 import { bookingStatus, CLIENT_STATUS, creditOrigin, creditStatus, CREDIT_SELECT, dateTimeBR, PAY_METHOD, PAY_STATUS, scheduleLabel, STATUS_BG, type Booking, type Credit } from "@/lib/studio";
 import { SIGNED_SELECT, cpfMask, type Signed } from "@/lib/contract";
+import { intakeState, type IntakeRow } from "@/lib/intake";
+import { RiskAlert } from "@/components/risk-alert";
+import { risksByClient } from "@/lib/risk";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ContractPdfButton } from "@/components/contract-pdf-button";
 import { Avatar, EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
@@ -127,8 +130,19 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
       </div>
     );
   } else {
+    const [{ data: intakes }, risks, { data: exam }] = await Promise.all([
+      sb.from("client_intakes").select("client_id, status, created_at, completed_at, signed_at").eq("client_id", id),
+      risksByClient(sb, [id]),
+      sb.from("clinical_anamnesis").select("evaluated_on").eq("client_id", id).maybeSingle(),
+    ]);
+    const it = intakeState((intakes ?? []) as IntakeRow[]);
     body = (
       <div className="space-y-6">
+        <RiskAlert risks={risks[id] ?? []} href={`/master/ficha/${id}?aba=aluno`} />
+        <section aria-label="Anamnese"><ul className="card divide-y divide-line p-0">
+          <LinkRow href={`/master/ficha/${id}?aba=aluno`} icon={<ClipboardList />} title="Anamnese do aluno" sub={it.on ? `Respondida em ${shortDate(it.on)}${it.key === "again" ? ", nova pedida" : it.signed ? " e assinada" : ", sem assinatura"}` : "Respostas e mapa corporal"} right={it.key === "ok" ? undefined : <Pill tone="gold">Falta</Pill>} />
+          <LinkRow href={`/master/ficha/${id}`} icon={<Stethoscope />} title="Avaliação da Sara" sub={exam ? `Feita em ${shortDate(exam.evaluated_on)}` : "Ficha clínica e evolução"} right={exam ? undefined : <Pill tone="gold">Falta</Pill>} />
+        </ul></section>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat n={count((b) => b.status === "presente" || b.status === "reposicao")} l="Presenças" dot="bg-st-presenca" /><Stat n={count((b) => b.status === "falta")} l="Faltas sem aviso" dot="bg-st-falta" />
           <Stat n={count((b) => b.cancel_kind === "aviso" || b.status === "cancelado_tarde")} l="Faltas avisadas" dot="bg-st-avisada" /><Stat n={available} l="Reposições a usar" dot="bg-st-reposicao" />
@@ -148,7 +162,6 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
           </dl>
         </section>
         <ul className="card divide-y divide-line p-0">
-          <LinkRow href={`/master/ficha/${id}`} icon={<ClipboardList />} title="Ficha clínica" sub="Anamnese, evolução e mapa de dor" />
           <LinkRow href={`/master/alunos/${id}?aba=contrato`} icon={<FileSignature />} title="Contrato" sub="Assinatura e arquivos" />
         </ul>
         <ClientActions id={id} name={c.full_name || c.email} status={c.status} access={c.access_enabled} />
