@@ -1,16 +1,17 @@
 "use client";
 import { useState, useTransition } from "react";
-import { BellRing, MessageCircle, RefreshCw } from "lucide-react";
+import { BellRing, Copy, RefreshCw } from "lucide-react";
 import { firstName, shortDate } from "@/lib/format";
-import { waLink } from "@/lib/wa";
+import { ChargeIntake, useIntakeLink } from "@/components/charge-intake";
 import type { IntakeState } from "@/lib/intake";
 import { cancelIntakeRequest, remindIntake, requestNewIntake } from "@/app/master/ficha/actions";
 
-/** Pedir nova anamnese, acompanhar e lembrar. Aparece na página do aluno, em Anamneses e na ficha. */
+/** Pedir nova anamnese, cobrar e acompanhar. Aparece na página do aluno, em Anamneses e na ficha. */
 export function IntakeRequest({ clientId, name, phone, entered, state, quiet = false }: { quiet?: boolean; clientId: string; name: string; phone: string | null; entered: boolean; state: IntakeState }) {
   const [asking, setAsking] = useState(false);
   const [msg, setMsg] = useState<{ ok?: string; error?: string } | null>(null);
   const [busy, start] = useTransition();
+  const link = useIntakeLink();
   const run = (fn: (id: string) => Promise<{ ok?: string; error?: string }>) => start(async () => { setMsg(await fn(clientId).catch(() => ({ error: "Sem conexão. Tente novamente." }))); setAsking(false); });
   const note = msg && <p role={msg.error ? "alert" : "status"} className={`text-sm ${msg.error ? "text-danger" : "text-ok"}`}>{msg.error ?? msg.ok}</p>;
   const who = firstName(name.includes("@") ? "" : name);
@@ -26,14 +27,15 @@ export function IntakeRequest({ clientId, name, phone, entered, state, quiet = f
       {note}
     </div>
   );
-  const text = `${who ? `Oi, ${who}!` : "Oi!"} Sua anamnese está esperando por você no aplicativo. Leva poucos minutos: é só abrir, responder e assinar. 💙 Sara Zorzi Pilates`;
   return (
     <div className="space-y-3 rounded-2xl bg-gold-soft p-4 ring-1 ring-inset ring-gold/40 print:hidden">
       <p className="leading-snug"><span className="block font-medium">Aguardando {who || "o aluno"}</span>
         <span className="block text-sm text-muted">{state.since ? `Desde ${shortDate(state.since)}` : entered ? "Ainda não começou" : "Ainda não entrou no app"}{state.reminded ? `, lembrete em ${shortDate(state.reminded)}` : ""}</span></p>
+      <ChargeIntake name={name} phone={phone} again={state.key === "again"} />
+      {!phone && <p className="text-sm text-muted">Sem telefone no cadastro. O WhatsApp vai pedir para escolher o contato.</p>}
       <div className="flex gap-2 *:flex-1">
-        {entered && <button type="button" className="btn-primary px-2 text-sm" disabled={busy} onClick={() => run(remindIntake)}><BellRing size={17} aria-hidden /> Lembrar no app</button>}
-        <a className={`${entered ? "btn-soft" : "btn-primary"} px-2 text-sm`} target="_blank" rel="noopener noreferrer" href={waLink(phone, text)}><MessageCircle size={17} aria-hidden /> WhatsApp</a>
+        <button type="button" className="btn-soft px-2 text-sm" onClick={() => navigator.clipboard.writeText(link).then(() => setMsg({ ok: "Link copiado." }), () => setMsg({ error: `Copie o link: ${link}` }))}><Copy size={17} aria-hidden /> Copiar link</button>
+        {entered && <button type="button" className="btn-soft px-2 text-sm" disabled={busy} onClick={() => run(remindIntake)}><BellRing size={17} aria-hidden /> Lembrar no app</button>}
       </div>
       {state.key === "again" && <button type="button" className="min-h-11 text-sm font-medium text-muted underline" disabled={busy} onClick={() => run(cancelIntakeRequest)}>Cancelar este pedido</button>}
       {note}
