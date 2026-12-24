@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { requireRole } from "@/lib/supabase/server";
 import { friendlyError, todayISO, addDays } from "@/lib/format";
 import { generatePushKeys } from "@/lib/webpush";
+import { ambiguousPixKey, normalizePixKey } from "@/lib/pix";
 import type { ActionResult } from "@/components/action-form";
 
 const t = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -102,6 +103,13 @@ export async function saveStudioInfo(_: ActionResult, fd: FormData): Promise<Act
   const { sb } = await requireRole("master");
   const p: Record<string, string | boolean> = { closure_gives_makeup: fd.get("closure_gives_makeup") === "on" };
   for (const k of ["whatsapp", "address", "instagram", "maps_url", "pix_key", "makeup_days", "makeup_month_limit", "cancel_limit_hours"]) p[k] = t(fd, k, 500);
+  const pix = String(p.pix_key);
+  if (pix) {
+    if (ambiguousPixKey(pix)) return { error: "Esta chave Pix pode ser CPF ou celular. Se for celular, comece com +55. Se for CPF, use pontos e traço." };
+    const key = normalizePixKey(pix);
+    if (!key) return { error: "Confira a chave Pix: ela não parece válida. Use a chave aleatória, e-mail, celular com DDD, CPF ou CNPJ." };
+    p.pix_key = ambiguousPixKey(key) ? pix : key; // guarda os pontos do CPF, para não perguntar de novo
+  }
   const { error } = await sb.rpc("update_studio_info", { p });
   refresh();
   return error ? { error: "Não foi possível salvar. Confira os números." } : { ok: "Salvo." };
