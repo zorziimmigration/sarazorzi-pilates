@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { sendCode, verifyCode } from "./actions";
 import { ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/logo";
+import { StudioVideo } from "@/components/studio-video";
 
 export default function Entrar() {
   const [email, setEmail] = useState("");
@@ -30,10 +31,9 @@ export default function Entrar() {
   return (
     <main className="relative flex min-h-lvh flex-col bg-[#1b3d69] text-white md:flex-row">
       <div className="absolute inset-0 overflow-hidden md:right-1/2" aria-hidden>
-        <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/fotos/estudio.jpg)" }} />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#16335a]/85 via-[#1b3d69]/58 to-[#12294a]/70" />
+        <div className="absolute inset-x-0 top-0 h-[17.5rem] [mask-image:linear-gradient(#000_55%,transparent)] md:h-[78%] md:[mask-image:linear-gradient(#000_75%,transparent)]"><StudioVideo /></div>
       </div>
-      <section className="relative flex flex-1 flex-col items-center justify-center px-6 pb-12 pt-[calc(env(safe-area-inset-top)+4rem)] text-center">
+      <section className="relative flex flex-1 flex-col items-center justify-end px-6 pb-9 pt-60 text-center">
         <Logo large className="sz-rise" />
         <div className="sz-line mt-7 h-px w-28 bg-gradient-to-r from-transparent via-[#e2c27a] to-transparent" aria-hidden />
         <p className="sz-rise mt-6 font-serif text-2xl italic text-[#f6ead0]" style={{ animationDelay: ".3s" }}>Seu momento de cuidar de você.</p>
