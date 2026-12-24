@@ -6,9 +6,9 @@ export function TopBar() {
   return (
     <header className="sz-top-bar sticky top-0 z-40 bg-gradient-to-b from-[#16335a] to-[#25508a] text-white shadow-[0_10px_30px_-12px_rgba(20,36,59,.55)] md:hidden">
       <div className="sz-safe-top" />
-      <div className="flex h-16 items-center justify-between gap-2 px-5">
-        <div className="flex min-w-0 items-center gap-2.5"><BackButton bar /><Logo small /></div>
-        <RefreshButton />
+      <div className="flex h-16 items-center justify-between gap-2 px-4">
+        <div className="flex min-w-0 items-center gap-1.5"><BackButton bar /><Logo small /></div>
+        <RefreshButton bar />
       </div>
       <div className="gold-rule opacity-80" aria-hidden />
     </header>
