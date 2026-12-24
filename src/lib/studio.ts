@@ -1,5 +1,5 @@
 import type { Tone } from "@/components/ui";
-import { hhmm, shortDate } from "@/lib/format";
+import { addDays, hhmm, shortDate } from "@/lib/format";
 
 // Regras e textos compartilhados: status das aulas (cores do documento da Sara), reposições, calendário e serviços.
 
@@ -50,6 +50,12 @@ export function creditOrigin(c: Credit) {
   return `${c.reason === "fechamento" ? "Estúdio fechado em" : "Aula de"} ${c.source_date ? shortDate(c.source_date) : "—"}`;
 }
 
+/** Dia da emenda: sexta depois de feriado na quinta, segunda antes de feriado na terça. */
+export function bridgeOf(kind: string, starts: string, ends: string): string | null {
+  if (!["nacional", "estadual", "municipal"].includes(kind)) return null;
+  const wd = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay();
+  return wd(ends) === 4 ? addDays(ends, 1) : wd(starts) === 2 ? addDays(starts, -1) : null;
+}
 export type Closure = { id: string; title: string; kind: string; starts_on: string; ends_on: string; blocks: boolean; gives_makeup: boolean; note: string | null };
 export const CLOSURE_KINDS: Record<string, { label: string; dot: string; tone: Tone }> = {
   nacional: { label: "Feriado nacional", dot: "bg-brand-deep", tone: "brand" },

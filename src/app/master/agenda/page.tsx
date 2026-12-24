@@ -2,12 +2,14 @@ import Link from "next/link";
 import { CalendarX2, ChevronLeft, ChevronRight, HeartHandshake } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, addDays, mondayOf, longDate, weekdayShort, dayNum, hhmm, monthYear, firstName, shortDate } from "@/lib/format";
-import { bookingStatus, isCanceled, serviceColor, STATUS_BG, STATUS_LEGEND, CLOSURE_KINDS, type Booking, type Closure } from "@/lib/studio";
+import { bookingStatus, isCanceled, serviceColor, STATUS_BG, STATUS_LEGEND, CLOSURE_KINDS, WEEKDAYS, type Booking, type Closure } from "@/lib/studio";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
 import { SlotCard } from "./slot-card";
+import { ClosedSlots } from "./closed-slots";
 import { SessionForm } from "./session-form";
 
-type Avail = { class_date: string; start_time: string; capacity: number; booked: number; kind: string; closed: string | null };
+const isoWeekday = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay() || 7;
+type Avail = { class_date: string; start_time: string; capacity: number; booked: number; kind: string; closed: string | null; open: boolean };
 type Row = Booking & { client_id: string; clients: { full_name: string | null; email: string; phone: string | null } | null };
 type Session = { id: string; service_name: string; color: string; class_date: string; start_time: string; status: string; client_id: string; clients: { full_name: string | null; email: string } | null };
 
@@ -71,7 +73,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   if (view === "dia") {
     const [{ data: clients }, { data: ovs }, { data: moved }, { data: services }, { data: wait }] = await Promise.all([
       sb.from("clients").select("id, full_name, email").in("status", ["convidado", "experimental", "ativo"]).order("full_name"),
-      sb.from("slot_overrides").select("start_time, blocked, capacity, kind, reason").eq("class_date", d),
+      sb.from("slot_overrides").select("start_time, blocked, capacity, kind, reason, open").eq("class_date", d),
       sb.from("bookings").select("id, class_date, start_time, original_time, clients(full_name, email)").eq("original_date", d).neq("class_date", d),
       sb.from("studio_services").select("id, name").eq("active", true).eq("kind", "servico").eq("bookable", true).order("sort"),
       sb.from("waitlist").select("start_time, clients(full_name, email)").eq("class_date", d).order("created_at"),
@@ -79,6 +81,8 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
     const people = (clients ?? []).map((c) => ({ id: c.id as string, name: (c.full_name || c.email) as string }));
     const closure = closureOn(d);
     const slots = avail.map((a) => hhmm(a.start_time));
+    // Fechados e sem ninguém ficam juntos em uma linha; com alunos, continuam na lista.
+    const shut = avail.filter((a) => !a.open && a.capacity > 0 && !books.some((b) => b.start_time === a.start_time));
     const orphan = books.filter((b) => !slots.includes(hhmm(b.start_time)) && !isCanceled(b.status));
     const active = books.filter((b) => !isCanceled(b.status)).length;
     return (
@@ -97,15 +101,16 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
             {avail.length > 0 && !closure?.blocks && <div className="flex items-center justify-between gap-3 text-sm text-muted"><span>{active} {active === 1 ? "aluno agendado" : "alunos agendados"}</span></div>}
             {!closure?.blocks && legend}
             <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
-              {(closure?.blocks ? avail.filter((a) => books.some((b) => b.start_time === a.start_time)) : avail).map((a) => {
+              {(closure?.blocks ? avail.filter((a) => books.some((b) => b.start_time === a.start_time)) : avail.filter((a) => !shut.includes(a))).map((a) => {
                 const t = hhmm(a.start_time);
                 const ov = (ovs ?? []).find((o) => o.start_time && hhmm(o.start_time) === t);
-                return <SlotCard key={d + t} date={d} time={t} capacity={a.capacity} booked={a.booked} kind={a.kind} closed={!!closure?.blocks}
+                return <SlotCard key={d + t} date={d} time={t} capacity={a.capacity} booked={a.booked} kind={a.kind} closed={!!closure?.blocks} open={a.open} weekday={WEEKDAYS[isoWeekday(d)]}
                   bookings={books.filter((b) => hhmm(b.start_time) === t).map((b) => ({ id: b.id, clientId: b.client_id, name: nameOf(b.clients), phone: b.clients?.phone ?? null, status: b.status, is_makeup: b.is_makeup, cancel_kind: b.cancel_kind, fixed: !!b.schedule_id, from: b.original_date ? `${shortDate(b.original_date).slice(0, 5)} às ${hhmm(b.original_time!)}` : null }))}
-                  clients={people} blocked={!!ov?.blocked} reason={ov?.reason ?? null} custom={!!ov && !ov.blocked} past={d < today}
+                  clients={people} blocked={!!ov?.blocked} reason={ov?.reason ?? null} custom={!!ov && !ov.blocked && (ov.capacity != null || ov.kind != null)} past={d < today}
                   waiting={(wait ?? []).filter((w) => hhmm(w.start_time) === t).map((w) => nameOf(w.clients as unknown as { full_name: string | null; email: string }))} />;
               })}
             </div>
+            {!closure?.blocks && d >= today && shut.length > 0 && <ClosedSlots key={d} date={d} weekday={WEEKDAYS[isoWeekday(d)]} times={shut.map((a) => hhmm(a.start_time))} />}
             {orphan.length > 0 && (
               <section>
                 <SectionTitle>Fora da grade</SectionTitle>
@@ -151,7 +156,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
   if (view === "semana") {
     const hasSat = avail.some((a) => a.class_date === addDays(mon, 5) && (a.capacity > 0 || a.booked > 0));
     const days = Array.from({ length: hasSat ? 6 : 5 }, (_, i) => addDays(mon, i));
-    const times = [...new Set([...avail.map((a) => hhmm(a.start_time)), ...sessions.map((s) => hhmm(s.start_time))])].sort();
+    const times = [...new Set([...avail.filter((a) => a.open || a.booked > 0).map((a) => hhmm(a.start_time)), ...sessions.map((s) => hhmm(s.start_time))])].sort();
     return (
       <div className="space-y-5">
         {head}{legend}
@@ -173,7 +178,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
                     const a = avail.find((v) => v.class_date === x && hhmm(v.start_time) === t);
                     const list = books.filter((b) => b.class_date === x && hhmm(b.start_time) === t && (!isCanceled(b.status) || b.cancel_kind === "aviso" || b.status === "cancelado_tarde"));
                     const ss = sessions.filter((s) => s.class_date === x && hhmm(s.start_time) === t);
-                    const shut = !a || a.capacity === 0;
+                    const shut = !a || a.capacity === 0 || !a.open;
                     return (
                       <td key={x} className={`h-16 rounded-2xl p-0 align-top ${shut && !list.length && !ss.length ? "bg-line/35" : "border border-line bg-card"}`}>
                         <Link href={`/master/agenda?d=${x}`} className="block min-h-16 space-y-1 p-1.5" aria-label={`${longDate(x)}, ${t}: ${list.length ? list.map((b) => `${nameOf(b.clients)}, ${bookingStatus(b).label}`).join("; ") : shut ? "sem aula" : "livre"}`}>
@@ -207,7 +212,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           {cells.map((x) => {
             if (x < first) return <span key={x} />;
             const slots = avail.filter((a) => a.class_date === x), list = books.filter((b) => b.class_date === x && !isCanceled(b.status));
-            const cap = slots.reduce((n, a) => n + a.capacity, 0), c = closureOn(x);
+            const cap = slots.reduce((n, a) => n + (a.open ? a.capacity : a.booked), 0), c = closureOn(x);
             return (
               <Link key={x} href={`/master/agenda?v=mes&d=${x}`} scroll={false} aria-current={x === sel ? "date" : undefined} aria-label={`${longDate(x)}: ${c?.blocks ? c.title : `${list.length} alunos`}`}
                 className={`flex min-h-16 flex-col rounded-2xl border p-1.5 transition lg:min-h-28 ${x === sel ? "border-brand ring-2 ring-brand/25" : "border-line/80"} ${c?.blocks ? "bg-gold-soft" : cap || list.length ? "bg-card" : "bg-line/30"}`}>
