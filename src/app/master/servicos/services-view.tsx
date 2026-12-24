@@ -6,6 +6,7 @@ import { ActionForm, Submit, type ActionResult } from "@/components/action-form"
 import { Avatar, EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
 import { brl, hhmm, shortDate } from "@/lib/format";
 import { dateTimeBR, REQUEST_STATUS, SERVICE_COLORS, serviceColor, type Service } from "@/lib/studio";
+import { useBackStep, useKept } from "@/lib/nav-memory";
 import { answerRequest, savePlans, saveService } from "../manage-actions";
 
 export type Req = { id: string; client_id: string; service_name: string; color: string; message: string | null; status: string; class_date: string | null; start_time: string | null; reply: string | null; created_at: string; studio_services: { kind: string } | null; clients: { full_name: string | null; email: string; phone: string | null; photo_path: string | null } | null };
@@ -13,7 +14,8 @@ const nameOf = (r: Req) => r.clients?.full_name || r.clients?.email || "Aluno";
 
 export function ServicesView({ services, requests, plans }: { services: Service[]; requests: Req[]; plans: { weekly_sessions: number; price_cents: number }[] }) {
   const [edit, setEdit] = useState<Service | "new" | null>(null);
-  const [tab, setTab] = useState<"pedidos" | "servicos">("pedidos");
+  const [tab, setTab] = useKept<"pedidos" | "servicos">("tab", "pedidos");
+  useBackStep(edit ? () => setEdit(null) : null);
   if (edit) return <ServiceForm s={edit === "new" ? null : edit} onClose={() => setEdit(null)} />;
   const open = requests.filter((r) => r.status === "pendente"), rest = requests.filter((r) => r.status !== "pendente");
   return (

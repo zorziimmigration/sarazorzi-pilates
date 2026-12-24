@@ -7,7 +7,7 @@ export function AssessmentSummary({ d, first }: { d: AssessmentData; first: { on
   const now = measuresOf(d), old = first ? measuresOf(first.data) : [];
   const rows = now.map((m, i) => ({ ...m, before: old[i]?.text ?? "", trend: m.rank != null && old[i]?.rank != null ? Math.sign(m.rank - old[i].rank!) : 0 })).filter((m) => m.text || m.before);
   const groups = [...new Set(rows.map((r) => r.group))];
-  const notes: Record<string, string | undefined> = { Postura: d.posture_notes, "Mobilidade e flexibilidade": d.mobility_notes, "Equilíbrio e respiração": d.strength_notes, Testes: d.tests_notes };
+  const notes: Record<string, string | undefined> = { Postura: d.posture_notes, "Mobilidade e flexibilidade": d.mobility_notes, "Equilíbrio e respiração": [d.strength_notes, d.breathing_notes].filter(Boolean).join("\n"), "Testes funcionais": d.func_notes, Testes: d.tests_notes };
   const extra = Object.entries(notes).filter(([g, v]) => v && !groups.includes(g)) as [string, string][];
   return (
     <div className="space-y-4">

@@ -18,7 +18,7 @@ export default async function Alunos({ searchParams }: { searchParams: Promise<{
     sb.from("studio_plans").select("weekly_sessions, price_cents").order("weekly_sessions"),
     sb.rpc("current_term_version"),
     sb.from("term_acceptances").select("client_id, version, accepted_at"),
-    sb.from("client_intakes").select("client_id, status, created_at, completed_at, signed_at"),
+    sb.from("client_intakes").select("client_id, status, created_at, completed_at, signed_at, reminded_at"),
   ]);
   const nextBy = new Map<string, string>();
   (next ?? []).forEach((b) => { if (!nextBy.has(b.client_id)) nextBy.set(b.client_id, `${b.class_date} ${b.start_time}`); });
