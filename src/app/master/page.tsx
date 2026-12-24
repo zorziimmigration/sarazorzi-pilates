@@ -1,3 +1,4 @@
+import { StudioVideo } from "@/components/studio-video";
 import Link from "next/link";
 import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, ClipboardList, Megaphone, NotebookPen, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
@@ -99,33 +100,35 @@ export default async function Central() {
       )}
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-        <section className="card-hero flex flex-col" aria-label="Próxima turma">
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 bg-cover opacity-75 mix-blend-multiply [mask-image:linear-gradient(to_left,#000,transparent)]" style={{ backgroundImage: "url(/brand/fotos/reformer.jpg)", backgroundPosition: "62% 50%" }} aria-hidden />
-          {next ? (
-            <>
-              <div className="relative flex items-center justify-between gap-3">
-                <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Próxima turma</p>
-                <span className="rounded-full bg-gradient-to-r from-[#d3ab58] to-[#f3e0ad] px-3 py-1 text-xs font-semibold text-[#2a2008]">{nextLabel}</span>
+        <section className="card-hero flex flex-col p-0" aria-label="Próxima turma">
+          <div className="relative h-48 shrink-0 overflow-hidden [mask-image:linear-gradient(#000_70%,transparent)] lg:h-56" aria-hidden><StudioVideo /></div>
+          <div className="relative flex flex-1 flex-col px-6 pb-6 pt-1">
+            {next ? (
+              <>
+                <div className="relative flex items-center justify-between gap-3">
+                  <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Próxima turma</p>
+                  <span className="rounded-full bg-gradient-to-r from-[#d3ab58] to-[#f3e0ad] px-3 py-1 text-xs font-semibold text-[#2a2008]">{nextLabel}</span>
+                </div>
+                <p className="relative mt-5 font-serif text-6xl leading-none">{hhmm(next.start_time)}</p>
+                <p className="relative mt-2 text-white/80">até {endTime(next.start_time, minutes)}</p>
+                <ul className="relative mt-5 space-y-2.5">
+                  {nextPeople.map((p, i) => (
+                    <li key={i} className="flex items-center gap-3"><span className="[&>span]:ring-offset-[#234d82]"><Avatar name={p.name} photo={p.photo} size="sm" /></span><span className="font-medium">{p.name}</span></li>
+                  ))}
+                </ul>
+                <div className="relative mt-auto pt-5">
+                  <div className="gold-rule mb-4 opacity-60" aria-hidden />
+                  <div className="flex items-center justify-between text-sm text-white/85"><SeatDots light booked={next.booked} capacity={next.capacity} /><span>{next.booked} de {next.capacity} vagas</span></div>
+                </div>
+              </>
+            ) : (
+              <div className="relative my-auto pb-2 pt-1">
+                <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Agenda concluída</p>
+                <p className="mt-3 font-serif text-3xl leading-tight">Nenhuma turma restante hoje.</p>
+                <p className="mt-2 text-white/80">Aproveite seu descanso.</p>
               </div>
-              <p className="relative mt-5 font-serif text-6xl leading-none">{hhmm(next.start_time)}</p>
-              <p className="relative mt-2 text-white/80">até {endTime(next.start_time, minutes)}</p>
-              <ul className="relative mt-5 space-y-2.5">
-                {nextPeople.map((p, i) => (
-                  <li key={i} className="flex items-center gap-3"><span className="[&>span]:ring-offset-[#234d82]"><Avatar name={p.name} photo={p.photo} size="sm" /></span><span className="font-medium">{p.name}</span></li>
-                ))}
-              </ul>
-              <div className="relative mt-auto pt-5">
-                <div className="gold-rule mb-4 opacity-60" aria-hidden />
-                <div className="flex items-center justify-between text-sm text-white/85"><SeatDots light booked={next.booked} capacity={next.capacity} /><span>{next.booked} de {next.capacity} vagas</span></div>
-              </div>
-            </>
-          ) : (
-            <div className="relative my-auto py-4">
-              <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Agenda concluída</p>
-              <p className="mt-3 font-serif text-3xl leading-tight">Nenhuma turma restante hoje.</p>
-              <p className="mt-2 text-white/80">Aproveite seu descanso.</p>
-            </div>
-          )}
+            )}
+          </div>
         </section>
 
         <section className="card flex flex-col" aria-label="Seu dia">

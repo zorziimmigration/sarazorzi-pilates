@@ -1,3 +1,4 @@
+import { StudioVideo } from "@/components/studio-video";
 import Image from "next/image";
 import Link from "next/link";
 import { Bell, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, History, Sparkles, Wallet } from "lucide-react";
@@ -47,10 +48,10 @@ export default async function AlunoHome() {
       <PageHeader eyebrow={longDate(today)} title={`${greeting()}${name ? `, ${name}` : ""}`} sub={<span className="font-serif text-xl italic">Seu momento de cuidar de você.</span>} />
 
       <section className="card-hero p-0" aria-label="Sua próxima aula">
-        <div className="relative h-48 overflow-hidden [mask-image:linear-gradient(#000_45%,transparent)]" aria-hidden>
-          <div className="absolute inset-0 bg-cover sz-kenburns" style={{ backgroundImage: "url(/brand/fotos/recepcao.jpg)", backgroundPosition: "50% 70%" }} />
+        <div className="relative h-56 overflow-hidden [mask-image:linear-gradient(#000_70%,transparent)]" aria-hidden>
+          <StudioVideo />
         </div>
-        <div className="relative -mt-9 px-6 pb-6">
+        <div className="relative px-6 pb-6 pt-1">
           {next ? (
             <>
               <div className="flex items-center justify-between gap-3">
