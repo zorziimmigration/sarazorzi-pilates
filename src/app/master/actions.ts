@@ -40,11 +40,15 @@ export async function blockSlot(date: string, time: string, reason: string, cred
 export async function unblockSlot(date: string, time: string) {
   return agenda((sb) => sb.rpc("unblock_slot", { p_date: date, p_time: time }));
 }
+/** Abre ou fecha para novos agendamentos, só na data ou toda semana. Quem já está marcado continua. */
+export async function setSlotOpen(date: string, time: string, open: boolean, weekly: boolean) {
+  return agenda((sb) => sb.rpc("set_slot_open", { p_date: date, p_time: time, p_open: open, p_weekly: weekly }));
+}
 /** Vagas ou tipo de aula só nesta data. Sem os dois, volta ao padrão da semana. */
 export async function setSlotOptions(date: string, time: string, capacity: number | null, kind: "grupo" | "individual" | null) {
   if (capacity !== null && (!Number.isInteger(capacity) || capacity < 1 || capacity > 4)) return { error: "Escolha de 1 a 4 vagas." };
   return agenda((sb) => (capacity === null && kind === null
-    ? sb.from("slot_overrides").delete().eq("class_date", date).eq("start_time", time)
+    ? sb.from("slot_overrides").update({ capacity: null, kind: null }).eq("class_date", date).eq("start_time", time)
     : sb.from("slot_overrides").upsert({ class_date: date, start_time: time, blocked: false, capacity, kind }, { onConflict: "class_date,start_time" })));
 }
 export async function addSession(clientId: string, serviceId: string, date: string, time: string) {

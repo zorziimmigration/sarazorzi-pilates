@@ -1,4 +1,4 @@
-import { CalendarHeart, Clock, FileBarChart, FileSignature, LogOut, MapPin, Megaphone, ShieldCheck, Sparkles, X } from "lucide-react";
+import { CalendarHeart, Clock, FileBarChart, FileSignature, LogOut, MapPin, Megaphone, ShieldCheck, Sparkles } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { ActionForm, Submit } from "@/components/action-form";
 import { LinkRow, PageHeader, Pill } from "@/components/ui";
@@ -6,7 +6,8 @@ import { PushToggle } from "@/components/push-toggle";
 import { hhmm } from "@/lib/format";
 import { dateTimeBR, WEEKDAYS } from "@/lib/studio";
 import { enablePush, saveStudioInfo } from "../manage-actions";
-import { removeSlot, saveAdministrator, saveRules, saveSlot } from "./actions";
+import { WeekGrid } from "./week-grid";
+import { saveAdministrator, saveRules, saveSlot } from "./actions";
 
 type Push = { configured: boolean; cron: boolean; last_call_at: string | null; students: number };
 const F = ({ l, n, v, t = "text", hint, ...rest }: { l: string; n: string; v: string | number | null; t?: string; hint?: string } & Omit<React.InputHTMLAttributes<HTMLInputElement>, "defaultValue">) => (
@@ -72,7 +73,9 @@ export default async function Gestao() {
           </ActionForm>
         </Block>
 
-        <Block icon={<Clock />} title="Horários da semana" sub="Dias, vagas e tipo de aula">
+        <Block icon={<Clock />} title="Horários da semana" sub="Abrir e fechar horários, vagas e tipo de aula">
+          <WeekGrid slots={(slots ?? []).filter((x) => x.weekday <= 5).map((x) => ({ id: x.id, weekday: x.weekday, time: hhmm(x.start_time), closed: x.closed, note: x.kind === "individual" ? "individual" : x.capacity !== 4 ? `${x.capacity} ${x.capacity === 1 ? "vaga" : "vagas"}` : "" }))} />
+          <details className="mt-5 border-t border-line pt-4 sz-details"><summary className="font-medium">Outro horário, vagas ou aula individual</summary><div className="mt-4">
           <ActionForm action={saveSlot} className="space-y-4">
             <fieldset><legend className="label">Dias</legend><div className="grid grid-cols-5 gap-1.5">{[1, 2, 3, 4, 5].map((d) => <label key={d} className="cursor-pointer"><input type="checkbox" name="weekday" value={d} className="peer sr-only" /><span className="grid h-12 place-items-center rounded-2xl bg-brand-soft text-sm font-medium text-brand-deep transition peer-checked:bg-brand peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand">{WEEKDAYS[d].slice(0, 3)}</span></label>)}</div></fieldset>
             <div className="grid grid-cols-3 gap-3">
@@ -82,20 +85,7 @@ export default async function Gestao() {
             </div>
             <Submit className="btn-soft w-full">Adicionar ou alterar</Submit>
           </ActionForm>
-          <div className="mt-6 space-y-4">
-            {[1, 2, 3, 4, 5, 6].map((w) => {
-              const ds = (slots ?? []).filter((x) => x.weekday === w);
-              if (w === 6 && !ds.length) return null;
-              return (
-                <div key={w}><p className="mb-2 text-sm font-medium">{WEEKDAYS[w]}</p>
-                  <div className="flex flex-wrap gap-2">
-                    {ds.length === 0 && <span className="text-sm text-muted">Sem aulas</span>}
-                    {ds.map((x) => <form key={x.id} action={removeSlot.bind(null, x.id)} className="inline-flex h-11 items-center rounded-full bg-brand-soft pl-4 text-sm"><span>{hhmm(x.start_time)}{x.kind === "individual" ? " individual" : x.capacity !== 4 ? `, ${x.capacity} vagas` : ""}</span><button aria-label={`Retirar ${WEEKDAYS[w]} às ${hhmm(x.start_time)}`} className="grid size-11 place-items-center rounded-full text-muted hover:text-danger"><X size={16} /></button></form>)}
-                  </div></div>
-              );
-            })}
-          </div>
-          <p className="mt-5 text-sm text-muted">Retirar um horário não apaga as aulas já marcadas nele. Para bloquear só uma data, use a Agenda.</p>
+          </div></details>
         </Block>
 
         {owner && (

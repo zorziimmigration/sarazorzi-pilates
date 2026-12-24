@@ -56,11 +56,11 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
     body = <ClientForm key={JSON.stringify(c)} c={c} plans={plans ?? []} today={today} />;
   } else if (tab === "horarios") {
     const [{ data: slots }, { data: fixed }] = await Promise.all([
-      sb.from("time_slots").select("weekday, start_time, capacity, kind").eq("active", true).lte("weekday", 5).order("start_time"),
+      sb.from("time_slots").select("weekday, start_time, capacity, kind, closed").eq("active", true).lte("weekday", 5).order("start_time"),
       sb.from("client_schedules").select("client_id, weekday, start_time"),
     ]);
     body = <ScheduleEditor key={schedule.map((s) => s.id).join()} clientId={id} plan={c.weekly_sessions} today={today} joined={c.joined_on} initial={schedule.map((s) => `${s.weekday} ${hhmm(s.start_time)}`)}
-      slots={(slots ?? []).map((s) => ({ weekday: s.weekday, time: hhmm(s.start_time), free: (s.kind === "individual" ? 1 : s.capacity) - (fixed ?? []).filter((f) => f.client_id !== id && f.weekday === s.weekday && f.start_time === s.start_time).length }))} />;
+      slots={(slots ?? []).filter((s) => !s.closed || schedule.some((x) => x.weekday === s.weekday && x.start_time === s.start_time)).map((s) => ({ weekday: s.weekday, time: hhmm(s.start_time), free: (s.kind === "individual" ? 1 : s.capacity) - (fixed ?? []).filter((f) => f.client_id !== id && f.weekday === s.weekday && f.start_time === s.start_time).length }))} />;
   } else if (tab === "pagamentos") {
     const { data } = await sb.from("finance_entries").select("id, competence, due_on, amount_cents, finance_settlements(amount_cents, paid_on, method)").eq("client_id", id).eq("category_code", "monthly_fee").order("competence", { ascending: false }).limit(36);
     body = (data ?? []).length === 0 ? <EmptyState icon={<Wallet />} title="Nenhuma mensalidade lançada">As mensalidades do mês são geradas no Financeiro.</EmptyState> : (

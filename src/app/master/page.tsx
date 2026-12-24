@@ -36,7 +36,7 @@ export default async function Central() {
   const doneIds = new Set((evoDone ?? []).map((e) => e.booking_id));
   const pendingEvo = (recent ?? []).filter((b) => !doneIds.has(b.id) && (b.class_date < today || endTime(b.start_time, minutes) <= now)).slice(0, 8);
   const reevals = (anams ?? []).filter((a) => (a.clients as unknown as { status: string } | null)?.status === "ativo" && reevalDue(a, today)?.overdue);
-  const slots = ((avail ?? []) as { start_time: string; capacity: number; booked: number }[]).filter((x) => x.capacity > 0);
+  const slots = ((avail ?? []) as { start_time: string; capacity: number; booked: number; open: boolean }[]).filter((x) => x.capacity > 0 && (x.open || x.booked > 0));
   const withStudents = slots.filter((x) => x.booked > 0);
   const remaining = withStudents.filter((x) => endTime(x.start_time, minutes) > now);
   const next = remaining[0];

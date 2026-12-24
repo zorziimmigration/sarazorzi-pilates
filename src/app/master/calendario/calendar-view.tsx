@@ -6,7 +6,7 @@ import { ActionForm, Submit, type ActionResult } from "@/components/action-form"
 import { ClosureLegend, YearCalendar } from "@/components/year-calendar";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
 import { shortDate, listDate } from "@/lib/format";
-import { CLOSURE_KINDS, closureDates, type Closure } from "@/lib/studio";
+import { bridgeOf, CLOSURE_KINDS, closureDates, type Closure } from "@/lib/studio";
 import { closureImpact, deleteClosure, saveClosure } from "../manage-actions";
 
 export function CalendarView({ year, today, closures, givesDefault }: { year: number; today: string; closures: Closure[]; givesDefault: boolean }) {
@@ -47,17 +47,22 @@ function ClosureForm({ c, today, givesDefault, onClose }: { c: Closure | null; t
   const [starts, setStarts] = useState(c?.starts_on ?? "");
   const [ends, setEnds] = useState(c?.ends_on ?? "");
   const [blocks, setBlocks] = useState(c?.blocks ?? true);
+  const [kind, setKind] = useState(c?.kind ?? "emenda");
+  const [withBridge, setWithBridge] = useState(true);
   const [announce, setAnnounce] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [impact, setImpact] = useState(0);
   const [ask, setAsk] = useState(false);
-  const last = ends >= starts ? ends : starts;
+  const end = ends >= starts ? ends : starts;
+  // Feriado na quinta ou na terça: a emenda fecha junto, em uma data própria do calendário.
+  const bridge = !c && blocks && starts ? bridgeOf(kind, starts, end) : null, on = bridge && withBridge ? bridge : null;
+  const first = on && on < starts ? on : starts, last = on && on > end ? on : end;
   useEffect(() => {
-    let on = true;
-    const id = setTimeout(() => { if (starts) closureImpact(starts, last).then((n) => on && setImpact(n)).catch(() => {}); }, 250);
-    return () => { on = false; clearTimeout(id); };
-  }, [starts, last]);
-  const auto = starts ? `Informamos que não haverá aula de Pilates ${last > starts ? `de ${shortDate(starts).slice(0, 5)} a ${shortDate(last).slice(0, 5)}` : `no dia ${shortDate(starts).slice(0, 5)}`}${title ? `, ${title}` : ""}. Bom descanso!` : "";
+    let live = true;
+    const id = setTimeout(() => { if (first) closureImpact(first, last).then((n) => live && setImpact(n)).catch(() => {}); }, 250);
+    return () => { live = false; clearTimeout(id); };
+  }, [first, last]);
+  const auto = starts ? `Informamos que não haverá aula de Pilates ${last > first ? `de ${shortDate(first).slice(0, 5)} a ${shortDate(last).slice(0, 5)}` : `no dia ${shortDate(starts).slice(0, 5)}`}${title ? `, ${title}` : ""}. Bom descanso!` : "";
   const save = async (p: ActionResult, fd: FormData) => { const r = await saveClosure(p, fd); if (r?.ok) onClose(r.ok); return r; };
   return (
     <div className="space-y-5">
@@ -65,9 +70,10 @@ function ClosureForm({ c, today, givesDefault, onClose }: { c: Closure | null; t
       <ActionForm action={save} className="card space-y-4">
         {c && <input type="hidden" name="id" value={c.id} />}
         <div><label className="label" htmlFor="title">Nome</label><input id="title" name="title" required maxLength={120} className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Ex.: Férias de janeiro" /></div>
-        <div><label className="label" htmlFor="kind">Tipo</label><select id="kind" name="kind" className="input" defaultValue={c?.kind ?? "emenda"}>{Object.entries(CLOSURE_KINDS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
+        <div><label className="label" htmlFor="kind">Tipo</label><select id="kind" name="kind" className="input" value={kind} onChange={(e) => setKind(e.target.value)}>{Object.entries(CLOSURE_KINDS).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></div>
         <div className="grid grid-cols-2 gap-3"><div><label className="label" htmlFor="starts">De</label><input id="starts" name="starts" type="date" required min={c ? undefined : today} className="input" value={starts} onChange={(e) => setStarts(e.target.value)} /></div><div><label className="label" htmlFor="ends">Até</label><input id="ends" name="ends" type="date" min={starts} className="input" value={ends} onChange={(e) => setEnds(e.target.value)} /></div></div>
         <Check name="blocks" checked={blocks} onChange={setBlocks} title="Estúdio fechado" sub="Bloqueia agendamentos e reposições nestas datas" />
+        {bridge && <Check name="bridge" checked={withBridge} onChange={setWithBridge} title={`Fechar também a emenda, ${listDate(bridge).toLowerCase()}`} sub="Sem aulas e sem reposição nos dois dias" />}
         {blocks && impact > 0 && <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm text-accent">{impact} {impact === 1 ? "aula marcada sairá" : "aulas marcadas sairão"} da agenda e os alunos serão avisados. Se você reabrir a data, elas voltam.</p>}
         {blocks && <Check name="gives" defaultChecked={c?.gives_makeup ?? givesDefault} title="Dar reposição destas aulas" sub="Cada aluno afetado ganha uma reposição" />}
         <Check name="announce" checked={announce} onChange={setAnnounce} title="Publicar comunicado" sub="Todos os alunos recebem o aviso agora" />

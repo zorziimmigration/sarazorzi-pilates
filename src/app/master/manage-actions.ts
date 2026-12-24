@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { requireRole } from "@/lib/supabase/server";
 import { friendlyError, todayISO, addDays } from "@/lib/format";
 import { generatePushKeys } from "@/lib/webpush";
+import { bridgeOf } from "@/lib/studio";
 import type { ActionResult } from "@/components/action-form";
 
 const t = (fd: FormData, k: string, max = 300) => String(fd.get(k) ?? "").trim().slice(0, max);
@@ -26,10 +27,20 @@ export async function saveClosure(_: ActionResult, fd: FormData): Promise<Action
   if (Date.parse(ends) - Date.parse(starts) > 60 * 86400000) return { error: "O período pode ter até 60 dias." };
   const { data, error } = await sb.rpc("save_closure", { p_id: t(fd, "id") || null, p_title: t(fd, "title", 120), p_kind: t(fd, "kind"), p_starts: starts, p_ends: ends,
     p_blocks: fd.get("blocks") === "on", p_gives: fd.get("gives") === "on", p_note: t(fd, "note", 500), p_announce: fd.get("announce") === "on" ? t(fd, "message", 2000) : null });
-  refresh();
-  if (error) return { error: friendlyError(error.message) };
+  if (error) { refresh(); return { error: friendlyError(error.message) }; }
   const r = data as { canceled: number; restored: number };
-  return { ok: "Salvo." + (r.canceled ? ` ${r.canceled} ${r.canceled === 1 ? "aula saiu" : "aulas saíram"} da agenda.` : "") + (r.restored ? ` ${r.restored} ${r.restored === 1 ? "aula voltou" : "aulas voltaram"} para a agenda.` : "") };
+  const bridge = fd.get("bridge") === "on" && !t(fd, "id") ? bridgeOf(t(fd, "kind"), starts, ends) : null;
+  let extra = "";
+  if (bridge) {
+    const { data: same } = await sb.from("studio_closures").select("id, title, kind, blocks").lte("starts_on", bridge).gte("ends_on", bridge);
+    const pending = (same ?? []).find((x) => x.kind === "emenda");
+    if (!(same ?? []).some((x) => x.blocks)) {
+      const { data: b, error: failed } = await sb.rpc("save_closure", { p_id: pending?.id ?? null, p_title: pending?.title ?? `Emenda: ${t(fd, "title", 110)}`, p_kind: "emenda", p_starts: bridge, p_ends: bridge, p_blocks: true, p_gives: false, p_note: null, p_announce: null });
+      if (failed) extra = " A emenda não foi fechada. Inclua a data separadamente."; else r.canceled += (b as { canceled: number }).canceled;
+    }
+  }
+  refresh();
+  return { ok: "Salvo." + extra + (r.canceled ? ` ${r.canceled} ${r.canceled === 1 ? "aula saiu" : "aulas saíram"} da agenda.` : "") + (r.restored ? ` ${r.restored} ${r.restored === 1 ? "aula voltou" : "aulas voltaram"} para a agenda.` : "") };
 }
 export async function deleteClosure(id: string): Promise<ActionResult> {
   const { sb } = await requireRole("master");

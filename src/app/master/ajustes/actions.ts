@@ -25,12 +25,14 @@ export async function saveSlot(_: ActionResult, fd: FormData): Promise<ActionRes
   const start = String(fd.get("start_time") ?? ""), capacity = Number(fd.get("capacity")), kind = fd.get("kind") === "individual" ? "individual" : "grupo";
   const days = fd.getAll("weekday").map(Number).filter((d) => d >= 1 && d <= 5);
   if (!/^\d{2}:\d{2}$/.test(start) || !days.length) return { error: "Escolha os dias e o horário." };
-  const { error } = await sb.from("time_slots").upsert(days.map((weekday) => ({ weekday, start_time: start, capacity: kind === "individual" ? 1 : Math.min(4, Math.max(1, capacity || 4)), kind, active: true })), { onConflict: "weekday,start_time" });
+  const { error } = await sb.from("time_slots").upsert(days.map((weekday) => ({ weekday, start_time: start, capacity: kind === "individual" ? 1 : Math.min(4, Math.max(1, capacity || 4)), kind, active: true, closed: false })), { onConflict: "weekday,start_time" });
   revalidatePath("/master", "layout");
   return error ? { error: friendlyError(error.message) } : { ok: "Horário salvo." };
 }
-export async function removeSlot(id: string) {
+/** Abre ou fecha um horário em todas as semanas. Quem já está marcado continua. */
+export async function toggleSlot(id: string, closed: boolean): Promise<{ error?: string }> {
   const { sb } = await requireRole("master");
-  await sb.from("time_slots").update({ active: false }).eq("id", id);
+  const { error } = await sb.from("time_slots").update({ closed }).eq("id", id);
   revalidatePath("/master", "layout");
+  return error ? { error: friendlyError(error.message) } : {};
 }
