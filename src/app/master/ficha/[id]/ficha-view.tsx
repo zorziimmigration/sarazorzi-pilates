@@ -144,7 +144,7 @@ function AnamnesisForm({ a, clientId, today, intakeRegions, onDone }: { a: Anamn
       {state?.error && <p role="alert" className="text-danger text-sm">{state.error}</p>}
       <div className="flex gap-2">
         {a && <button type="button" className="btn flex-1" onClick={onDone}>Cancelar</button>}
-        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar anamnese"}</button>
+        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
       </div>
     </form>
   );
@@ -177,7 +177,7 @@ function EvolutionForm({ e, lastRegions, clientId, booking, date, onDone }: { e:
       {state?.error && <p role="alert" className="text-danger text-sm">{state.error}</p>}
       <div className="flex gap-2">
         <button type="button" className="btn flex-1" onClick={onDone}>Cancelar</button>
-        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar evolução"}</button>
+        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
       </div>
     </form>
   );

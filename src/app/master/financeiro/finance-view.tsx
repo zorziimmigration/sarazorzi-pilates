@@ -21,7 +21,7 @@ export function FinanceForms({categories,entries,today,month}:{categories:Catego
   return <div className="space-y-3">
     <details className="card sz-details py-3.5" open><summary className="font-serif text-xl">Gerar mensalidades</summary>
       <p className="text-muted text-sm my-3">Gera as cobranças dos alunos ativos para o mês atual, sem duplicar registros.</p>
-      <ActionForm action="generate" button="Gerar mensalidades do mês atual"/>
+      <ActionForm action="generate" button="Gerar mensalidades"/>
     </details>
     <details className="card sz-details py-3.5"><summary className="font-serif text-xl">Novo lançamento</summary>
       <div className="mt-4"><ActionForm action="entry" button="Salvar lançamento">
@@ -125,7 +125,7 @@ export function FixedExpenses({fixed,categories,month}:{fixed:Fixed[];categories
       <div className="flex items-center gap-2"><span className="text-sm tabular-nums">{brl(f.amount_cents)}</span>
         <ToggleFixed id={f.id} active={f.active}/></div></li>)}</ul>
     {fixed.length>0&&<p className="text-sm flex justify-between font-semibold"><span>Total fixo por mês</span><span>{brl(total)}</span></p>}
-    <ActionForm action="fixed_generate" button="Lançar despesas fixas neste mês"><input type="hidden" name="month" value={month+"-01"}/></ActionForm>
+    <ActionForm action="fixed_generate" button="Lançar neste mês"><input type="hidden" name="month" value={month+"-01"}/></ActionForm>
     <details className="sz-details"><summary className="text-sm font-medium text-brand">Nova despesa fixa</summary><div className="mt-3"><ActionForm action="fixed_add" button="Salvar despesa fixa">
       <label className="label">Categoria<select className="input mt-1" name="category" required defaultValue=""><option value="" disabled>Selecione</option>{categories.filter(c=>c.cash_direction===-1).map(c=><option key={c.code} value={c.code}>{c.label}</option>)}</select></label>
       <label className="label">Descrição<input className="input mt-1" name="description" required maxLength={200} placeholder="Ex.: aluguel da sala"/></label>

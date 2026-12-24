@@ -119,17 +119,17 @@ export async function Management({ sb, today, month, s, categories }: { sb: Supa
         <thead><tr><th />{wds.map((w) => <th key={w} className="font-medium text-muted">{DIAS[w]}</th>)}</tr></thead>
         <tbody>{times.map((t) => <tr key={t}><td className="text-muted pr-1 tabular-nums">{t}</td>{wds.map((w) => {
           const o = occ.find((x) => x.weekday === w && x.start_time === t);
-          return <td key={w} className="text-center rounded-lg h-9 tabular-nums" style={{ background: o ? `rgba(53,103,163,${0.08 + o.rate * 0.85})` : "transparent", color: o && o.rate > 0.55 ? "#fff" : undefined }}>{o ? Math.round(o.rate * 100) + "%" : ""}</td>;
+          return <td key={w} className="text-center rounded-lg h-9 tabular-nums" style={{ background: o ? `rgba(53,103,163,${0.06 + Math.min(1, o.rate) * 0.94})` : "transparent", color: o && o.rate >= 0.78 ? "#fff" : undefined }}>{o ? Math.round(o.rate * 100) + "%" : ""}</td>;
         })}</tr>)}</tbody></table></div>}
       {emptiest.length > 0 && <p className="text-sm"><span className="text-muted">Horários com mais vagas (bons para promoção): </span>{emptiest.map((o) => `${DIAS[o.weekday]} ${o.start_time}`).join(", ")}</p>}
     </section>
 
     <section className="card space-y-4">
       <h2 className="font-serif text-2xl leading-tight">Previsto x recebido</h2>
-      <div className="space-y-1"><div className="flex justify-between text-sm"><span>Mensalidades recebidas</span><span className="tabular-nums">{brl(s.fee_received)} de {brl(s.fee_expected)}</span></div><Bar value={s.fee_received} max={s.fee_expected} color="#2f7d55" /></div>
-      <div className="space-y-1"><div className="flex justify-between text-sm"><span>Faturamento recebido</span><span className="tabular-nums">{brl(s.cash_in)} de {brl(s.gross)}</span></div><Bar value={s.cash_in} max={s.gross} /></div>
+      <div className="space-y-1"><div className="text-sm"><span className="block text-muted">Mensalidades recebidas</span><span className="tabular-nums">{brl(s.fee_received)} de {brl(s.fee_expected)}</span></div><Bar value={s.fee_received} max={s.fee_expected} color="#2f7d55" /></div>
+      <div className="space-y-1"><div className="text-sm"><span className="block text-muted">Faturamento recebido</span><span className="tabular-nums">{brl(s.cash_in)} de {brl(s.gross)}</span></div><Bar value={s.cash_in} max={s.gross} /></div>
       <p className="text-xs text-muted pt-1">Projeção dos próximos 3 meses (mensalidades dos alunos ativos menos despesas fixas e a média de despesas variáveis deste mês)</p>
-      <div className="grid grid-cols-3 gap-2 text-center">{nextMonths.map((n) => <div key={n} className="rounded-2xl bg-brand-soft p-3"><p className="text-xs text-muted capitalize">{n}</p><p className="mt-1 font-serif text-xl leading-tight">{brl(recurring)}</p><p className={"text-xs " + (recurring - fixedTotal - variable >= 0 ? "text-ok" : "text-danger")}>resultado {brl(recurring - fixedTotal - variable)}</p></div>)}</div>
+      <div className="grid gap-2 sm:grid-cols-3">{nextMonths.map((n) => <div key={n} className="grid grid-cols-[1fr_auto] items-center rounded-2xl bg-brand-soft px-4 py-3 sm:block"><p className="text-sm text-muted capitalize">{n}</p><p className="text-right font-serif text-xl leading-tight sm:text-left">{brl(recurring)}</p><p className={"col-span-2 text-right text-xs sm:text-left " + (recurring - fixedTotal - variable >= 0 ? "text-ok" : "text-danger")}>resultado {brl(recurring - fixedTotal - variable)}</p></div>)}</div>
     </section>
 
     <section className="card space-y-4">
@@ -143,7 +143,7 @@ export async function Management({ sb, today, month, s, categories }: { sb: Supa
     </section>
 
     <section className="card space-y-4">
-      <div className="flex items-baseline justify-between"><h2 className="font-serif text-2xl leading-tight">Retenção de alunos</h2><span className="text-xs text-muted">{stopped} parados/inativos</span></div>
+      <div className="flex items-baseline justify-between"><h2 className="font-serif text-2xl leading-tight">Retenção de alunos</h2><span className="whitespace-nowrap text-xs text-muted">{stopped} {stopped === 1 ? "inativo" : "inativos"}</span></div>
       {absences.length > 0 && <div className="space-y-1"><p className="text-sm font-medium">Faltas dos últimos 7 dias</p>
         <ul className="divide-y divide-line">{absences.map((b, i) => { const cli = byId.get(b.client_id); return <li key={i} className="py-2 flex items-center justify-between gap-2"><div><p className="text-sm">{nameOf(cli)}</p><p className="text-xs text-muted">{ddmm(b.class_date)} às {b.start_time}</p></div><Wa href={waLink(cli?.phone, absenceText(cli?.full_name, b.class_date, today))} label="Remarcar" /></li>; })}</ul></div>}
       <p className="text-sm font-medium">Alunos em risco</p>
@@ -154,10 +154,10 @@ export async function Management({ sb, today, month, s, categories }: { sb: Supa
 
     <section className="card space-y-4">
       <h2 className="font-serif text-2xl leading-tight">Ticket médio e receita por horário</h2>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <div className="rounded-2xl bg-brand-soft p-3"><p className="text-xs text-muted">Ticket médio</p><p className="text-sm font-semibold">{brl(ticket)}</p></div>
-        <div className="rounded-2xl bg-brand-soft p-3"><p className="text-xs text-muted">Valor por aula</p><p className="text-sm font-semibold">{brl(classes30 ? Math.round(value30 / classes30) : 0)}</p></div>
-        <div className="rounded-2xl bg-brand-soft p-3"><p className="text-xs text-muted">Alunos pagantes</p><p className="text-sm font-semibold">{paying.length}</p></div>
+      <div className="grid grid-cols-3 gap-2 text-center [&>div]:px-1">
+        <div className="rounded-2xl bg-brand-soft p-3"><p className="text-xs text-muted">Ticket médio</p><p className="text-[.8rem] font-semibold whitespace-nowrap">{brl(ticket)}</p></div>
+        <div className="rounded-2xl bg-brand-soft p-3"><p className="text-xs text-muted">Por aula</p><p className="text-[.8rem] font-semibold whitespace-nowrap">{brl(classes30 ? Math.round(value30 / classes30) : 0)}</p></div>
+        <div className="rounded-2xl bg-brand-soft p-3"><p className="text-xs text-muted">Pagantes</p><p className="text-sm font-semibold">{paying.length}</p></div>
       </div>
       {plans.size > 0 && <div className="space-y-1"><p className="text-sm font-medium">Por plano</p>{[...plans.entries()].sort((a, b) => a[0] - b[0]).map(([k, r]) => <div key={k} className="flex justify-between text-sm"><span>{k ? `${k}x por semana` : "Sem frequência"} • {r.n} aluno{r.n > 1 ? "s" : ""}</span><span className="tabular-nums">{brl(r.v)}/mês</span></div>)}</div>}
       <p className="text-sm font-medium">Receita por horário (últimos 30 dias)</p>
