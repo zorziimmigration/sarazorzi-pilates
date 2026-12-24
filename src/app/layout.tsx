@@ -7,7 +7,7 @@ import { SWRegister } from "@/components/sw-register";
 import { supabaseConfig } from "@/lib/env";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const serif = Cormorant_Garamond({ variable: "--font-serif-brand", subsets: ["latin"], weight: ["500", "600"] });
+const serif = Cormorant_Garamond({ variable: "--font-serif-brand", subsets: ["latin"], weight: ["500", "600"], style: ["normal", "italic"] });
 
 export const metadata: Metadata = {
   title: brand.name,
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: brand.shortName, statusBarStyle: "black-translucent" },
   icons: { icon: "/icons/icon-192-v2.png", apple: "/icons/apple-touch-icon-v2.png" },
 };
-export const viewport: Viewport = { themeColor: "#4382c6", width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#16335a", width: "device-width", initialScale: 1, maximumScale: 1, userScalable: false, viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const sb = supabaseConfig();
