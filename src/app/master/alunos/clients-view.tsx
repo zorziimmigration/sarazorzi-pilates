@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Cake, ClipboardList, QrCode, Search, UserPlus, Users } from "lucide-react";
 import { ClientForm, type Client, type Plan } from "./client-form";
 import { Avatar, EmptyState, LinkRow, PageHeader, Pill } from "@/components/ui";
+import { ChargeIntake } from "@/components/charge-intake";
 import { shortDate, hhmm } from "@/lib/format";
 import { CLIENT_STATUS } from "@/lib/studio";
 import { keep, useBackStep, useKept } from "@/lib/nav-memory";
@@ -64,13 +65,14 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
       {list.length === 0 ? <EmptyState icon={<Users />} title={q ? "Ninguém com esse nome" : tab === "ativos" ? "Cadastre o primeiro aluno" : "Nenhum aluno aqui"} /> : (
         <ul className="card divide-y divide-line p-0">
           {list.map((c) => (
-            <li key={c.id} className="flex items-center"><Link href={`/master/alunos/${c.id}`} className="flex min-h-[4.75rem] min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-4 pr-2 sm:pl-5 transition active:bg-brand-soft/70">
+            <li key={c.id}><div className="flex items-center"><Link href={`/master/alunos/${c.id}`} className="flex min-h-[4.75rem] min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-4 pr-2 sm:pl-5 transition active:bg-brand-soft/70">
               <Avatar name={c.full_name || c.email} photo={c.photo_path} />
               <span className="min-w-0 flex-1"><span className="block break-words font-medium leading-snug">{c.full_name || c.email}</span>
                 <span className="mt-0.5 block text-sm text-muted">{c.next ? `${shortDate(c.next.slice(0, 10)).slice(0, 5)} às ${hhmm(c.next.slice(11))}` : ENDED.includes(c.status) ? LABEL[c.status] : "Sem aula marcada"}</span>{c.status !== "ativo" && !ENDED.includes(c.status) && <span className="mt-1.5 block"><Pill tone="gold">{LABEL[c.status]}</Pill></span>}</span>
               {c.weekly_sessions && !ENDED.includes(c.status) ? <Pill tone="brand">{c.weekly_sessions}x</Pill> : null}
             </Link>
-              <Link href={`/master/ficha/${c.id}`} className="relative mr-3 grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand" aria-label={`Ficha de anamnese de ${c.full_name || c.email}${c.intake === "ok" ? "" : ", falta responder"}`}><ClipboardList size={19} aria-hidden />{c.intake !== "ok" && !ENDED.includes(c.status) && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-accent ring-2 ring-card" aria-hidden />}</Link></li>
+              <Link href={`/master/ficha/${c.id}`} className="relative mr-3 grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand" aria-label={`Ficha de anamnese de ${c.full_name || c.email}${c.intake === "ok" ? "" : ", falta responder"}`}><ClipboardList size={19} aria-hidden />{c.intake !== "ok" && !ENDED.includes(c.status) && <span className="absolute -right-0.5 -top-0.5 size-3 rounded-full bg-accent ring-2 ring-card" aria-hidden />}</Link></div>
+              {c.intake !== "ok" && !ENDED.includes(c.status) && <div className="px-4 pb-4 sm:px-5"><ChargeIntake name={c.full_name || c.email} phone={c.phone} again={c.intake === "again"} className="btn-soft h-11 w-full text-sm" /></div>}</li>
           ))}
         </ul>
       )}
