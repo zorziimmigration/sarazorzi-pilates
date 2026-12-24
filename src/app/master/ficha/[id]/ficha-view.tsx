@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { ArrowLeft, Printer, Plus, AlertTriangle, Eye, Trash2, ShieldCheck } from "lucide-react";
+import { UserRound, Printer, Plus, AlertTriangle, Eye, Trash2, ShieldCheck } from "lucide-react";
 import { saveEvolution, deleteEvolution } from "../actions";
 import { EQUIPMENT, reevalDue, type Anamnesis, type Evolution } from "@/lib/clinical";
 import type { Assessment } from "@/lib/assessment";
+import { useBackStep } from "@/lib/nav-memory";
 import { shortDate } from "@/lib/format";
 import { AssessmentPanel } from "./assessment-panel";
 import { Avatar, Pill } from "@/components/ui";
@@ -14,7 +15,7 @@ import { MapInput, PainButtons, ProgressButtons, PROGRESS } from "@/components/p
 import { EvolutionScore } from "@/components/evolution-score";
 import { SIDE_LABEL, regionLabel, type RegionAnswer } from "@/lib/intake";
 
-type Client = { id: string; full_name: string | null; email: string; birth_date: string | null; phone: string | null; joined_on: string };
+type Client = { id: string; full_name: string | null; email: string; birth_date: string | null; phone: string | null; joined_on: string; photo_path?: string | null };
 
 export function FichaHeader({ client, today }: { client: Client; today: string }) {
   const name = client.full_name || client.email;
@@ -22,11 +23,11 @@ export function FichaHeader({ client, today }: { client: Client; today: string }
   return (
     <div className="space-y-6 print:space-y-3">
       <div className="flex items-center justify-between print:hidden">
-        <Link href={`/master/alunos/${client.id}`} className="btn h-11 -ml-2 px-2 text-muted"><ArrowLeft size={18} aria-hidden /> Página do aluno</Link>
+        <Link href={`/master/alunos/${client.id}`} className="btn h-11 -ml-2 px-2 text-muted"><UserRound size={18} aria-hidden /> Página do aluno</Link>
         <button className="btn-soft h-11 text-sm" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimir / PDF</button>
       </div>
       <header className="flex items-center gap-5">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} photo={client.photo_path} size="lg" />
         <div className="min-w-0">
           <p className="eyebrow">Ficha confidencial</p>
           <h1 className="mt-1 font-serif text-[2.1rem] leading-[1.05]">{name}</h1>
@@ -42,6 +43,7 @@ export function FichaView({ client, anamnesis, assessments, evolutions, missingT
   newSession: { booking: string; date: string } | null;
 }) {
   const [evo, setEvo] = useState<Evolution | "new" | null>(newSession ? "new" : null);
+  useBackStep(evo && !newSession ? () => setEvo(null) : null); // vindo do Início, a seta volta para o Início
   const re = reevalDue(anamnesis, today);
 
   return (

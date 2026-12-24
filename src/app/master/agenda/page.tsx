@@ -11,10 +11,10 @@ import { SessionForm } from "./session-form";
 
 const isoWeekday = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay() || 7;
 type Avail = { class_date: string; start_time: string; capacity: number; booked: number; kind: string; closed: string | null; open: boolean };
-type Row = Booking & { client_id: string; clients: { full_name: string | null; email: string; phone: string | null } | null };
+type Row = Booking & { client_id: string; clients: { full_name: string | null; email: string; phone: string | null; photo_path: string | null } | null };
 type Session = { id: string; service_name: string; color: string; class_date: string; start_time: string; status: string; client_id: string; clients: { full_name: string | null; email: string } | null };
 
-const SELECT = "id, client_id, class_date, start_time, status, is_makeup, cancel_kind, schedule_id, original_date, original_time, clients(full_name, email, phone)";
+const SELECT = "id, client_id, class_date, start_time, status, is_makeup, cancel_kind, schedule_id, original_date, original_time, clients(full_name, email, phone, photo_path)";
 const nameOf = (c: { full_name: string | null; email: string } | null) => c?.full_name || c?.email || "Aluno";
 const shortName = (c: { full_name: string | null; email: string } | null) => {
   const p = (c?.full_name ?? "").trim().split(/\s+/).filter(Boolean);
@@ -107,7 +107,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
                 const t = hhmm(a.start_time);
                 const ov = (ovs ?? []).find((o) => o.start_time && hhmm(o.start_time) === t);
                 return <SlotCard key={d + t} date={d} time={t} capacity={a.capacity} booked={a.booked} kind={a.kind} closed={!!closure?.blocks} open={a.open} weekday={WEEKDAYS[isoWeekday(d)]}
-                  bookings={books.filter((b) => hhmm(b.start_time) === t).map((b) => ({ id: b.id, clientId: b.client_id, risks: risks[b.client_id] ?? [], name: nameOf(b.clients), phone: b.clients?.phone ?? null, status: b.status, is_makeup: b.is_makeup, cancel_kind: b.cancel_kind, fixed: !!b.schedule_id, from: b.original_date ? `${shortDate(b.original_date).slice(0, 5)} às ${hhmm(b.original_time!)}` : null }))}
+                  bookings={books.filter((b) => hhmm(b.start_time) === t).map((b) => ({ id: b.id, clientId: b.client_id, photo: b.clients?.photo_path ?? null, risks: risks[b.client_id] ?? [], name: nameOf(b.clients), phone: b.clients?.phone ?? null, status: b.status, is_makeup: b.is_makeup, cancel_kind: b.cancel_kind, fixed: !!b.schedule_id, from: b.original_date ? `${shortDate(b.original_date).slice(0, 5)} às ${hhmm(b.original_time!)}` : null }))}
                   clients={people} blocked={!!ov?.blocked} reason={ov?.reason ?? null} custom={!!ov && !ov.blocked && (ov.capacity != null || ov.kind != null)} past={d < today}
                   waiting={(wait ?? []).filter((w) => hhmm(w.start_time) === t).map((w) => nameOf(w.clients as unknown as { full_name: string | null; email: string }))} />;
               })}

@@ -13,12 +13,12 @@ export default async function Alunos({ searchParams }: { searchParams: Promise<{
   const today = todayISO();
   const [qr, { data: clients }, { data: next }, { data: plans }, { data: version }, { data: signed }, { data: intakes }] = await Promise.all([
     QRCode.toDataURL(appUrl, { margin: 1, width: 400, color: { dark: "#1b3d69" } }),
-    sb.from("clients").select("id, email, full_name, phone, birth_date, status, access_enabled, user_id, weekly_sessions, term_renew_at").order("full_name", { nullsFirst: false }),
+    sb.from("clients").select("id, email, full_name, phone, birth_date, status, access_enabled, user_id, weekly_sessions, term_renew_at, photo_path").order("full_name", { nullsFirst: false }),
     sb.from("bookings").select("client_id, class_date, start_time").in("status", ["agendado", "confirmado"]).gte("class_date", today).lte("class_date", addDays(today, 21)).order("class_date").order("start_time"),
     sb.from("studio_plans").select("weekly_sessions, price_cents").order("weekly_sessions"),
     sb.rpc("current_term_version"),
     sb.from("term_acceptances").select("client_id, version, accepted_at"),
-    sb.from("client_intakes").select("client_id, status, created_at, completed_at, signed_at"),
+    sb.from("client_intakes").select("client_id, status, created_at, completed_at, signed_at, reminded_at"),
   ]);
   const nextBy = new Map<string, string>();
   (next ?? []).forEach((b) => { if (!nextBy.has(b.client_id)) nextBy.set(b.client_id, `${b.class_date} ${b.start_time}`); });

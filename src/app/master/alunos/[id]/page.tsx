@@ -6,13 +6,15 @@ import { todayISO, hhmm, listDate, phoneBR, shortDate, monthYear, brl, addDays }
 import { bookingStatus, CLIENT_STATUS, creditOrigin, creditStatus, CREDIT_SELECT, dateTimeBR, PAY_METHOD, PAY_STATUS, scheduleLabel, STATUS_BG, type Booking, type Credit } from "@/lib/studio";
 import { SIGNED_SELECT, cpfMask, type Signed } from "@/lib/contract";
 import { intakeState, type IntakeRow } from "@/lib/intake";
+import { IntakeRequest } from "@/components/intake-request";
 import { RiskAlert } from "@/components/risk-alert";
 import { risksByClient } from "@/lib/risk";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ContractPdfButton } from "@/components/contract-pdf-button";
-import { Avatar, EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
+import { EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
 import { ClientForm, type Client } from "../client-form";
 import { grantMakeup } from "../actions";
+import { PhotoEditor } from "@/components/photo-editor";
 import { ScheduleEditor } from "./schedule-editor";
 import { ClientActions, ContractFile, InviteButton, RenewButton, RevokeButton } from "./client-tools";
 
@@ -131,10 +133,11 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
     );
   } else {
     const [{ data: intakes }, risks, { data: exam }] = await Promise.all([
-      sb.from("client_intakes").select("client_id, status, created_at, completed_at, signed_at").eq("client_id", id),
+      sb.from("client_intakes").select("id, client_id, status, created_at, completed_at, signed_at, reminded_at").eq("client_id", id).order("created_at", { ascending: false }),
       risksByClient(sb, [id]),
       sb.from("clinical_anamnesis").select("evaluated_on").eq("client_id", id).maybeSingle(),
     ]);
+    const saved = (intakes ?? []).filter((x) => x.status === "completed");
     const it = intakeState((intakes ?? []) as IntakeRow[]);
     body = (
       <div className="space-y-6">
@@ -142,12 +145,21 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
         <section aria-label="Anamnese"><ul className="card divide-y divide-line p-0">
           <LinkRow href={`/master/ficha/${id}?aba=aluno`} icon={<ClipboardList />} title="Anamnese do aluno" sub={it.on ? `Respondida em ${shortDate(it.on)}${it.key === "again" ? ", nova pedida" : it.signed ? " e assinada" : ", sem assinatura"}` : "Respostas e mapa corporal"} right={it.key === "ok" ? undefined : <Pill tone="gold">Falta</Pill>} />
           <LinkRow href={`/master/ficha/${id}`} icon={<Stethoscope />} title="Avaliação da Sara" sub={exam ? `Feita em ${shortDate(exam.evaluated_on)}` : "Ficha clínica e evolução"} right={exam ? undefined : <Pill tone="gold">Falta</Pill>} />
-        </ul></section>
+        </ul>
+          <div className="mt-3"><IntakeRequest clientId={id} name={c.full_name || c.email} phone={c.phone} entered={!!c.user_id} state={it} /></div>
+        </section>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat n={count((b) => b.status === "presente" || b.status === "reposicao")} l="Presenças" dot="bg-st-presenca" /><Stat n={count((b) => b.status === "falta")} l="Faltas sem aviso" dot="bg-st-falta" />
           <Stat n={count((b) => b.cancel_kind === "aviso" || b.status === "cancelado_tarde")} l="Faltas avisadas" dot="bg-st-avisada" /><Stat n={available} l="Reposições a usar" dot="bg-st-reposicao" />
         </dl>
         {c.health_restrictions && <section className="card border-gold/45 bg-gold-soft"><h2 className="font-serif text-xl">Restrições de saúde</h2><p className="mt-1 whitespace-pre-line">{c.health_restrictions}</p></section>}
+        {saved.length > 0 && (
+          <section>
+            <SectionTitle icon={<History />}>Histórico de anamneses</SectionTitle>
+            <ul className="card divide-y divide-line p-0">{saved.map((x, n) => (
+              <LinkRow key={x.id} href={`/master/ficha/${id}?aba=aluno&anamnese=${x.id}`} title={dateTimeBR(x.completed_at ?? x.created_at)} sub={n === 0 ? "Mais recente" : undefined} right={x.signed_at ? <Pill tone="ok">Assinada</Pill> : <Pill>Sem assinatura</Pill>} />))}</ul>
+          </section>
+        )}
         <section>
           <SectionTitle icon={<CalendarDays />}>Próximas aulas</SectionTitle>
           {upcoming.length === 0 ? <p className="card text-sm text-muted">Nenhuma aula marcada.</p> : (
@@ -172,7 +184,7 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <Avatar name={c.full_name || c.email} size="lg" />
+        <PhotoEditor id={id} name={c.full_name || c.email} path={c.photo_path ?? null} />
         <div className="min-w-0 flex-1"><h1 className="font-serif text-3xl leading-tight">{c.full_name || c.email}</h1>
           <p className="mt-1.5 flex flex-wrap gap-1.5"><Pill tone={c.status === "ativo" ? "ok" : "gold"}>{CLIENT_STATUS.find(([k]) => k === c.status)?.[1] ?? c.status}</Pill>{c.weekly_sessions && <Pill tone="brand">{c.weekly_sessions}x por semana</Pill>}{!c.user_id && c.access_enabled && <Pill>Ainda não entrou no app</Pill>}{!c.access_enabled && <Pill tone="danger">Sem acesso ao app</Pill>}</p></div>
       </header>
