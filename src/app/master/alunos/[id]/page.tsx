@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, ClipboardList, FileSignature, History, Repeat, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
-import { todayISO, hhmm, longDate, shortDate, monthYear, brl, addDays } from "@/lib/format";
+import { todayISO, hhmm, listDate, phoneBR, shortDate, monthYear, brl, addDays } from "@/lib/format";
 import { bookingStatus, CLIENT_STATUS, creditOrigin, creditStatus, CREDIT_SELECT, dateTimeBR, PAY_METHOD, PAY_STATUS, scheduleLabel, STATUS_BG, type Booking, type Credit } from "@/lib/studio";
 import { SIGNED_SELECT, cpfMask, type Signed } from "@/lib/contract";
 import { ActionForm, Submit } from "@/components/action-form";
@@ -87,7 +87,7 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
             <ul className="divide-y divide-line">
               {list.map((s) => { const t = (terms ?? []).find((x) => x.version === s.version); return (
                 <li key={s.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1 basis-52"><span className="block font-medium">Versão {s.version} · {dateTimeBR(s.accepted_at)}</span><span className="block text-sm text-muted">{s.signer_name}{s.is_guardian && ", responsável legal"} · CPF {cpfMask(s.signer_cpf)}</span></span>
+                  <span className="min-w-0 flex-1 basis-52"><span className="block font-medium">Versão {s.version} · {dateTimeBR(s.accepted_at)}</span><span className="block text-sm text-muted">{s.signer_name}{s.is_guardian && ", responsável legal"} · <span className="whitespace-nowrap">CPF {cpfMask(s.signer_cpf)}</span></span></span>
                   {t && <ContractPdfButton term={t} signed={s} label="PDF assinado" />}
                 </li>); })}
             </ul>
@@ -137,13 +137,13 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
         <section>
           <SectionTitle icon={<CalendarDays />}>Próximas aulas</SectionTitle>
           {upcoming.length === 0 ? <p className="card text-sm text-muted">Nenhuma aula marcada.</p> : (
-            <ul className="card divide-y divide-line p-0">{upcoming.slice(0, 5).map((b) => <li key={b.id}><Link href={`/master/agenda?d=${b.class_date}`} className="flex min-h-14 items-center gap-4 px-5 py-3"><span className="w-16 font-serif text-2xl">{hhmm(b.start_time)}</span><span className="flex-1">{longDate(b.class_date)}</span>{b.is_makeup && <Pill tone="reposicao">Reposição</Pill>}</Link></li>)}</ul>)}
+            <ul className="card divide-y divide-line p-0">{upcoming.slice(0, 5).map((b) => <li key={b.id}><Link href={`/master/agenda?d=${b.class_date}`} className="flex min-h-14 items-center gap-4 px-5 py-3"><span className="w-16 font-serif text-2xl">{hhmm(b.start_time)}</span><span className="flex-1">{listDate(b.class_date)}</span>{b.is_makeup && <Pill tone="reposicao">Reposição</Pill>}</Link></li>)}</ul>)}
         </section>
         <section className="card">
           <h2 className="mb-4 font-serif text-2xl">Dados</h2>
           <dl className="grid gap-4 sm:grid-cols-2">
             <Info t="Horários fixos" v={schedule.map((s) => scheduleLabel(s)).join(", ") || "Não definidos"} /><Info t="Mensalidade" v={c.monthly_fee_cents != null ? `${brl(c.monthly_fee_cents)}, vence dia ${c.due_day ?? 10}` : "Não definida"} />
-            <Info t="Contato" v={[c.phone, c.email].filter(Boolean).join(" · ")} /><Info t="Endereço" v={c.address} /><Info t="Emergência" v={[c.emergency_name, c.emergency_phone].filter(Boolean).join(" · ")} />
+            <Info t="Contato" v={[phoneBR(c.phone), c.email].filter(Boolean).join(" · ")} /><Info t="Endereço" v={c.address} /><Info t="Emergência" v={[c.emergency_name, phoneBR(c.emergency_phone)].filter(Boolean).join(" · ")} />
             <Info t="Nascimento" v={c.birth_date ? shortDate(c.birth_date) : null} /><Info t="No estúdio desde" v={shortDate(c.joined_on)} />{c.ended_on && <Info t="Contrato encerrado em" v={shortDate(c.ended_on)} />}{c.admin_notes && <Info t="Observações" v={c.admin_notes} />}
           </dl>
         </section>

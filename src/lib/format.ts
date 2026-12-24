@@ -27,6 +27,13 @@ export const longDate = (iso: string) => {
   const s = fmt(iso, { weekday: "long", day: "numeric", month: "long" });
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
+/** Data para listas, sem o "-feira": "Terça, 29 de dezembro". */
+export const listDate = (iso: string) => longDate(iso).replace("-feira", "");
+/** Telefone brasileiro para leitura: (11) 99999-0000. Outros formatos ficam como foram digitados. */
+export const phoneBR = (v?: string | null) => {
+  const d = (v ?? "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+  return /^\d{10,11}$/.test(d) ? d.replace(/^(\d{2})(\d{4,5})(\d{4})$/, "($1) $2-$3") : v ?? "";
+};
 export const shortDate = (iso: string) => fmt(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
 export const weekdayShort = (iso: string) => fmt(iso, { weekday: "short" }).replace(".", "");
 export const dayNum = (iso: string) => fmt(iso, { day: "numeric" });

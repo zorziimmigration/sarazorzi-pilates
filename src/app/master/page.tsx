@@ -51,7 +51,7 @@ export default async function Central() {
   const nextLabel = !next ? "" : minsTo <= 0 ? "Em andamento" : minsTo < 60 ? `Em ${minsTo} min` : `Em ${Math.floor(minsTo / 60)}h${minsTo % 60 ? String(minsTo % 60).padStart(2, "0") : ""}`;
   const attention = [
     ...(birthdays.map((b) => ({ icon: Cake, t: `Aniversário de ${firstName(b.full_name)}`, d: "Hoje é aniversário da sua aluna(o)." }))),
-    ...((cancels?.length ?? 0) > 0 ? [{ icon: AlertCircle, t: `${cancels!.length} cancelamento(s) recente(s)`, d: "Nos últimos 2 dias. Vagas liberadas na agenda." }] : []),
+    ...((cancels?.length ?? 0) > 0 ? [{ icon: AlertCircle, t: cancels!.length === 1 ? "1 cancelamento recente" : `${cancels!.length} cancelamentos recentes`, d: "Nos últimos 2 dias. Vagas liberadas na agenda." }] : []),
   ];
 
   const nextNames = next ? names(next.start_time) : [];

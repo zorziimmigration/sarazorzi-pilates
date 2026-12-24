@@ -5,7 +5,7 @@ import { CalendarHeart, ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-r
 import { ActionForm, Submit, type ActionResult } from "@/components/action-form";
 import { ClosureLegend, YearCalendar } from "@/components/year-calendar";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
-import { shortDate, longDate } from "@/lib/format";
+import { shortDate, listDate } from "@/lib/format";
 import { CLOSURE_KINDS, closureDates, type Closure } from "@/lib/studio";
 import { closureImpact, deleteClosure, saveClosure } from "../manage-actions";
 
@@ -29,7 +29,7 @@ export function CalendarView({ year, today, closures, givesDefault }: { year: nu
             {list.map((c) => (
               <li key={c.id}><button className="flex min-h-16 w-full items-center gap-3.5 px-5 py-3.5 text-left transition active:bg-brand-soft/70" onClick={() => { setSaved(null); setEdit(c); }}>
                 <span className={`h-10 w-1 shrink-0 rounded-full ${c.blocks ? CLOSURE_KINDS[c.kind].dot : "bg-line"}`} aria-hidden />
-                <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c.title}</span><span className="block text-sm text-muted">{c.ends_on > c.starts_on ? closureDates(c) : longDate(c.starts_on)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c.title}</span><span className="block text-sm text-muted">{c.ends_on > c.starts_on ? closureDates(c) : listDate(c.starts_on)}</span></span>
                 {c.blocks ? <Pill tone={CLOSURE_KINDS[c.kind].tone}>Fechado</Pill> : <Pill tone="gold">Decidir</Pill>}
               </button></li>
             ))}

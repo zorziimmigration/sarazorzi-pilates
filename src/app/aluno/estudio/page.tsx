@@ -3,7 +3,7 @@ import { AtSign, CalendarHeart, Images, MapPin, MessageCircle, Sparkles } from "
 import { requireRole } from "@/lib/supabase/server";
 import { ClosureLegend, YearCalendar } from "@/components/year-calendar";
 import { Pill, SectionTitle } from "@/components/ui";
-import { brl, hhmm, longDate, shortDate, todayISO } from "@/lib/format";
+import { brl, hhmm, listDate, shortDate, todayISO } from "@/lib/format";
 import { CLOSURE_KINDS, closureDates, mapsLink, REQUEST_STATUS, serviceColor, type Closure, type Service } from "@/lib/studio";
 import { waLink } from "@/lib/wa";
 import { CancelRequest, RequestService } from "./request-service";
@@ -32,7 +32,7 @@ export default async function Estudio() {
   const contact = "flex min-h-24 flex-col items-center justify-center gap-2 rounded-3xl border border-line/80 bg-card p-3 text-center text-sm font-medium shadow-sm transition active:scale-[.98]";
   return (
     <div className="space-y-9">
-      <header className="relative -mx-5 -mt-6 overflow-hidden bg-brand-deep text-white md:mx-0 md:mt-0 md:rounded-[2rem]">
+      <header className="relative overflow-hidden rounded-[2rem] bg-brand-deep text-white">
         <div className="relative h-64 [mask-image:linear-gradient(#000_50%,transparent)] md:h-80"><Image src="/brand/fotos/recepcao.jpg" alt="Recepção do Studio Sara Zorzi" fill priority sizes="(max-width: 768px) 100vw, 672px" className="object-cover object-[50%_70%]" /></div>
         <div className="relative -mt-10 px-6 pb-7"><h1 className="font-serif text-4xl">Studio Sara Zorzi</h1>{s?.address && <p className="mt-2 max-w-md text-white/85">{s.address}</p>}</div>
       </header>
@@ -73,13 +73,13 @@ export default async function Estudio() {
       {requests.length > 0 && (
         <section id="pedidos" className="scroll-mt-44 md:scroll-mt-8"><SectionTitle>Seus pedidos</SectionTitle>
           <ul className="card divide-y divide-line p-0">{requests.map((r) => (
-            <li key={r.id} className="px-5 py-3.5"><div className="flex items-center gap-3.5"><span className={`h-10 w-1 rounded-full ${serviceColor(r.color).bg}`} aria-hidden /><span className="min-w-0 flex-1"><span className="block font-medium">{r.service_name}</span><span className="block text-sm text-muted">{r.class_date ? `${longDate(r.class_date)}, às ${hhmm(r.start_time!)}` : `Pedido em ${shortDate(r.created_at.slice(0, 10))}`}</span></span><Pill tone={REQUEST_STATUS[r.status].tone}>{REQUEST_STATUS[r.status].label}</Pill></div>
+            <li key={r.id} className="px-5 py-3.5"><div className="flex items-center gap-3.5"><span className={`h-10 w-1 rounded-full ${serviceColor(r.color).bg}`} aria-hidden /><span className="min-w-0 flex-1"><span className="block font-medium">{r.service_name}</span><span className="block text-sm text-muted">{r.class_date ? `${listDate(r.class_date)}, às ${hhmm(r.start_time!)}` : `Pedido em ${shortDate(r.created_at.slice(0, 10))}`}</span></span><Pill tone={REQUEST_STATUS[r.status].tone}>{REQUEST_STATUS[r.status].label}</Pill></div>
               {r.reply && <p className="ml-4.5 mt-2 rounded-2xl bg-bg px-4 py-2.5 text-sm">{r.reply}</p>}{r.status === "pendente" && <CancelRequest id={r.id} />}</li>))}</ul></section>
       )}
 
       <section id="calendario" className="scroll-mt-44 space-y-4 md:scroll-mt-8">
         <SectionTitle icon={<CalendarHeart />}>Dias sem aula</SectionTitle>
-        {upcoming.length > 0 && <ul className="card divide-y divide-line p-0">{upcoming.slice(0, 5).map((c) => <li key={c.id} className="flex items-center gap-3.5 px-5 py-3.5"><span className={`h-10 w-1 rounded-full ${c.blocks ? CLOSURE_KINDS[c.kind].dot : "bg-line"}`} aria-hidden /><span className="min-w-0 flex-1"><span className="block font-medium">{c.title}</span><span className="block text-sm text-muted">{c.ends_on > c.starts_on ? closureDates(c) : longDate(c.starts_on)}{c.note && `. ${c.note}`}</span></span>{!c.blocks && <Pill tone="gold">A confirmar</Pill>}</li>)}</ul>}
+        {upcoming.length > 0 && <ul className="card divide-y divide-line p-0">{upcoming.slice(0, 5).map((c) => <li key={c.id} className="flex items-center gap-3.5 px-5 py-3.5"><span className={`h-10 w-1 rounded-full ${c.blocks ? CLOSURE_KINDS[c.kind].dot : "bg-line"}`} aria-hidden /><span className="min-w-0 flex-1"><span className="block font-medium">{c.title}</span><span className="block text-sm text-muted">{c.ends_on > c.starts_on ? closureDates(c) : listDate(c.starts_on)}{c.note && `. ${c.note}`}</span></span>{!c.blocks && <Pill tone="gold">A confirmar</Pill>}</li>)}</ul>}
         <details className="card sz-details"><summary className="font-medium">Ver o ano de {calYear}</summary><div className="mt-4 space-y-4"><ClosureLegend closures={inYear} /><YearCalendar year={calYear} today={today} closures={inYear} from={from} /></div></details>
       </section>
 

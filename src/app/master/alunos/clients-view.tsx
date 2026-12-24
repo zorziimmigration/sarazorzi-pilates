@@ -58,11 +58,11 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
       {list.length === 0 ? <EmptyState icon={<Users />} title={q ? "Ninguém com esse nome" : tab === "ativos" ? "Cadastre o primeiro aluno" : "Nenhum aluno aqui"} /> : (
         <ul className="card divide-y divide-line p-0">
           {list.map((c) => (
-            <li key={c.id}><Link href={`/master/alunos/${c.id}`} className="flex min-h-[4.75rem] items-center gap-4 px-5 py-3.5 transition active:bg-brand-soft/70">
+            <li key={c.id}><Link href={`/master/alunos/${c.id}`} className="flex min-h-[4.75rem] items-center gap-3.5 px-4 sm:px-5 py-3.5 transition active:bg-brand-soft/70">
               <Avatar name={c.full_name || c.email} />
-              <span className="min-w-0 flex-1"><span className="block truncate font-medium">{c.full_name || c.email}</span>
-                <span className="block truncate text-sm text-muted">{c.next ? `Próxima: ${shortDate(c.next.slice(0, 10)).slice(0, 5)} às ${hhmm(c.next.slice(11))}` : ENDED.includes(c.status) ? LABEL[c.status] : "Sem aula marcada"}</span></span>
-              {c.status !== "ativo" && !ENDED.includes(c.status) ? <Pill tone="gold">{LABEL[c.status]}</Pill> : c.weekly_sessions ? <Pill tone="brand">{c.weekly_sessions}x</Pill> : null}
+              <span className="min-w-0 flex-1"><span className="block break-words font-medium leading-snug">{c.full_name || c.email}</span>
+                <span className="mt-0.5 block text-sm text-muted">{c.next ? `${shortDate(c.next.slice(0, 10)).slice(0, 5)} às ${hhmm(c.next.slice(11))}` : ENDED.includes(c.status) ? LABEL[c.status] : "Sem aula marcada"}</span>{c.status !== "ativo" && !ENDED.includes(c.status) && <span className="mt-1.5 block"><Pill tone="gold">{LABEL[c.status]}</Pill></span>}</span>
+              {c.weekly_sessions && !ENDED.includes(c.status) ? <Pill tone="brand">{c.weekly_sessions}x</Pill> : null}
               <ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden />
             </Link></li>
           ))}

@@ -26,7 +26,7 @@ export function RenewButton({ id }: { id: string }) {
   if (res) return <p role="status" className={`text-sm ${res.error ? "text-danger" : "text-ok"}`}>{res.error || res.ok}</p>;
   return ask ? (
     <div className="space-y-3 rounded-2xl bg-bg p-4"><p className="text-sm">O aluno só volta a agendar depois de assinar. As assinaturas anteriores continuam guardadas.</p><div className="flex gap-2"><button className="btn flex-1" onClick={() => setAsk(false)}>Voltar</button><button className="btn-primary flex-1" disabled={pending} onClick={() => start(async () => setRes(await requestSignature(id)))}>Pedir assinatura</button></div></div>
-  ) : <button className="btn-soft w-full" onClick={() => setAsk(true)}>Mudou de plano? Pedir nova assinatura</button>;
+  ) : <button className="btn-soft w-full" onClick={() => setAsk(true)}>Pedir nova assinatura</button>;
 }
 export function ClientActions({ id, name, status, access }: { id: string; name: string; status: string; access: boolean }) {
   const [pending, start] = useTransition();

@@ -11,7 +11,7 @@ export function SessionForm({ date, clients, services, empty }: { date: string; 
   if (!open) return (
     <div className="flex items-center justify-between gap-3">
       {empty && <p className="text-sm text-muted">Nenhuma sessão marcada.</p>}
-      <button className="btn-soft ml-auto" onClick={() => setOpen(true)}><Plus size={18} aria-hidden /> Marcar sessão</button>
+      <button className="btn-soft ml-auto shrink-0 whitespace-nowrap" onClick={() => setOpen(true)}><Plus size={18} aria-hidden /> Marcar sessão</button>
     </div>
   );
   return (

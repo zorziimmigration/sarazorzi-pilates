@@ -20,7 +20,7 @@ export function SectionTitle({ icon, action, children }: { icon?: React.ReactNod
   return (
     <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
       <h2 className="font-serif text-2xl leading-tight flex items-center gap-2.5">{icon && <span className="text-accent [&>svg]:size-5" aria-hidden>{icon}</span>}{children}</h2>
-      {action}
+      {action && <div className="shrink-0 whitespace-nowrap">{action}</div>}
     </div>
   );
 }

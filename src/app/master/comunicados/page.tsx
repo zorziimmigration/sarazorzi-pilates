@@ -28,7 +28,7 @@ export default async function Comunicados() {
           <ul className="space-y-3">
             {(data ?? []).map((n) => (
               <li key={n.id} className="card">
-                <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="font-serif text-xl leading-tight">{n.title || "Aviso do estúdio"}</p><p className="mt-1 text-sm text-muted">{ANNOUNCEMENT_KINDS[n.kind]} · {dateTimeBR(n.created_at)}</p></div>{n.ends_on >= today ? <Pill tone="gold">Em destaque até {shortDate(n.ends_on).slice(0, 5)}</Pill> : <Pill>Arquivado</Pill>}</div>
+                <div className="flex flex-col-reverse items-start gap-3 sm:flex-row sm:justify-between"><div className="min-w-0"><p className="font-serif text-xl leading-tight">{n.title || "Aviso do estúdio"}</p><p className="mt-1 text-sm text-muted">{ANNOUNCEMENT_KINDS[n.kind]} · {dateTimeBR(n.created_at)}</p></div>{n.ends_on >= today ? <Pill tone="gold">Em destaque até {shortDate(n.ends_on).slice(0, 5)}</Pill> : <Pill>Arquivado</Pill>}</div>
                 <p className="mt-3 whitespace-pre-line">{n.message}</p>
                 <details className="mt-2"><summary className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm text-muted"><Trash2 size={15} aria-hidden /> Apagar</summary><form action={removeAnnouncement.bind(null, n.id)} className="flex items-center gap-3"><span className="text-sm">Some do app dos alunos.</span><Submit className="btn text-danger" pendingText="Apagando…">Confirmar</Submit></form></details>
               </li>

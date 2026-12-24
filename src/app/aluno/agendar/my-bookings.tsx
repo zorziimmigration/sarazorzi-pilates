@@ -2,19 +2,22 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CalendarClock, CalendarDays, X } from "lucide-react";
+import { CalendarClock, CalendarDays, ChevronDown, X } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { EmptyState, Pill, SectionTitle } from "@/components/ui";
-import { longDate, hhmm, endTime, friendlyError } from "@/lib/format";
+import { listDate, hhmm, endTime, friendlyError } from "@/lib/format";
 import { bookingStatus, type Booking } from "@/lib/studio";
 
 /** Horas que faltam para a aula, no horário de Brasília. */
 const hoursTo = (b: Booking) => (Date.parse(`${b.class_date}T${hhmm(b.start_time)}:00-03:00`) - Date.now()) / 36e5;
 
+const FIRST = 3;
+
 export function MyBookings({ items, minutes, cancelHours }: { items: Booking[]; minutes: number; cancelHours: number }) {
   const [pending, start] = useTransition();
   const [ask, setAsk] = useState<{ id: string; late: boolean; to: "cancelar" | "remarcar" } | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [all, setAll] = useState(false);
   const router = useRouter();
   const cancel = (b: Booking) => start(async () => {
     const sb = supabaseBrowser();
@@ -34,13 +37,13 @@ export function MyBookings({ items, minutes, cancelHours }: { items: Booking[]; 
       {msg && <p role={msg.ok ? "status" : "alert"} className={`mb-3 rounded-2xl px-4 py-3 text-sm ${msg.ok ? "bg-ok/10 text-ok" : "bg-danger/10 text-danger"}`}>{msg.text}</p>}
       {items.length === 0 ? <EmptyState icon={<CalendarDays />} title="Nenhuma aula marcada">Escolha um dia e um horário acima.</EmptyState> : (
         <ul className="space-y-3">
-          {items.map((b) => {
+          {(all ? items : items.slice(0, FIRST)).map((b) => {
             const a = ask?.id === b.id ? ask : null;
             return (
               <li key={b.id} className="card">
                 <div className="flex items-start justify-between gap-3">
-                  <div><p className="font-serif text-3xl leading-none">{hhmm(b.start_time)}</p><p className="mt-1.5">{longDate(b.class_date)}</p><p className="text-sm text-muted">Até {endTime(b.start_time, minutes)}{b.schedule_id && !b.original_date ? ", horário fixo" : ""}</p></div>
-                  <Pill tone={bookingStatus(b).tone}>{bookingStatus(b).label}</Pill>
+                  <div><p className="font-serif text-3xl leading-none">{hhmm(b.start_time)}</p><p className="mt-1.5">{listDate(b.class_date)}</p><p className="text-sm text-muted">Até {endTime(b.start_time, minutes)}{b.schedule_id && !b.original_date ? ", horário fixo" : ""}</p></div>
+                  {bookingStatus(b).tone !== "futura" && <Pill tone={bookingStatus(b).tone}>{bookingStatus(b).label}</Pill>}
                 </div>
                 {a ? (
                   <div className="mt-4 space-y-3 border-t border-line pt-4">
@@ -55,6 +58,7 @@ export function MyBookings({ items, minutes, cancelHours }: { items: Booking[]; 
           })}
         </ul>
       )}
+      {items.length > FIRST && <button className="btn mt-3 w-full border border-line bg-card text-brand" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Mostrar só as próximas" : `Ver todas as ${items.length} aulas`}<ChevronDown size={18} className={`transition ${all ? "rotate-180" : ""}`} aria-hidden /></button>}
       <p className="mt-3 px-1 text-sm text-muted">Remarque ou desmarque até {cancelHours}h antes. <Link href="/aluno/termo" className="font-medium text-brand">Ver as regras</Link></p>
     </section>
   );

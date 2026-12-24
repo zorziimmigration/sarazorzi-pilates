@@ -121,7 +121,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
               {(moved ?? []).map((b) => (
                 <li key={b.id}><Link href={`/master/agenda?d=${b.class_date}`} className="flex min-h-14 items-center justify-between gap-3 px-5 py-3">
                   <span className="font-medium">{nameOf(b.clients as unknown as { full_name: string | null; email: string })}</span>
-                  <span className="text-right text-sm text-muted">{hhmm(b.original_time)} → {shortDate(b.class_date).slice(0, 5)} às {hhmm(b.start_time)}</span>
+                  <span className="text-right text-sm text-muted">{hhmm(b.original_time)} para {shortDate(b.class_date).slice(0, 5)} às {hhmm(b.start_time)}</span>
                 </Link></li>
               ))}
             </ul>

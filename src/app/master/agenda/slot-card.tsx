@@ -34,7 +34,7 @@ export function SlotCard({ date, time, capacity, booked, kind, bookings, clients
 
   return (
     <article className={`card p-0 ${blocked || closed ? "bg-card/70" : ""}`} aria-label={`${time}, ${status}`} aria-busy={pending}>
-      <header className="flex items-center gap-3 px-5 py-3.5">
+      <header className={`flex items-center gap-3 px-5 ${bookings.length ? "py-3.5" : "py-2"} lg:py-3.5`}>
         <h3 className="w-[4.2rem] font-serif text-3xl leading-none">{time}</h3>
         <div className="min-w-0 flex-1">
           {blocked || closed ? <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden />{status}{reason && ` · ${reason}`}</p>
@@ -101,7 +101,7 @@ export function SlotCard({ date, time, capacity, booked, kind, bookings, clients
                 <div className="flex items-center gap-2 py-2.5 pl-4 pr-3">
                   <button className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={isOpen} onClick={() => { if (isOpen) close(); else { setOpen(b.id); setMoving(null); } }}>
                     <Avatar name={b.name} size="sm" />
-                    <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 font-medium leading-tight"><span className="truncate">{b.name}</span>{b.fixed && <Repeat size={13} className="shrink-0 text-muted" aria-label="Horário fixo" />}</span><span className="mt-1 block"><Pill tone={s.tone}>{s.label}</Pill></span></span>
+                    <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 font-medium leading-tight"><span className="line-clamp-2">{b.name}</span>{b.fixed && <Repeat size={13} className="shrink-0 text-muted" aria-label="Horário fixo" />}</span>{s.tone === "futura" ? <span className="sr-only">{s.label}</span> : <span className="mt-1 block"><Pill tone={s.tone}>{s.label}</Pill></span>}</span>
                     <ChevronDown size={16} className={`shrink-0 text-muted/60 transition ${isOpen ? "rotate-180" : ""}`} aria-hidden />
                   </button>
                   <button aria-label={`Presente: ${b.name}`} aria-pressed={b.status === "presente"} disabled={pending} className={`btn size-11 px-0 ${b.status === "presente" ? "bg-st-presenca text-white" : "border border-line text-st-presenca"}`} onClick={() => run(() => setAttendance(b.id, b.status === "presente" ? "agendado" : "presente"))}><Check size={18} /></button>

@@ -55,7 +55,7 @@ function RequestCard({ r }: { r: Req }) {
           <div><label className="label" htmlFor={`m-${r.id}`}>Recado para o aluno {mode === "confirmado" && "(opcional)"}</label><textarea id={`m-${r.id}`} name="reply" rows={2} maxLength={500} required={mode === "recusado"} className="input h-auto py-3" /></div>
           <div className="flex gap-2"><button type="button" className="btn flex-1" onClick={() => setMode(null)}>Voltar</button><Submit className="btn-primary flex-1" pendingText="Enviando…">{mode === "confirmado" ? "Confirmar" : "Responder"}</Submit></div>
         </ActionForm>
-      ) : <div className="flex gap-2"><button className="btn flex-1 text-muted" onClick={() => setMode("recusado")}>Não disponível</button><button className="btn-primary flex-1" onClick={() => setMode("confirmado")}>{product ? "Confirmar" : "Marcar horário"}</button></div>}
+      ) : <div className="flex gap-2"><button className="btn flex-1 whitespace-nowrap px-2 text-muted" onClick={() => setMode("recusado")}>Não disponível</button><button className="btn-primary flex-1 whitespace-nowrap px-2" onClick={() => setMode("confirmado")}>{product ? "Confirmar" : "Marcar horário"}</button></div>}
     </article>
   );
 }
