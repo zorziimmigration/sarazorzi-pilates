@@ -83,7 +83,7 @@ export default async function Central() {
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
         <section className="card-hero flex flex-col" aria-label="Próxima turma">
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 bg-cover opacity-60 mix-blend-luminosity [mask-image:linear-gradient(to_left,#000,transparent)]" style={{ backgroundImage: "url(/brand/reformer.jpg)", backgroundPosition: "60% 50%" }} aria-hidden />
+          <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 bg-cover opacity-75 mix-blend-multiply [mask-image:linear-gradient(to_left,#000,transparent)]" style={{ backgroundImage: "url(/brand/fotos/reformer.jpg)", backgroundPosition: "62% 50%" }} aria-hidden />
           {next ? (
             <>
               <div className="relative flex items-center justify-between gap-3">
