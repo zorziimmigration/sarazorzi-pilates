@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, CalendarDays, Sparkles, User, Users, Wallet, Settings, LogOut } from "lucide-react";
+import { Home, CalendarDays, Sparkles, User, Users, Wallet, Settings, LogOut, MapPin } from "lucide-react";
 import { Logo } from "@/components/logo";
 
 const sets = {
@@ -9,6 +9,7 @@ const sets = {
     { href: "/aluno", label: "Início", icon: Home },
     { href: "/aluno/agendar", label: "Agenda", icon: CalendarDays },
     { href: "/aluno/jornada", label: "Jornada", icon: Sparkles },
+    { href: "/aluno/estudio", label: "Estúdio", icon: MapPin },
     { href: "/aluno/perfil", label: "Perfil", icon: User },
   ],
   master: [
@@ -16,7 +17,7 @@ const sets = {
     { href: "/master/agenda", label: "Agenda", icon: CalendarDays },
     { href: "/master/alunos", label: "Alunos", icon: Users },
     { href: "/master/financeiro", label: "Financeiro", icon: Wallet },
-    { href: "/master/ajustes", label: "Ajustes", icon: Settings },
+    { href: "/master/ajustes", label: "Gestão", icon: Settings },
   ],
 };
 

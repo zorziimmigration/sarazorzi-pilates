@@ -19,7 +19,7 @@ export default async function Jornada() {
   const today = todayISO();
   const thisMonth = list.filter((b) => b.class_date.startsWith(today.slice(0, 7))).length;
   const months = Math.max(0, (Number(today.slice(0, 4)) - Number(me!.joined_on.slice(0, 4))) * 12 + Number(today.slice(5, 7)) - Number(me!.joined_on.slice(5, 7)));
-  const hours = Math.round((total * (s?.class_minutes ?? 60)) / 60);
+  const hours = Math.round((total * (s?.class_minutes ?? 50)) / 60);
   const byMonth = new Map<string, number>();
   list.forEach((b) => byMonth.set(b.class_date.slice(0, 7), (byMonth.get(b.class_date.slice(0, 7)) ?? 0) + 1));
   const last6 = Array.from({ length: 6 }, (_, i) => {

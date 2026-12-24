@@ -6,6 +6,7 @@ import { CalendarCheck, Megaphone, X } from "lucide-react";
 import { studentBanners, type StudentBanner } from "@/app/aluno/banner-actions";
 
 const KEY = "sz-banners-fechados";
+const QUIET = /^\/aluno\/(anamnese|termo|comunicados)/;
 const closed = (): string[] => { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } };
 
 // Bannerzinho no topo das telas do aluno: aula de hoje/amanhã e comunicados da Sara.
@@ -13,12 +14,12 @@ export function StudentBannerBar() {
   const pathname = usePathname();
   const [items, setItems] = useState<StudentBanner[]>([]);
   useEffect(() => {
-    if (pathname.startsWith("/aluno/anamnese")) return;
+    if (QUIET.test(pathname)) return;
     studentBanners().then((r) => { const c = closed(); setItems(r.filter((b) => !c.includes(b.id))); }).catch(() => {});
   }, [pathname]);
   // No início, a próxima aula já é o destaque da tela.
   const shown = pathname === "/aluno" ? items.filter((b) => b.tone !== "class") : items;
-  if (shown.length === 0 || pathname.startsWith("/aluno/anamnese")) return null;
+  if (shown.length === 0 || QUIET.test(pathname)) return null;
   const close = (id: string) => {
     setItems((x) => x.filter((b) => b.id !== id));
     try { localStorage.setItem(KEY, JSON.stringify([...closed(), id].slice(-50))); } catch {}

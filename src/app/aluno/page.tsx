@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { Bell, CalendarDays, CalendarPlus, Check, ListChecks, Sparkles } from "lucide-react";
+import { Bell, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, History, Sparkles, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { InstallHint } from "@/components/install-hint";
 import { EmptyState, LinkRow, PageHeader, Pill, Ring, SectionTitle } from "@/components/ui";
@@ -8,7 +8,7 @@ import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName, greeting, monday
 
 const NOTICE: Record<string, string> = {
   confirmed: "Aula agendada", reminder_24h: "Lembrete: sua aula se aproxima",
-  reminder_1h: "Sua aula começa em breve", rescheduled: "Horário atualizado", canceled: "Aula cancelada",
+  reminder_2h: "Sua aula é daqui a 2 horas", reminder_1h: "Sua aula começa em breve", rescheduled: "Horário atualizado", canceled: "Aula cancelada",
 };
 const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
 const whenLabel = (n: number) => (n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Em ${n} dias`);
@@ -31,7 +31,7 @@ export default async function AlunoHome() {
     sb.from("student_settings").select("class_minutes").single(),
     sb.rpc("my_booking_notices"),
   ]);
-  const minutes = s?.class_minutes ?? 60;
+  const minutes = s?.class_minutes ?? 50;
   const coming = (upcoming ?? []).filter((b) => b.class_date > today || hhmm(b.start_time) > now);
   const next = coming[0];
   const inMonth = (period ?? []).filter((b) => b.class_date.startsWith(today.slice(0, 7)));
@@ -119,7 +119,7 @@ export default async function AlunoHome() {
       )}
 
       <section aria-label="Avisos de agendamento">
-        <SectionTitle icon={<Bell />}>Seus avisos</SectionTitle>
+        <SectionTitle icon={<Bell />} action={<Link href="/aluno/comunicados" className="flex min-h-11 items-center text-sm font-medium text-brand">Ver todos</Link>}>Seus avisos</SectionTitle>
         {noticeError ? (
           <p className="card text-sm text-muted">Não foi possível consultar os avisos agora.</p>
         ) : notices.length === 0 ? (
@@ -136,13 +136,16 @@ export default async function AlunoHome() {
         )}
       </section>
 
-      <section className="card flex items-center gap-5" aria-label="Sua fisioterapeuta">
+      <Link href="/aluno/estudio" className="card card-link flex items-center gap-5" aria-label="Conheça a Sara Zorzi e o estúdio">
         <Image src="/brand/fotos/sara-rosto.jpg" alt="Sara Zorzi" width={560} height={560} className="size-24 shrink-0 rounded-full object-cover ring-2 ring-gold ring-offset-4 ring-offset-card" />
         <div className="min-w-0"><p className="eyebrow">Quem cuida de você</p><p className="mt-1.5 font-serif text-3xl leading-tight">Sara Zorzi</p><p className="text-sm text-muted">Fisioterapeuta</p></div>
-      </section>
+        <ChevronRight size={18} className="ml-auto shrink-0 text-muted/60" aria-hidden />
+      </Link>
 
       <ul className="card divide-y divide-line p-0">
-        <LinkRow href="/aluno/agendar#meus" icon={<ListChecks />} title="Meus agendamentos" sub="Consulte ou cancele suas aulas" />
+        <LinkRow href="/aluno/agendar#meus" icon={<CalendarClock />} title="Remarcar ou desmarcar" sub="Suas próximas aulas" />
+        <LinkRow href="/aluno/aulas" icon={<History />} title="Histórico e reposições" sub="Presenças, faltas e aulas a repor" />
+        <LinkRow href="/aluno/pagamentos" icon={<Wallet />} title="Pagamentos" sub="Suas mensalidades" />
         <LinkRow href="/aluno/jornada" icon={<Sparkles />} title="Minha jornada" sub="Sua evolução e suas conquistas" />
       </ul>
       <InstallHint />

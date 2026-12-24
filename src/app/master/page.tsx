@@ -18,7 +18,7 @@ export default async function Central() {
     sb.from("clients").select("full_name, birth_date, status"),
     sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
   ]);
-  const minutes = s?.class_minutes ?? 60;
+  const minutes = s?.class_minutes ?? 50;
   // Evoluções pendentes: aulas dos últimos 3 dias já encerradas e sem registro.
   const [{ data: recent }, { data: evoDone }, { data: anams }] = await Promise.all([
     sb.from("bookings").select("id, client_id, class_date, start_time, clients(full_name, email)")
@@ -29,7 +29,8 @@ export default async function Central() {
   ]);
   const [{ data: alerts }, { data: anns }] = await Promise.all([
     sb.from("staff_alerts").select("id, title, body, link, created_at, read_at").order("created_at", { ascending: false }).limit(12),
-    sb.from("studio_announcements").select("id, message, ends_on").gte("ends_on", today).order("created_at", { ascending: false }),
+    sb.from("studio_announcements").select("id, title, message, ends_on").gte("ends_on", today).order("created_at", { ascending: false }),
+    sb.rpc("run_maintenance"), // rotina diária, no máximo uma vez por hora
   ]);
   const unread = (alerts ?? []).filter((a) => !a.read_at).length;
   const doneIds = new Set((evoDone ?? []).map((e) => e.booking_id));
@@ -189,11 +190,11 @@ export default async function Central() {
           </section>
 
           <section>
-            <SectionTitle icon={<Megaphone />}>Comunicado aos alunos</SectionTitle>
+            <SectionTitle icon={<Megaphone />} action={<Link href="/master/comunicados" className="flex min-h-11 items-center text-sm font-medium text-brand">Ver todos</Link>}>Comunicado aos alunos</SectionTitle>
             <div className="card space-y-4">
               {(anns ?? []).map((n) => (
                 <div key={n.id} className="flex items-start gap-2 rounded-2xl bg-gold-soft py-3 pl-4 pr-1 ring-1 ring-inset ring-gold/35">
-                  <p className="flex-1 whitespace-pre-line text-sm">{n.message}<span className="mt-1 block text-xs text-muted">Aparece até {shortDate(n.ends_on)}</span></p>
+                  <p className="flex-1 whitespace-pre-line text-sm">{n.title && <span className="block font-medium">{n.title}</span>}{n.message}<span className="mt-1 block text-xs text-muted">Aparece até {shortDate(n.ends_on)}</span></p>
                   <form action={deleteAnnouncement.bind(null, n.id)}><button className="grid size-11 place-items-center rounded-full text-muted" aria-label="Remover comunicado"><Trash2 size={17} /></button></form>
                 </div>
               ))}
