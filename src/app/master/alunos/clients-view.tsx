@@ -1,11 +1,12 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Cake, ClipboardList, QrCode, Search, UserPlus, Users } from "lucide-react";
 import { ClientForm, type Client, type Plan } from "./client-form";
 import { Avatar, EmptyState, LinkRow, PageHeader, Pill } from "@/components/ui";
 import { shortDate, hhmm } from "@/lib/format";
 import { CLIENT_STATUS } from "@/lib/studio";
+import { keep, useBackStep, useKept } from "@/lib/nav-memory";
 import { waLink } from "@/lib/wa";
 import type { IntakeState } from "@/lib/intake";
 
@@ -16,9 +17,11 @@ const ENDED = ["inativo", "cancelado"];
 export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, openNew, hasTerm }: {
   clients: Item[]; plans: Plan[]; birthdays: { id: string; name: string; day: string; phone: string | null }[]; today: string; appUrl: string; qr: string; openNew: boolean; hasTerm: boolean;
 }) {
-  const [q, setQ] = useState("");
-  const [tab, setTab] = useState<"ativos" | "assinar" | "encerrados">("ativos");
-  const [adding, setAdding] = useState(openNew);
+  const [q, setQ] = useKept("q", "");
+  const [tab, setTab] = useKept<"ativos" | "assinar" | "encerrados">("tab", "ativos");
+  const [adding, setAdding] = useKept("novo", openNew);
+  useEffect(() => { if (openNew) keep("/master/alunos", "novo", false); }, [openNew]); // voltar depois de cadastrar mostra a lista
+  useBackStep(adding ? () => setAdding(false) : null);
   const [showQr, setShowQr] = useState(false);
   const groups = useMemo(() => ({
     ativos: clients.filter((c) => !ENDED.includes(c.status)),

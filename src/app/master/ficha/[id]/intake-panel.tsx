@@ -1,20 +1,19 @@
 "use client";
 import { useState, useTransition } from "react";
-import { History, RefreshCw, Save, Stethoscope } from "lucide-react";
+import { History, Save, Stethoscope } from "lucide-react";
+import { IntakeRequest } from "@/components/intake-request";
+import { useUnsaved } from "@/lib/nav-memory";
 import { SignatureView } from "@/components/signature-view";
 import { IntakeAnswersView } from "@/components/intake-answers";
-import { INTAKE_STATEMENT, type Intake } from "@/lib/intake";
-import { requestNewIntake, saveIntakeNotes } from "../actions";
+import { INTAKE_STATEMENT, isoDay, intakeState, type Intake } from "@/lib/intake";
+import { saveIntakeNotes } from "../actions";
 import { shortDate } from "@/lib/format";
 import { dateTimeBR } from "@/lib/studio";
 
-export function IntakePanel({ clientId, intakes, missing }: { clientId: string; intakes: Intake[]; missing: boolean }) {
+export function IntakePanel({ client, intakes, missing, open }: { client: { id: string; name: string; phone: string | null; entered: boolean }; open?: string; intakes: Intake[]; missing: boolean }) {
   const done = intakes.filter((x) => x.status === "completed");
-  const pending = intakes.find((x) => x.status === "draft");
-  const [sel, setSel] = useState(done[0]?.id);
+  const [sel, setSel] = useState(done.find((x) => x.id === open)?.id ?? done[0]?.id);
   const it = done.find((x) => x.id === sel);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [busy, start] = useTransition();
 
   if (missing) return <p className="card border-danger text-sm" role="alert">Rode a migração <b>0012_student_intake.sql</b> no Supabase para ativar a mini anamnese.</p>;
 
@@ -22,36 +21,34 @@ export function IntakePanel({ clientId, intakes, missing }: { clientId: string; 
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h2 className="font-serif text-2xl flex items-center gap-2.5"><Stethoscope size={20} className="text-accent" aria-hidden /> Anamnese do aluno</h2>
-        {!pending && <button className="btn-soft h-11 text-sm print:hidden" disabled={busy}
-          onClick={() => start(async () => { const r = await requestNewIntake(clientId); setMsg(r.error ?? "Nova anamnese solicitada. O aluno preencherá no próximo acesso."); })}>
-          <RefreshCw size={15} aria-hidden /> Pedir reavaliação</button>}
       </div>
-      {pending && <p className="card text-sm bg-brand-soft">O aluno ainda não concluiu {done.length ? "a nova anamnese solicitada" : "a mini anamnese"}{pending.answers && Object.keys(pending.answers).length ? " (rascunho em andamento)" : ""}.</p>}
-      {msg && <p className="text-sm text-muted" role="status">{msg}</p>}
+      <IntakeRequest clientId={client.id} name={client.name} phone={client.phone} entered={client.entered} state={intakeState(intakes)} />
 
       {done.length > 1 && (
         <div className="flex gap-2 overflow-x-auto pb-1 print:hidden" aria-label="Histórico de avaliações">
           <History size={16} className="text-muted shrink-0 mt-2" aria-hidden />
           {done.map((x) => (
             <button key={x.id} onClick={() => setSel(x.id)} className={`shrink-0 rounded-full px-4 h-11 text-sm border ${x.id === sel ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"}`}>
-              {shortDate((x.completed_at ?? x.created_at).slice(0, 10))}
+              {shortDate(isoDay(x.completed_at ?? x.created_at))}
             </button>
           ))}
         </div>
       )}
 
-      {!it ? <p className="card text-sm text-muted">Nenhuma mini anamnese concluída ainda.</p> : <IntakeDetail key={it.id} it={it} clientId={clientId} />}
+      {!it ? <p className="card text-sm text-muted">Nenhuma mini anamnese concluída ainda.</p> : <IntakeDetail key={it.id} it={it} clientId={client.id} />}
     </div>
   );
 }
 
 function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
   const [notes, setNotes] = useState(it.physio_notes ?? "");
+  const [saved, setSaved] = useState(it.physio_notes ?? "");
+  useUnsaved(notes !== saved);
   const [st, setSt] = useState<string | null>(null);
   const [busy, start] = useTransition();
   return (
     <div className="space-y-4">
-      <p className="text-xs text-muted">Respondida pelo aluno em {shortDate((it.completed_at ?? it.created_at).slice(0, 10))} · consentimento LGPD {it.consent ? "registrado" : "não registrado"}</p>
+      <p className="text-xs text-muted">Respondida pelo aluno em {dateTimeBR(it.completed_at ?? it.created_at)} · consentimento LGPD {it.consent ? "registrado" : "não registrado"}</p>
       <IntakeAnswersView a={it.answers ?? {}} />
       <section className="card space-y-3 break-inside-avoid">
         <h3 className="font-serif text-xl">Assinatura do aluno</h3>
@@ -66,7 +63,7 @@ function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
         <textarea id={`n-${it.id}`} className="input h-auto py-3" rows={4} maxLength={8000} value={notes} onChange={(e) => { setNotes(e.target.value); setSt(null); }} />
         <div className="flex items-center gap-3">
           <button className="btn-primary h-11 print:hidden" disabled={busy}
-            onClick={() => start(async () => { const r = await saveIntakeNotes(it.id, clientId, notes); setSt(r.error ?? "Salvo."); })}>
+            onClick={() => start(async () => { const r = await saveIntakeNotes(it.id, clientId, notes); setSt(r.error ?? "Salvo."); if (!r.error) setSaved(notes); })}>
             <Save size={15} aria-hidden /> Salvar observações</button>
           {st && <span className="text-sm text-muted" role="status">{st}</span>}
         </div>

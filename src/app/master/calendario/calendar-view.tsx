@@ -7,6 +7,7 @@ import { ClosureLegend, YearCalendar } from "@/components/year-calendar";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
 import { shortDate, listDate } from "@/lib/format";
 import { bridgeOf, CLOSURE_KINDS, closureDates, type Closure } from "@/lib/studio";
+import { useBackStep } from "@/lib/nav-memory";
 import { closureImpact, deleteClosure, saveClosure } from "../manage-actions";
 
 export function CalendarView({ year, today, closures, givesDefault }: { year: number; today: string; closures: Closure[]; givesDefault: boolean }) {
@@ -15,6 +16,7 @@ export function CalendarView({ year, today, closures, givesDefault }: { year: nu
   const [saved, setSaved] = useState<string | null>(null);
   const past = closures.filter((c) => c.ends_on < today), list = showPast ? closures : closures.filter((c) => c.ends_on >= today);
   const pending = closures.filter((c) => !c.blocks && c.ends_on >= today).length;
+  useBackStep(edit ? () => setEdit(null) : null);
   if (edit) return <ClosureForm c={edit === "new" ? null : edit} today={today} givesDefault={givesDefault} onClose={(m) => { setEdit(null); setSaved(m ?? null); }} />;
   return (
     <div className="space-y-6">

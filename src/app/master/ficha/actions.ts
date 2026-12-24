@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/supabase/server";
 import { STEPS, type AssessmentData } from "@/lib/assessment";
@@ -48,7 +48,7 @@ export async function signAssessment(clientId: string, data: AssessmentData, sig
   const { error } = await sb.rpc("sign_assessment", { p_client: clientId, p_data: data, p_name: sign.name, p_crefito: sign.crefito, p_signature: sign.path });
   if (error) return { error: error.message.startsWith("FICHA: ") ? error.message.slice(7) : "Não foi possível assinar. Tente novamente." };
   revalidatePath("/master", "layout");
-  redirect(`/master/ficha/${clientId}`);
+  redirect(`/master/ficha/${clientId}`, RedirectType.replace);
 }
 
 export async function saveEvolution(_: unknown, fd: FormData) {
@@ -114,11 +114,14 @@ export async function saveIntakeNotes(intakeId: string, clientId: string, notes:
   return { ok: true };
 }
 
-/** Pede ao aluno uma nova mini anamnese (reavaliação). As anteriores ficam no histórico. */
-export async function requestNewIntake(clientId: string) {
-  const { sb, user } = await requireRole("master");
-  const { error } = await sb.from("client_intakes").insert({ client_id: clientId, requested_by: user.id });
-  if (error) return { error: error.code === "23505" ? "Já existe uma anamnese pendente para este aluno." : "Não foi possível solicitar." };
-  revalidatePath(`/master/ficha/${clientId}`);
-  return { ok: true };
+async function intakeRpc(fn: "request_intake" | "remind_intake" | "cancel_intake_request", clientId: string, ok: string): Promise<{ ok?: string; error?: string }> {
+  const { sb } = await requireRole("master");
+  const { error } = await sb.rpc(fn, { p_client: clientId });
+  revalidatePath("/master", "layout");
+  if (!error) return { ok };
+  return { error: error.message.includes("LEMBRETE_RECENTE") ? "Já houve um lembrete nas últimas 12 horas. Se preferir, chame pelo WhatsApp." : error.message.includes("ANAMNESE_EM_DIA") ? "O aluno acabou de responder." : "Não foi possível agora. Tente novamente." };
 }
+/** Nova anamnese: começa em branco e exige outra assinatura. As anteriores ficam no histórico. */
+export async function requestNewIntake(clientId: string) { return intakeRpc("request_intake", clientId, "Pedido enviado. O aluno recebe o aviso no app."); }
+export async function remindIntake(clientId: string) { return intakeRpc("remind_intake", clientId, "Lembrete enviado."); }
+export async function cancelIntakeRequest(clientId: string) { return intakeRpc("cancel_intake_request", clientId, "Pedido cancelado. Vale a anamnese anterior."); }

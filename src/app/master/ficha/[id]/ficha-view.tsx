@@ -1,10 +1,11 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { ArrowLeft, Printer, Plus, AlertTriangle, Eye, Trash2, ShieldCheck } from "lucide-react";
+import { UserRound, Printer, Plus, AlertTriangle, Eye, Trash2, ShieldCheck } from "lucide-react";
 import { saveEvolution, deleteEvolution } from "../actions";
 import { EQUIPMENT, reevalDue, type Anamnesis, type Evolution } from "@/lib/clinical";
 import type { Assessment } from "@/lib/assessment";
+import { useBackStep } from "@/lib/nav-memory";
 import { shortDate } from "@/lib/format";
 import { AssessmentPanel } from "./assessment-panel";
 import { Avatar, Pill } from "@/components/ui";
@@ -22,7 +23,7 @@ export function FichaHeader({ client, today }: { client: Client; today: string }
   return (
     <div className="space-y-6 print:space-y-3">
       <div className="flex items-center justify-between print:hidden">
-        <Link href={`/master/alunos/${client.id}`} className="btn h-11 -ml-2 px-2 text-muted"><ArrowLeft size={18} aria-hidden /> Página do aluno</Link>
+        <Link href={`/master/alunos/${client.id}`} className="btn h-11 -ml-2 px-2 text-muted"><UserRound size={18} aria-hidden /> Página do aluno</Link>
         <button className="btn-soft h-11 text-sm" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimir / PDF</button>
       </div>
       <header className="flex items-center gap-5">
@@ -42,6 +43,7 @@ export function FichaView({ client, anamnesis, assessments, evolutions, missingT
   newSession: { booking: string; date: string } | null;
 }) {
   const [evo, setEvo] = useState<Evolution | "new" | null>(newSession ? "new" : null);
+  useBackStep(evo && !newSession ? () => setEvo(null) : null); // vindo do Início, a seta volta para o Início
   const re = reevalDue(anamnesis, today);
 
   return (

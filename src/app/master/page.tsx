@@ -5,10 +5,13 @@ import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDay
 import { risksByClient } from "@/lib/risk";
 import { reevalDue } from "@/lib/clinical";
 import { Avatar, PageHeader, SeatDots, SectionTitle } from "@/components/ui";
+import { AskName } from "./ask-name";
 import { markAllAlertsRead, postAnnouncement, deleteAnnouncement } from "./alerts-actions";
 
 export default async function Central() {
-  const { sb } = await requireRole("master");
+  const { sb, user, role } = await requireRole("master");
+  // "admin" é a conta da Sara; o Master vê o próprio nome
+  const me = firstName(String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "")) || (role === "admin" ? "Sara" : "");
   const requestTime = new Date();
   const today = todayISO(requestTime);
   const now = nowHHMM(requestTime);
@@ -84,7 +87,8 @@ export default async function Central() {
 
   return (
     <div className="space-y-7">
-      <PageHeader eyebrow={longDate(today)} title={`${greeting(requestTime)}, Sara`} />
+      <PageHeader eyebrow={longDate(today)} title={me ? `${greeting(requestTime)}, ${me}` : greeting(requestTime)} />
+      {!me && <AskName />}
 
       {careful.length > 0 && (
         <section className="rounded-3xl border border-danger/45 bg-[#fdf3f1] py-4" aria-label="Atenção antes da aula">
