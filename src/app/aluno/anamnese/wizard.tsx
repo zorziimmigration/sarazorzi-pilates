@@ -7,6 +7,7 @@ import {
   ACTIVITY, ALLERGIES, BETTER, CLEARANCE, DOCTOR, EFFORT, EXAMS, HISTORY_STEPS, IMPLANTS, PELVIC, WORSE, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, REGIONS, SIDE_LABEL, SYMPTOMS, WHEN, isSided, label, painBand, painColor, regionLabel,
   stepError, stepsFor, type HistoryAnswer, type IntakeAnswers, type RegionAnswer, type Side, type StepId,
 } from "@/lib/intake";
+import { useBackStep } from "@/lib/nav-memory";
 import { saveIntakeDraft, submitIntake, type IntakeSignature } from "./actions";
 import { SignatureFields, signatureReady } from "./signature-fields";
 
@@ -61,6 +62,7 @@ export function IntakeWizard({ name, initial, initialStep }: { name: string; ini
     setErr(null); setI((n) => Math.min(n + 1, steps.length - 1)); window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const back = () => { setErr(null); setI((n) => Math.max(0, n - 1)); window.scrollTo({ top: 0 }); };
+  useBackStep(i > 0 ? back : "hide");
   const send = () => start(async () => {
     clearTimeout(timer.current); // o envio já leva a versão mais nova
     const r = await submitIntake(a, consent, sign);
@@ -69,7 +71,7 @@ export function IntakeWizard({ name, initial, initialStep }: { name: string; ini
   const pct = Math.round(((i + 1) / steps.length) * 100);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-autosave>
       <header className="space-y-3">
         <p className="flex justify-between"><span className="eyebrow">Anamnese</span><span className="text-xs text-muted">Etapa {i + 1} de {steps.length}</span></p>
         <div className="h-1.5 rounded-full bg-[#dbe5f1] overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso">

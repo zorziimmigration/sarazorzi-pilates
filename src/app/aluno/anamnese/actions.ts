@@ -1,5 +1,5 @@
 "use server";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/supabase/server";
 import { cleanAnswers, intakeError, type IntakeAnswers } from "@/lib/intake";
@@ -20,7 +20,7 @@ export async function submitIntake(answers: IntakeAnswers, consent: boolean, sig
   const { error } = await sb.rpc("submit_signed_intake", { p_answers: a, p_consent: consent, p_name: sign.name, p_guardian: sign.guardian, p_signature: sign.path.trim() });
   if (error) return { error: intakeMessage(error.message) };
   revalidatePath("/aluno", "layout");
-  redirect("/aluno?anamnese=ok");
+  redirect("/aluno?anamnese=ok", RedirectType.replace);
 }
 
 /** Assina uma anamnese respondida antes de a assinatura existir. */

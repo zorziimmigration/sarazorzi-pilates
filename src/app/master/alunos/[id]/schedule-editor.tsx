@@ -2,6 +2,7 @@
 import { useState, useTransition } from "react";
 import { X } from "lucide-react";
 import { WEEKDAYS } from "@/lib/studio";
+import { useUnsaved } from "@/lib/nav-memory";
 import { saveSchedule } from "../actions";
 import type { ActionResult } from "@/components/action-form";
 
@@ -14,6 +15,7 @@ export function ScheduleEditor({ clientId, plan, slots, initial, today, joined }
   const [res, setRes] = useState<ActionResult>(null);
   const [pending, start] = useTransition();
   const changed = [...sel].sort().join() !== [...initial].sort().join();
+  useUnsaved(changed);
   const toggle = (k: string) => { setRes(null); setSel((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k])); };
   const save = () => start(async () => setRes(await saveSchedule(clientId, sel.map((k) => ({ weekday: Number(k[0]), time: k.slice(2) })), starts)));
   return (

@@ -10,7 +10,7 @@ import { RiskAlert } from "@/components/risk-alert";
 import type { Assessment } from "@/lib/assessment";
 import { risksOf, type Intake } from "@/lib/intake";
 
-export default async function Ficha({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sessao?: string; data?: string; aba?: string }> }) {
+export default async function Ficha({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sessao?: string; data?: string; aba?: string; anamnese?: string }> }) {
   const { sb } = await requireRole("master");
   const { id } = await params;
   const sp = await searchParams;
@@ -28,7 +28,7 @@ export default async function Ficha({ params, searchParams }: { params: Promise<
   return (
     <BodySexProvider sex={sex}>
     <FichaTabs initial={sp.aba === "aluno" ? "intake" : "ficha"} header={<><FichaHeader client={client} today={todayISO()} /><RiskAlert risks={done ? risksOf(done.answers ?? {}) : []} /></>} badge={list[0]?.status === "completed" && !list[0].physio_notes}
-      intake={<IntakePanel clientId={id} intakes={list} missing={!!inErr} />}
+      intake={<IntakePanel key={sp.anamnese ?? ""} client={{ id, name: client.full_name || client.email, phone: client.phone, entered: !!client.user_id }} open={sp.anamnese} intakes={list} missing={!!inErr} />}
       ficha={<FichaView
       client={client}
       anamnesis={(an as Anamnesis | null) ?? null}

@@ -42,6 +42,8 @@ reset role;
 do $$ begin
   update public.client_intakes set physio_notes = 'nova' where client_id = '31000000-0000-4000-8000-000000000002';
   begin update public.client_intakes set answers = '{}' where client_id = '31000000-0000-4000-8000-000000000002'; raise exception 'Mudou depois de assinada';
+  exception when others then if sqlerrm <> 'FICHA_GUARDADA' then raise; end if; end;
+  begin update public.client_intakes set signature = 'M1 1 L2 2 L3 3 L4 4 L5 5' where client_id = '31000000-0000-4000-8000-000000000002'; raise exception 'Trocou a assinatura';
   exception when others then if sqlerrm <> 'ANAMNESE_ASSINADA' then raise; end if; end;
 end $$;
 do $$ begin
@@ -73,6 +75,42 @@ begin
   perform pg_temp.act('30000000-0000-4000-8000-000000000001');
   if exists(select 1 from public.clinical_assessments) then raise exception 'Aluno leu a avaliação'; end if;
 end $$;
+-- nova anamnese (0021): pedido, lembrete, assinatura nova e histórico guardado
+do $$
+declare c uuid := '31000000-0000-4000-8000-000000000001'; s text := 'M10 60 L30 20 L50 70 L70 30'; antes jsonb; q text;
+begin
+  perform pg_temp.act('30000000-0000-4000-8000-000000000001');
+  foreach q in array array['request_intake','remind_intake','cancel_intake_request'] loop
+    begin execute format('select public.%I($1)', q) using c; raise exception 'Aluno usou %', q; exception when others then if sqlerrm <> 'ACESSO_NEGADO' then raise; end if; end;
+  end loop;
+  antes := public.my_last_intake()->'answers';
+  perform pg_temp.act('30000000-0000-4000-8000-000000000009');
+  begin perform public.remind_intake(c); raise exception 'Lembrou quem está em dia'; exception when others then if sqlerrm <> 'ANAMNESE_EM_DIA' then raise; end if; end;
+  perform public.request_intake(c); perform public.request_intake(c);
+  if (select count(*) from public.client_intakes where client_id = c and status = 'draft') <> 1 then raise exception 'Pedido repetido'; end if;
+  perform public.cancel_intake_request(c);
+  if exists(select 1 from public.client_intakes where client_id = c and status = 'draft') then raise exception 'Cancelamento'; end if;
+  perform public.request_intake(c);
+  update public.client_intakes set created_at = now() + interval '1 minute' where client_id = c and status = 'draft'; -- tudo aqui roda no mesmo instante
+  perform public.remind_intake(c);
+  begin perform public.remind_intake(c); raise exception 'Lembrete em excesso'; exception when others then if sqlerrm <> 'LEMBRETE_RECENTE' then raise; end if; end;
+  -- nem quem opera o estúdio apaga ou altera o que foi concluído
+  begin delete from public.client_intakes where client_id = c and status = 'completed'; raise exception 'Apagou anamnese'; exception when others then if sqlerrm <> 'FICHA_GUARDADA' then raise; end if; end;
+  begin update public.client_intakes set answers = '{}' where client_id = c and status = 'completed'; raise exception 'Alterou anamnese'; exception when others then if sqlerrm <> 'FICHA_GUARDADA' then raise; end if; end;
+  perform pg_temp.act('30000000-0000-4000-8000-000000000001');
+  if (public.my_intake()->>'done')::boolean then raise exception 'Pedido não reabriu'; end if;
+  begin perform public.submit_signed_intake(antes || '{"sleep":"ruim"}', true, 'Aluna Um', false, ''); raise exception 'Nova sem assinatura'; exception when others then if sqlerrm not like 'INTAKE: Escreva%' then raise; end if; end;
+  perform public.submit_signed_intake(antes || '{"sleep":"ruim"}', true, 'Aluna Um', false, s);
+  perform pg_temp.act('30000000-0000-4000-8000-000000000009');
+  if (select count(*) from public.client_intakes where client_id = c and status = 'completed' and signed_at is not null and signature = s) <> 2
+    or not exists(select 1 from public.client_intakes where client_id = c and answers = antes) then raise exception 'Histórico de anamneses'; end if;
+end $$;
 reset role;
+do $$ begin
+  -- um pedido e um lembrete; o aviso do pedido cancelado sai junto
+  if (select count(*) from public.app_notices where client_id = '31000000-0000-4000-8000-000000000001' and kind = 'anamnese') <> 2 then raise exception 'Avisos da anamnese'; end if;
+  begin delete from public.clients where id = '31000000-0000-4000-8000-000000000001'; raise exception 'Apagou junto com o aluno'; exception when others then if sqlerrm <> 'FICHA_GUARDADA' then raise; end if; end;
+  begin truncate public.client_intakes; raise exception 'Esvaziou'; exception when others then if sqlerrm <> 'FICHA_GUARDADA' then raise; end if; end;
+end $$;
 rollback;
 \echo Anamnese assinada: testes aprovados

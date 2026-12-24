@@ -176,15 +176,16 @@ export const intakeError = (a: IntakeAnswers) => {
   return null;
 };
 
-export type IntakeRow = Pick<Intake, "client_id" | "status" | "created_at" | "completed_at" | "signed_at">;
-export type IntakeState = { key: "ok" | "again" | "started" | "none"; on: string | null; signed: boolean };
+export type IntakeRow = Pick<Intake, "client_id" | "status" | "created_at" | "completed_at" | "signed_at"> & { reminded_at?: string | null };
+export type IntakeState = { key: "ok" | "again" | "started" | "none"; on: string | null; signed: boolean; since: string | null; reminded: string | null };
 /** Situação da anamnese do aluno. Vale a mais recente: uma reavaliação pedida volta a ficar pendente. */
 export function intakeState(rows: IntakeRow[]): IntakeState {
   const list = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)), done = list.find((r) => r.status === "completed");
   const on = done ? isoDay(done.completed_at ?? done.created_at) : null;
-  return { key: !list.length ? "none" : list[0].status === "completed" ? "ok" : done ? "again" : "started", on, signed: !!done?.signed_at };
+  const wait = list[0]?.status === "draft" ? list[0] : null;
+  return { since: wait ? isoDay(wait.created_at) : null, reminded: wait?.reminded_at ? isoDay(wait.reminded_at) : null, key: !list.length ? "none" : list[0].status === "completed" ? "ok" : done ? "again" : "started", on, signed: !!done?.signed_at };
 }
-const isoDay = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(ts));
+export const isoDay = (ts: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(ts));
 
 /** Declaração que acompanha a assinatura do aluno. */
 export const INTAKE_STATEMENT = "Declaro que as informações acima são verdadeiras e que avisarei a Sara se algo mudar na minha saúde.";
