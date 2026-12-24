@@ -10,7 +10,7 @@ import { keep, useBackStep, useKept } from "@/lib/nav-memory";
 import { waLink } from "@/lib/wa";
 import type { IntakeState } from "@/lib/intake";
 
-export type Item = Pick<Client, "id" | "email" | "full_name" | "phone" | "status" | "access_enabled" | "user_id" | "weekly_sessions"> & { next: string | null; signed: boolean; intake: IntakeState["key"] };
+export type Item = Pick<Client, "id" | "email" | "full_name" | "phone" | "status" | "access_enabled" | "user_id" | "weekly_sessions" | "photo_path"> & { next: string | null; signed: boolean; intake: IntakeState["key"] };
 const LABEL = Object.fromEntries(CLIENT_STATUS);
 const ENDED = ["inativo", "cancelado"];
 
@@ -65,7 +65,7 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
         <ul className="card divide-y divide-line p-0">
           {list.map((c) => (
             <li key={c.id} className="flex items-center"><Link href={`/master/alunos/${c.id}`} className="flex min-h-[4.75rem] min-w-0 flex-1 items-center gap-3.5 py-3.5 pl-4 pr-2 sm:pl-5 transition active:bg-brand-soft/70">
-              <Avatar name={c.full_name || c.email} />
+              <Avatar name={c.full_name || c.email} photo={c.photo_path} />
               <span className="min-w-0 flex-1"><span className="block break-words font-medium leading-snug">{c.full_name || c.email}</span>
                 <span className="mt-0.5 block text-sm text-muted">{c.next ? `${shortDate(c.next.slice(0, 10)).slice(0, 5)} às ${hhmm(c.next.slice(11))}` : ENDED.includes(c.status) ? LABEL[c.status] : "Sem aula marcada"}</span>{c.status !== "ativo" && !ENDED.includes(c.status) && <span className="mt-1.5 block"><Pill tone="gold">{LABEL[c.status]}</Pill></span>}</span>
               {c.weekly_sessions && !ENDED.includes(c.status) ? <Pill tone="brand">{c.weekly_sessions}x</Pill> : null}

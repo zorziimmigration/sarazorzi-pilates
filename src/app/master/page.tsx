@@ -17,7 +17,7 @@ export default async function Central() {
   const now = nowHHMM(requestTime);
   const [{ data: avail }, { data: books }, { data: s }, { data: clients }, { data: cancels }] = await Promise.all([
     sb.rpc("availability", { p_from: today, p_to: today }),
-    sb.from("bookings").select("client_id, start_time, status, clients(full_name, email)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
+    sb.from("bookings").select("client_id, start_time, status, clients(full_name, email, photo_path)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
     sb.from("settings").select("class_minutes").single(),
     sb.from("clients").select("full_name, birth_date, status"),
     sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
@@ -25,7 +25,7 @@ export default async function Central() {
   const minutes = s?.class_minutes ?? 50;
   // Evoluções pendentes: aulas dos últimos 3 dias já encerradas e sem registro.
   const [{ data: recent }, { data: evoDone }, { data: anams }] = await Promise.all([
-    sb.from("bookings").select("id, client_id, class_date, start_time, clients(full_name, email)")
+    sb.from("bookings").select("id, client_id, class_date, start_time, clients(full_name, email, photo_path)")
       .gte("class_date", addDays(today, -2)).lte("class_date", today).in("status", ["agendado", "confirmado", "presente", "reposicao"])
       .order("class_date", { ascending: false }).order("start_time", { ascending: false }),
     sb.from("session_evolutions").select("booking_id").gte("session_date", addDays(today, -3)),
@@ -44,8 +44,8 @@ export default async function Central() {
   const withStudents = slots.filter((x) => x.booked > 0);
   const remaining = withStudents.filter((x) => endTime(x.start_time, minutes) > now);
   const next = remaining[0];
-  const names = (t: string) => (books ?? []).filter((b) => b.start_time === t)
-    .map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string }; return c?.full_name || c?.email.split("@")[0]; });
+  const people = (t: string) => (books ?? []).filter((b) => b.start_time === t)
+    .map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string; photo_path: string | null }; return { name: c?.full_name || c?.email.split("@")[0], photo: c?.photo_path }; });
   const totalBooked = slots.reduce((a, x) => a + x.booked, 0);
   const totalCap = slots.reduce((a, x) => a + x.capacity, 0);
   const occ = totalCap ? Math.round((totalBooked / totalCap) * 100) : 0;
@@ -61,7 +61,7 @@ export default async function Central() {
   const risks = await risksByClient(sb, (books ?? []).map((b) => b.client_id));
   const careful = (books ?? []).filter((b) => risks[b.client_id]?.length && endTime(b.start_time, minutes) > now && ["agendado", "confirmado", "presente", "reposicao"].includes(b.status))
     .sort((a, b) => a.start_time.localeCompare(b.start_time));
-  const nextNames = next ? names(next.start_time) : [];
+  const nextPeople = next ? people(next.start_time) : [];
   const alertItem = (a: NonNullable<typeof alerts>[number]) => (
     <li key={a.id}>
       <Link href={a.link ?? "/master"} className="flex gap-3.5 px-5 py-3.5 transition active:bg-brand-soft/70">
@@ -73,11 +73,11 @@ export default async function Central() {
   );
 
   const evoItem = (b: (typeof pendingEvo)[number]) => {
-    const c = b.clients as unknown as { full_name: string | null; email: string };
+    const c = b.clients as unknown as { full_name: string | null; email: string; photo_path: string | null };
     return (
       <li key={b.id}>
         <Link href={`/master/ficha/${b.client_id}?sessao=${b.id}&data=${b.class_date}`} className="flex items-center gap-3.5 px-5 py-3 transition active:bg-brand-soft/70">
-          <Avatar name={c?.full_name || c?.email} size="sm" />
+          <Avatar name={c?.full_name || c?.email} photo={c?.photo_path} size="sm" />
           <div className="min-w-0 flex-1"><p className="font-medium leading-snug">{c?.full_name || c?.email}</p><p className="text-sm text-muted">{b.class_date === today ? "Hoje" : shortDate(b.class_date)} às {hhmm(b.start_time)}</p></div>
           <span className="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand">Registrar</span>
         </Link>
@@ -110,8 +110,8 @@ export default async function Central() {
               <p className="relative mt-5 font-serif text-6xl leading-none">{hhmm(next.start_time)}</p>
               <p className="relative mt-2 text-white/80">até {endTime(next.start_time, minutes)}</p>
               <ul className="relative mt-5 space-y-2.5">
-                {nextNames.map((n, i) => (
-                  <li key={i} className="flex items-center gap-3"><span className="[&>span]:ring-offset-[#234d82]"><Avatar name={n} size="sm" /></span><span className="font-medium">{n}</span></li>
+                {nextPeople.map((p, i) => (
+                  <li key={i} className="flex items-center gap-3"><span className="[&>span]:ring-offset-[#234d82]"><Avatar name={p.name} photo={p.photo} size="sm" /></span><span className="font-medium">{p.name}</span></li>
                 ))}
               </ul>
               <div className="relative mt-auto pt-5">
