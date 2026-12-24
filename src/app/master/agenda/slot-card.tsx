@@ -9,7 +9,7 @@ import { SlotToggle } from "./closed-slots";
 import { Avatar, Pill, SeatDots } from "@/components/ui";
 import { bookFor, bookWeeklyFor, setAttendance, cancelWith, restoreBooking, rescheduleFor, blockSlot, unblockSlot, setSlotOptions } from "../actions";
 
-type Bk = { id: string; clientId: string; risks: string[]; status: string; name: string; phone: string | null; is_makeup?: boolean | null; cancel_kind?: string | null; fixed: boolean; from: string | null };
+type Bk = { id: string; clientId: string; photo: string | null; risks: string[]; status: string; name: string; phone: string | null; is_makeup?: boolean | null; cancel_kind?: string | null; fixed: boolean; from: string | null };
 type Res = { error?: string; message?: string };
 
 export function SlotCard({ date, time, capacity, booked, kind, bookings, clients, blocked, reason, custom, past, closed, waiting, open: slotOpen, weekday }: {
@@ -103,7 +103,7 @@ export function SlotCard({ date, time, capacity, booked, kind, bookings, clients
                 <span className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${STATUS_BG[s.tone]}`} aria-hidden />
                 <div className="flex items-center gap-2 py-2.5 pl-4 pr-3">
                   <button className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={isOpen} onClick={() => { if (isOpen) close(); else { setOpen(b.id); setMoving(null); } }}>
-                    <Avatar name={b.name} size="sm" />
+                    <Avatar name={b.name} photo={b.photo} size="sm" />
                     <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 font-medium leading-tight"><span className="line-clamp-2">{b.name}</span>{b.fixed && <Repeat size={13} className="shrink-0 text-muted" aria-label="Horário fixo" />}</span>{s.tone === "futura" ? <span className="sr-only">{s.label}</span> : <span className="mt-1 block"><Pill tone={s.tone}>{s.label}</Pill></span>}</span>
                     <ChevronDown size={16} className={`hidden shrink-0 text-muted/60 transition sm:block ${isOpen ? "rotate-180" : ""}`} aria-hidden />
                   </button>

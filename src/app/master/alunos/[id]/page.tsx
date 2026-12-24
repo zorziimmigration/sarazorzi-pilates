@@ -10,9 +10,10 @@ import { RiskAlert } from "@/components/risk-alert";
 import { risksByClient } from "@/lib/risk";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ContractPdfButton } from "@/components/contract-pdf-button";
-import { Avatar, EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
+import { EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
 import { ClientForm, type Client } from "../client-form";
 import { grantMakeup } from "../actions";
+import { PhotoEditor } from "@/components/photo-editor";
 import { ScheduleEditor } from "./schedule-editor";
 import { ClientActions, ContractFile, InviteButton, RenewButton, RevokeButton } from "./client-tools";
 
@@ -172,7 +173,7 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <Avatar name={c.full_name || c.email} size="lg" />
+        <PhotoEditor id={id} name={c.full_name || c.email} path={c.photo_path ?? null} />
         <div className="min-w-0 flex-1"><h1 className="font-serif text-3xl leading-tight">{c.full_name || c.email}</h1>
           <p className="mt-1.5 flex flex-wrap gap-1.5"><Pill tone={c.status === "ativo" ? "ok" : "gold"}>{CLIENT_STATUS.find(([k]) => k === c.status)?.[1] ?? c.status}</Pill>{c.weekly_sessions && <Pill tone="brand">{c.weekly_sessions}x por semana</Pill>}{!c.user_id && c.access_enabled && <Pill>Ainda não entrou no app</Pill>}{!c.access_enabled && <Pill tone="danger">Sem acesso ao app</Pill>}</p></div>
       </header>

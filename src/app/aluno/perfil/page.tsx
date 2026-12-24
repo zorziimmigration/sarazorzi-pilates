@@ -1,8 +1,9 @@
 import { requireRole } from "@/lib/supabase/server";
 import { ProfileForm } from "./profile-form";
 import { ContactForm } from "./contact-form";
+import { PhotoEditor } from "@/components/photo-editor";
 import { PushToggle } from "@/components/push-toggle";
-import { Avatar, LinkRow } from "@/components/ui";
+import { LinkRow } from "@/components/ui";
 import { ClipboardList, FileSignature, History, LogOut, ShieldCheck, Wallet } from "lucide-react";
 import { InstallHint } from "@/components/install-hint";
 
@@ -12,7 +13,8 @@ export default async function Perfil() {
   return (
     <div className="space-y-6">
       <header className="flex flex-col items-center pt-2 text-center">
-        <Avatar name={me?.full_name || me?.email} size="lg" />
+        {me && <PhotoEditor id={me.id} name={me.full_name || me.email} path={me.photo_path ?? null} size="xl" own />}
+        {me && !me.photo_path && <p className="mt-3 text-sm text-muted">Toque para colocar sua foto</p>}
         <h1 className="mt-4 font-serif text-4xl leading-tight">{me?.full_name || "Meu perfil"}</h1>
         <p className="text-sm text-muted">{me?.email}</p>
       </header>

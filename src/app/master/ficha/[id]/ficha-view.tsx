@@ -14,7 +14,7 @@ import { MapInput, PainButtons, ProgressButtons, PROGRESS } from "@/components/p
 import { EvolutionScore } from "@/components/evolution-score";
 import { SIDE_LABEL, regionLabel, type RegionAnswer } from "@/lib/intake";
 
-type Client = { id: string; full_name: string | null; email: string; birth_date: string | null; phone: string | null; joined_on: string };
+type Client = { id: string; full_name: string | null; email: string; birth_date: string | null; phone: string | null; joined_on: string; photo_path?: string | null };
 
 export function FichaHeader({ client, today }: { client: Client; today: string }) {
   const name = client.full_name || client.email;
@@ -26,7 +26,7 @@ export function FichaHeader({ client, today }: { client: Client; today: string }
         <button className="btn-soft h-11 text-sm" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimir / PDF</button>
       </div>
       <header className="flex items-center gap-5">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} photo={client.photo_path} size="lg" />
         <div className="min-w-0">
           <p className="eyebrow">Ficha confidencial</p>
           <h1 className="mt-1 font-serif text-[2.1rem] leading-[1.05]">{name}</h1>
