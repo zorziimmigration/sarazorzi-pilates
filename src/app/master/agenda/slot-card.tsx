@@ -1,113 +1,154 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
-import { Check, X, Lock, UserPlus, MoreHorizontal } from "lucide-react";
+import Link from "next/link";
+import { Check, X, Lock, UserPlus, SlidersHorizontal, ChevronDown, MessageCircle, Repeat, Clock } from "lucide-react";
 import { waLink, absenceText } from "@/lib/wa";
 import { todayISO } from "@/lib/format";
-import { bookFor, bookWeeklyFor, setAttendance, cancelBooking, setSlotOverride } from "../actions";
+import { bookingStatus, isCanceled, STATUS_BG } from "@/lib/studio";
+import { Avatar, Pill, SeatDots } from "@/components/ui";
+import { bookFor, bookWeeklyFor, setAttendance, cancelWith, restoreBooking, rescheduleFor, blockSlot, unblockSlot, setSlotOptions } from "../actions";
 
-type Bk = { id: string; status: string; name: string; phone?: string | null };
-const LABEL: Record<string, string> = { agendado: "Agendado", confirmado: "Confirmado", presente: "Presente", falta: "Falta", cancelado: "Cancelado", cancelado_tarde: "Cancelado fora do prazo", reposicao: "Reposição" };
+type Bk = { id: string; clientId: string; status: string; name: string; phone: string | null; is_makeup?: boolean | null; cancel_kind?: string | null; fixed: boolean; from: string | null };
+type Res = { error?: string; message?: string };
 
-export function SlotCard({ date, time, capacity, booked, bookings, clients, blocked, overrideCap, past }:
-  { date: string; time: string; capacity: number; booked: number; bookings: Bk[]; clients: { id: string; name: string }[]; blocked: boolean; overrideCap: number | null; past: boolean }) {
+export function SlotCard({ date, time, capacity, booked, kind, bookings, clients, blocked, reason, custom, past, closed, waiting }: {
+  date: string; time: string; capacity: number; booked: number; kind: string; bookings: Bk[]; clients: { id: string; name: string }[];
+  blocked: boolean; reason: string | null; custom: boolean; past: boolean; closed: boolean; waiting: string[];
+}) {
   const [pending, start] = useTransition();
   const [err, setErr] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [panel, setPanel] = useState<"add" | "options" | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [moving, setMoving] = useState<string | null>(null);
   const series = useRef<{ payload: string; id: string } | null>(null);
-  const [menu, setMenu] = useState(false);
-  const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
-  const run = (fn: () => Promise<{ error?: string }>) => start(async () => { setErr(null); const r = await fn(); if (r.error) setErr(r.error); });
-  const active = bookings.filter((b) => !b.status.startsWith("cancelado"));
-  const canceled = bookings.filter((b) => b.status.startsWith("cancelado"));
-  const status = blocked ? "Bloqueado" : booked >= capacity ? "Lotado" : booked === 0 ? "Livre" : "Parcial";
+  const run = (fn: () => Promise<Res>, done?: () => void) => start(async () => {
+    setErr(null); setMsg(null);
+    try { const r = await fn(); if (r.error) setErr(r.error); else { if (r.message) setMsg(r.message); done?.(); } } catch { setErr("Sem conexão. Tente novamente."); }
+  });
+  const active = bookings.filter((b) => !isCanceled(b.status));
+  const canceled = bookings.filter((b) => isCanceled(b.status));
+  const free = Math.max(0, capacity - booked);
+  const status = closed ? "Fechado" : blocked ? "Bloqueado" : free === 0 ? "Lotado" : free === 1 ? "1 vaga" : `${free} vagas`;
+  const close = () => { setOpen(null); setMoving(null); };
 
   return (
-    <article className={`card ${blocked ? "opacity-70" : ""}`} aria-label={`${time}, ${status}`}>
-      <header className="flex items-center justify-between">
-        <div className="flex items-baseline gap-3">
-          <h3 className="text-xl font-semibold">{time}</h3>
-          <span className="text-sm text-muted flex items-center gap-1">{blocked && <Lock size={14} aria-hidden />}{blocked ? "Bloqueado" : `${booked}/${capacity} vagas · ${status}`}</span>
+    <article className={`card p-0 ${blocked || closed ? "bg-card/70" : ""}`} aria-label={`${time}, ${status}`} aria-busy={pending}>
+      <header className={`flex items-center gap-3 px-5 ${bookings.length ? "py-3.5" : "py-2"} lg:py-3.5`}>
+        <h3 className="w-[4.2rem] font-serif text-3xl leading-none">{time}</h3>
+        <div className="min-w-0 flex-1">
+          {blocked || closed ? <p className="flex items-center gap-1.5 text-sm text-muted"><Lock size={14} aria-hidden />{status}{reason && ` · ${reason}`}</p>
+            : <><SeatDots booked={booked} capacity={capacity} /><p className="mt-1 text-xs text-muted">{status}{kind === "individual" && " · aula individual"}</p></>}
         </div>
-        <div className="flex gap-1">
-          {!blocked && booked < capacity && <button aria-label="Agendar aluno" className="btn h-9 px-2 text-brand" onClick={() => setAdding(!adding)}><UserPlus size={18} /></button>}
-          <button aria-label="Mais ações" className="btn h-9 px-2" onClick={() => setMenu(!menu)}><MoreHorizontal size={18} /></button>
-        </div>
+        {!closed && !blocked && free > 0 && <button aria-label={`Agendar aluno às ${time}`} aria-expanded={panel === "add"} className="btn-soft size-11 px-0" onClick={() => setPanel(panel === "add" ? null : "add")}><UserPlus size={18} /></button>}
+        {!closed && <button aria-label={`Opções do horário das ${time}`} aria-expanded={panel === "options"} className="btn size-11 px-0 text-muted" onClick={() => setPanel(panel === "options" ? null : "options")}><SlidersHorizontal size={18} /></button>}
       </header>
 
-      {menu && (
-        <div className="flex flex-wrap gap-2 mt-3">
-          <button className="btn-soft h-9 text-sm" disabled={pending} onClick={() => run(() => setSlotOverride(date, time, !blocked, null))}>{blocked ? "Desbloquear" : "Bloquear horário"}</button>
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <button key={n} className={`btn h-9 w-9 text-sm border ${(overrideCap ?? capacity) === n ? "border-brand" : "border-line"}`} disabled={pending} aria-label={`Capacidade ${n}`}
-              onClick={() => run(() => setSlotOverride(date, time, false, n))}>{n}</button>
-          ))}
-          {overrideCap !== null && <button className="btn h-9 text-sm text-muted" onClick={() => run(() => setSlotOverride(date, time, false, null))}>Capacidade padrão</button>}
+      {panel === "options" && (
+        <div className="space-y-4 border-t border-line bg-bg/60 px-5 py-4">
+          {blocked ? <button className="btn-primary w-full" disabled={pending} onClick={() => run(() => unblockSlot(date, time), () => setPanel(null))}>Desbloquear horário</button> : (
+            <>
+              <fieldset disabled={pending}>
+                <legend className="label">Vagas nesta data</legend>
+                <div className="flex gap-2">
+                  {[1, 2, 3, 4].map((n) => <button key={n} aria-pressed={kind !== "individual" && capacity === n} className={`btn flex-1 border ${kind !== "individual" && capacity === n ? "border-brand bg-brand text-white" : "border-line bg-card"}`} onClick={() => run(() => setSlotOptions(date, time, n, "grupo"))}>{n}</button>)}
+                  <button aria-pressed={kind === "individual"} className={`btn flex-[2] border ${kind === "individual" ? "border-brand bg-brand text-white" : "border-line bg-card"}`} onClick={() => run(() => setSlotOptions(date, time, null, "individual"))}>Individual</button>
+                </div>
+                {custom && <button className="btn mt-1 w-full text-sm text-muted" onClick={() => run(() => setSlotOptions(date, time, null, null))}>Voltar ao padrão da semana</button>}
+              </fieldset>
+              {!past && (
+                <form className="space-y-3 border-t border-line pt-4" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run(() => blockSlot(date, time, String(f.get("reason") ?? ""), f.get("credit") === "on"), () => setPanel(null)); }}>
+                  <div><label className="label" htmlFor={`r-${time}`}>Bloquear este horário</label><input id={`r-${time}`} name="reason" maxLength={200} className="input" placeholder="Motivo, só você vê. Ex.: compromisso" /></div>
+                  {booked > 0 && <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="credit" defaultChecked className="size-5 accent-brand" /> Dar reposição aos {booked} {booked === 1 ? "aluno agendado" : "alunos agendados"}</label>}
+                  <button className="btn-soft w-full" disabled={pending}><Lock size={16} aria-hidden /> {booked > 0 ? "Bloquear e avisar os alunos" : "Bloquear"}</button>
+                </form>
+              )}
+            </>
+          )}
         </div>
       )}
 
-      {adding && (
-        <form className="grid gap-2 mt-3" onSubmit={(e) => {
+      {panel === "add" && free > 0 && (
+        <form className="space-y-3 border-t border-line bg-bg/60 px-5 py-4" onSubmit={(e) => {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
-          const id = String(form.get("c") ?? "");
-          const weeks = Number(form.get("weeks") ?? 1);
+          const id = String(form.get("c") ?? ""), how = String(form.get("how") ?? "1");
           if (!id || pending) return;
-          const payload = JSON.stringify([id, date, time, weeks]);
+          const payload = JSON.stringify([id, date, time, how]);
           if (series.current?.payload !== payload) series.current = { payload, id: crypto.randomUUID() };
-          const token = series.current.id;
-          run(async () => {
-            const r = weeks === 1 ? await bookFor(id, date, time) : await bookWeeklyFor(id, date, time, weeks, token);
-            if (!r.error) { setAdding(false); series.current = null; }
-            return r;
-          });
+          const token = series.current.id, weeks = Number(how);
+          run(() => (how === "reposicao" ? bookFor(id, date, time, true) : weeks === 1 ? bookFor(id, date, time) : bookWeeklyFor(id, date, time, weeks, token)), () => { setPanel(null); series.current = null; });
         }}>
-          <select name="c" className="input h-10" aria-label="Aluno" defaultValue="" required disabled={pending}>
-            <option value="" disabled>Escolha o aluno…</option>
-            {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </select>
-          <label className="text-sm text-muted">Repetição semanal
-            <select name="weeks" className="input h-10 mt-1" defaultValue="1" disabled={pending}>
-              <option value="1">Somente esta aula</option>
-              {!past && Array.from({length:11},(_,i)=>i+2).map(n=><option key={n} value={n}>{n} semanas (mesmo dia e horário)</option>)}
-            </select>
-          </label>
-          <p className="text-xs text-muted">Se uma semana da série estiver indisponível, nenhuma nova aula será reservada.</p>
-          <button className="btn-primary h-10" disabled={pending}>{pending ? "Agendando…" : "Agendar"}</button>
+          <div><label className="label" htmlFor={`c-${time}`}>Aluno</label>
+            <select id={`c-${time}`} name="c" className="input" defaultValue="" required disabled={pending}><option value="" disabled>Escolha o aluno…</option>{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
+          <div><label className="label" htmlFor={`h-${time}`}>Tipo</label>
+            <select id={`h-${time}`} name="how" className="input" defaultValue="1" disabled={pending}>
+              <option value="1">Aula avulsa nesta data</option><option value="reposicao">Reposição</option>
+              {!past && Array.from({ length: 11 }, (_, i) => i + 2).map((n) => <option key={n} value={n}>Repetir por {n} semanas</option>)}
+            </select></div>
+          <p className="text-xs text-muted">Horário fixo sem data para acabar fica na página do aluno, em Horários.</p>
+          <button className="btn-primary w-full" disabled={pending}>{pending ? "Agendando…" : "Agendar"}</button>
         </form>
       )}
 
       {active.length > 0 && (
-        <ul className="mt-3 divide-y divide-line">
-          {active.map((b) => (
-            <li key={b.id} className="py-2 flex items-center justify-between gap-2">
-              <div>
-                <p>{b.name}</p>
-                <p className={`text-xs ${b.status === "presente" ? "text-ok" : b.status === "falta" ? "text-danger" : "text-muted"}`}>{LABEL[b.status]}</p>
-                {b.status === "falta" && <a href={waLink(b.phone, absenceText(b.name, date, todayISO()))} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 mt-1 rounded-full bg-[#25D366] text-white text-xs px-3 py-1">💬 Mandar mensagem no WhatsApp</a>}
-              </div>
-              {confirmCancel === b.id ? (
-                <div className="flex gap-1">
-                  <button className="btn h-9 text-sm" onClick={() => setConfirmCancel(null)}>Manter</button>
-                  <button className="btn h-9 text-sm bg-danger text-white" disabled={pending} onClick={() => run(() => cancelBooking(b.id))}>Cancelar aula</button>
+        <ul className="divide-y divide-line border-t border-line">
+          {active.map((b) => {
+            const s = bookingStatus(b), isOpen = open === b.id, future = b.status === "agendado" || b.status === "confirmado";
+            return (
+              <li key={b.id} className="relative">
+                <span className={`absolute inset-y-2 left-0 w-1 rounded-r-full ${STATUS_BG[s.tone]}`} aria-hidden />
+                <div className="flex items-center gap-2 py-2.5 pl-4 pr-3">
+                  <button className="flex min-h-12 min-w-0 flex-1 items-center gap-3 text-left" aria-expanded={isOpen} onClick={() => { if (isOpen) close(); else { setOpen(b.id); setMoving(null); } }}>
+                    <Avatar name={b.name} size="sm" />
+                    <span className="min-w-0 flex-1"><span className="flex items-center gap-1.5 font-medium leading-tight"><span className="line-clamp-2">{b.name}</span>{b.fixed && <Repeat size={13} className="shrink-0 text-muted" aria-label="Horário fixo" />}</span>{s.tone === "futura" ? <span className="sr-only">{s.label}</span> : <span className="mt-1 block"><Pill tone={s.tone}>{s.label}</Pill></span>}</span>
+                    <ChevronDown size={16} className={`hidden shrink-0 text-muted/60 transition sm:block ${isOpen ? "rotate-180" : ""}`} aria-hidden />
+                  </button>
+                  <button aria-label={`Presente: ${b.name}`} aria-pressed={b.status === "presente"} disabled={pending} className={`btn size-11 px-0 ${b.status === "presente" ? "bg-st-presenca text-white" : "border border-line text-st-presenca"}`} onClick={() => run(() => setAttendance(b.id, b.status === "presente" ? "agendado" : "presente"))}><Check size={18} /></button>
+                  <button aria-label={`Falta sem aviso: ${b.name}`} aria-pressed={b.status === "falta"} disabled={pending} className={`btn size-11 px-0 ${b.status === "falta" ? "bg-st-falta text-white" : "border border-line text-st-falta"}`} onClick={() => run(() => setAttendance(b.id, b.status === "falta" ? "agendado" : "falta"))}><X size={18} /></button>
                 </div>
-              ) : (
-                <div className="flex gap-1">
-                  <button aria-label={`Presente: ${b.name}`} aria-pressed={b.status === "presente"} className={`btn h-9 px-2 ${b.status === "presente" ? "bg-ok text-white" : "border border-line"}`} disabled={pending} onClick={() => run(() => setAttendance(b.id, b.status === "presente" ? "agendado" : "presente"))}><Check size={16} /></button>
-                  <button aria-label={`Falta: ${b.name}`} aria-pressed={b.status === "falta"} className={`btn h-9 px-2 ${b.status === "falta" ? "bg-danger text-white" : "border border-line"}`} disabled={pending} onClick={() => run(() => setAttendance(b.id, b.status === "falta" ? "agendado" : "falta"))}><X size={16} /></button>
-                  {!past && <button className="btn h-9 text-xs text-muted" onClick={() => setConfirmCancel(b.id)}>Cancelar</button>}
-                </div>
-              )}
-            </li>
-          ))}
+                {b.status === "falta" && <a href={waLink(b.phone, absenceText(b.name, date, todayISO()))} target="_blank" rel="noopener noreferrer" className="mb-3 ml-[3.9rem] inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1f7a45] px-4 text-sm font-medium text-white"><MessageCircle size={15} aria-hidden /> Chamar no WhatsApp</a>}
+                {isOpen && (
+                  <div className="space-y-3 bg-bg/60 px-5 py-4">
+                    {b.from && <p className="text-sm text-muted">Remarcada: a aula original era {b.from}.</p>}
+                    {moving === b.id ? (
+                      <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); run(() => rescheduleFor(b.id, String(f.get("date")), String(f.get("time"))), close); }}>
+                        <div className="grid grid-cols-2 gap-3">
+                          <div><label className="label" htmlFor={`md-${b.id}`}>Nova data</label><input id={`md-${b.id}`} name="date" type="date" min={todayISO()} defaultValue={date} required className="input" /></div>
+                          <div><label className="label" htmlFor={`mt-${b.id}`}>Horário</label><select id={`mt-${b.id}`} name="time" className="input" defaultValue={time}>{Array.from({ length: 14 }, (_, i) => `${String(i + 6).padStart(2, "0")}:00`).map((t) => <option key={t}>{t}</option>)}</select></div>
+                        </div>
+                        <div className="flex gap-2"><button type="button" className="btn flex-1" onClick={() => setMoving(null)}>Voltar</button><button className="btn-primary flex-1" disabled={pending}>Remarcar</button></div>
+                      </form>
+                    ) : (
+                      <div className="grid gap-2">
+                        {future && <button className="btn-soft justify-start" onClick={() => setMoving(b.id)}>Remarcar para outro horário</button>}
+                        <button className="btn justify-start border border-line bg-card" disabled={pending} onClick={() => run(() => cancelWith(b.id, "aviso"), close)}><span className="size-2.5 rounded-full bg-st-avisada" aria-hidden /> Avisou no prazo{b.is_makeup ? ", devolver reposição" : ", dar reposição"}</button>
+                        <button className="btn justify-start border border-line bg-card" disabled={pending} onClick={() => run(() => cancelWith(b.id, "tarde"), close)}><span className="size-2.5 rounded-full bg-st-avisada" aria-hidden /> Avisou fora do prazo, sem reposição</button>
+                        <button className="btn justify-start text-danger" disabled={pending} onClick={() => run(() => cancelWith(b.id, "remocao"), close)}>Tirar da agenda, sem falta</button>
+                        <Link href={`/master/alunos/${b.clientId}`} className="btn justify-start text-brand">Abrir página do aluno</Link>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
-      {active.length > 1 && (
-        <button className="btn h-9 text-sm text-brand mt-1" disabled={pending} onClick={() => run(async () => { for (const b of active) { const r = await setAttendance(b.id, "presente"); if (r.error) return r; } return {}; })}>
-          Marcar todos presentes
-        </button>
+      {active.length > 1 && active.some((b) => b.status === "agendado" || b.status === "confirmado") && (
+        <button className="btn w-full rounded-none border-t border-line text-sm text-brand" disabled={pending} onClick={() => run(async () => { for (const b of active) { if (b.status !== "agendado" && b.status !== "confirmado") continue; const r = await setAttendance(b.id, "presente"); if (r.error) return r; } return {}; })}>Marcar todos presentes</button>
       )}
-      {canceled.length > 0 && <p className="text-xs text-muted mt-2">Cancelados: {canceled.map((c) => c.name).join(", ")}</p>}
-      {err && <p role="alert" className="text-danger text-sm mt-2">{err}</p>}
+      {canceled.length > 0 && (
+        <ul className="divide-y divide-line border-t border-line">
+          {canceled.map((b) => { const s = bookingStatus(b); return (
+            <li key={b.id} className="flex items-center gap-3 px-5 py-2.5">
+              <span className="min-w-0 flex-1 truncate text-sm text-muted">{b.name}</span><Pill tone={s.tone}>{s.label}</Pill>
+              {!closed && !blocked && <button className="inline-flex min-h-11 items-center text-sm font-medium text-brand" disabled={pending} onClick={() => run(() => restoreBooking(b.id))}>Desfazer</button>}
+            </li>); })}
+        </ul>
+      )}
+      {waiting.length > 0 && <p className="flex gap-2 border-t border-line px-5 py-3 text-sm text-muted"><Clock size={16} className="mt-0.5 shrink-0 text-accent" aria-hidden /><span>Lista de espera: {waiting.join(", ")}</span></p>}
+      {(err || msg) && <p role={err ? "alert" : "status"} className={`border-t border-line px-5 py-3 text-sm ${err ? "text-danger" : "text-ok"}`}>{err || msg}</p>}
     </article>
   );
 }

@@ -1,81 +1,153 @@
+import Image from "next/image";
 import Link from "next/link";
-import { CalendarPlus, CheckCircle2, ListChecks } from "lucide-react";
+import { Bell, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, History, Sparkles, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { InstallHint } from "@/components/install-hint";
-import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName } from "@/lib/format";
+import { EmptyState, LinkRow, PageHeader, Pill, Ring, SectionTitle } from "@/components/ui";
+import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName, greeting, mondayOf, addDays, weekdayShort, dayNum } from "@/lib/format";
+
+const NOTICE: Record<string, string> = {
+  confirmed: "Aula agendada", reminder_24h: "Lembrete: sua aula se aproxima",
+  reminder_2h: "Sua aula é daqui a 2 horas", reminder_1h: "Sua aula começa em breve", rescheduled: "Horário atualizado", canceled: "Aula cancelada",
+};
+const daysUntil = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 864e5);
+const whenLabel = (n: number) => (n === 0 ? "Hoje" : n === 1 ? "Amanhã" : `Em ${n} dias`);
 
 export default async function AlunoHome() {
   const { sb, user } = await requireRole("student");
   const { data: me } = await sb.from("student_profile").select("id, full_name").eq("user_id", user.id).single();
   const today = todayISO();
-  const { data: upcoming } = await sb.from("bookings").select("id, class_date, start_time, status")
-    .eq("client_id", me!.id).in("status", ["agendado", "confirmado"]).gte("class_date", today)
-    .order("class_date").order("start_time").limit(5);
-  const next = (upcoming ?? []).find((b) => b.class_date > today || hhmm(b.start_time) > nowHHMM());
+  const now = nowHHMM();
+  const monday = mondayOf(today);
   const monthStart = today.slice(0, 8) + "01";
-  const { count } = await sb.from("bookings").select("id", { count: "exact", head: true })
-    .eq("client_id", me!.id).in("status", ["presente", "reposicao"]).gte("class_date", monthStart);
-  const { data: s } = await sb.from("student_settings").select("class_minutes").single();
-  const { data: noticeData, error: noticeError } = await sb.rpc("my_booking_notices");
+  const [{ data: upcoming }, { data: period }, { data: s }, { data: noticeData, error: noticeError }] = await Promise.all([
+    sb.from("bookings").select("id, class_date, start_time, status")
+      .eq("client_id", me!.id).in("status", ["agendado", "confirmado"]).gte("class_date", today)
+      .order("class_date").order("start_time").limit(5),
+    // Mês atual e semana atual (a semana pode começar no mês anterior ou terminar no seguinte).
+    sb.from("bookings").select("class_date, status")
+      .eq("client_id", me!.id).in("status", ["agendado", "confirmado", "presente", "reposicao"])
+      .gte("class_date", monday < monthStart ? monday : monthStart).lte("class_date", addDays(monthStart, 37)),
+    sb.from("student_settings").select("class_minutes").single(),
+    sb.rpc("my_booking_notices"),
+  ]);
+  const minutes = s?.class_minutes ?? 50;
+  const coming = (upcoming ?? []).filter((b) => b.class_date > today || hhmm(b.start_time) > now);
+  const next = coming[0];
+  const inMonth = (period ?? []).filter((b) => b.class_date.startsWith(today.slice(0, 7)));
+  const isDone = (st: string) => st === "presente" || st === "reposicao";
+  const done = inMonth.filter((b) => isDone(b.status)).length;
+  const planned = done + inMonth.filter((b) => !isDone(b.status) && b.class_date >= today).length;
   const notices = (noticeData ?? []) as { id: string; kind: string; class_date: string; start_time: string }[];
-  const noticeTitles: Record<string, string> = {
-    confirmed: "Aula agendada", reminder_24h: "Lembrete: sua aula se aproxima",
-    reminder_1h: "Sua aula começa em breve", rescheduled: "Horário atualizado", canceled: "Aula cancelada",
-  };
   const name = firstName(me?.full_name);
+  const week = Array.from({ length: 5 }, (_, i) => addDays(monday, i));
 
   return (
-    <div className="space-y-5">
-      <div className="relative -mx-5 -mt-5 h-52 overflow-hidden">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/brand/studio-hero.jpg" alt="Estúdio de pilates" className="h-full w-full object-cover object-[50%_65%]" />
-        <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/10 to-transparent" />
-      </div>
-      <div className="-mt-10 relative">
-        <h1 className="font-serif text-3xl">Olá{name ? `, ${name}` : ""}!</h1>
-        <p className="text-muted">Seu momento de cuidar de você.</p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader eyebrow={longDate(today)} title={`${greeting()}${name ? `, ${name}` : ""}`} sub={<span className="font-serif text-xl italic">Seu momento de cuidar de você.</span>} />
 
-      <section className="relative overflow-hidden [&>*:not([aria-hidden])]:relative shadow-lg rounded-3xl bg-gradient-to-br from-[#5a95d3] to-[#4382c6] text-brand-ink p-6" aria-label="Sua próxima aula">
-        <div className="pointer-events-none absolute inset-0 bg-cover bg-center opacity-35" style={{ backgroundImage: "url(/brand/reformer.jpg)" }} aria-hidden />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#5a95d3]/90 via-[#4686c9]/75 to-[#3a76b8]/40" aria-hidden />
-        <p className="text-xs tracking-widest opacity-80">SUA PRÓXIMA AULA</p>
-        {next ? (
-          <>
-            <p className="mt-3 text-lg">{longDate(next.class_date)}</p>
-            <p className="text-4xl font-semibold mt-1">{hhmm(next.start_time)} – {endTime(next.start_time, s?.class_minutes ?? 60)}</p>
-            <p className="mt-3 flex items-center gap-2 text-sm opacity-90"><CheckCircle2 size={18} aria-hidden /> Agendamento confirmado</p>
-          </>
-        ) : (
-          <p className="mt-3 text-lg">Você ainda não tem aulas agendadas. Que tal reservar seu próximo momento?</p>
-        )}
+      <section className="card-hero p-0" aria-label="Sua próxima aula">
+        <div className="relative h-48 overflow-hidden [mask-image:linear-gradient(#000_45%,transparent)]" aria-hidden>
+          <div className="absolute inset-0 bg-cover sz-kenburns" style={{ backgroundImage: "url(/brand/fotos/recepcao.jpg)", backgroundPosition: "50% 70%" }} />
+        </div>
+        <div className="relative -mt-9 px-6 pb-6">
+          {next ? (
+            <>
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Sua próxima aula</p>
+                <span className="rounded-full bg-gradient-to-r from-[#d3ab58] to-[#f3e0ad] px-3 py-1 text-xs font-semibold text-[#2a2008]">{whenLabel(daysUntil(today, next.class_date))}</span>
+              </div>
+              <p className="mt-4 font-serif text-6xl leading-none">{hhmm(next.start_time)}</p>
+              <p className="mt-2 text-lg">{longDate(next.class_date)}</p>
+              <div className="gold-rule my-4 opacity-60" aria-hidden />
+              <p className="flex items-center justify-between gap-2 text-sm text-white/85">
+                <span className="flex items-center gap-2"><Check size={16} className="text-[#f0dca9]" aria-hidden /> Vaga confirmada</span>
+                <span>até {endTime(next.start_time, minutes)} · {minutes} min</span>
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Sua próxima aula</p>
+              <p className="mt-4 font-serif text-3xl leading-tight">Que tal reservar seu próximo momento?</p>
+              <p className="mt-2 text-sm text-white/80">Você ainda não tem aulas agendadas.</p>
+              <Link href="/aluno/agendar" className="btn-gold mt-5 w-full"><CalendarPlus size={19} aria-hidden /> Agendar minha aula</Link>
+            </>
+          )}
+        </div>
       </section>
 
-      {(count ?? 0) > 0 && (
-        <p className="card text-center">Parabéns! Você já fez <strong>{count}</strong> {count === 1 ? "aula" : "aulas"} este mês. 🌿</p>
+      {next && <Link href="/aluno/agendar" className="btn-primary h-14 w-full text-base"><CalendarPlus size={20} aria-hidden /> Agendar outra aula</Link>}
+
+      <section className="card" aria-label="Sua semana">
+        <div className="flex items-center gap-5">
+          <Ring value={planned ? done / planned : 0} size={92} stroke={7}><span className="font-serif text-3xl leading-none">{done}</span></Ring>
+          <div className="min-w-0">
+            <h2 className="font-serif text-2xl leading-tight">{done === 0 ? "Seu mês começa aqui" : `${done} ${done === 1 ? "aula feita" : "aulas feitas"} este mês`}</h2>
+            <p className="mt-1 text-sm text-muted">{planned > done ? `Mais ${planned - done} ${planned - done === 1 ? "agendada" : "agendadas"} até o fim do mês.` : done > 0 ? "Continue no seu ritmo." : "Reserve sua primeira aula do mês."}</p>
+          </div>
+        </div>
+        <ol className="mt-5 grid grid-cols-5 gap-2 border-t border-line pt-4">
+          {week.map((d) => {
+            const mine = (period ?? []).filter((b) => b.class_date === d && (isDone(b.status) || d >= today));
+            const wasDone = mine.some((b) => isDone(b.status));
+            return (
+              <li key={d} className="flex flex-col items-center gap-1.5 text-center" aria-current={d === today ? "date" : undefined}>
+                <span className="text-xs capitalize text-muted">{weekdayShort(d)}</span>
+                <span className={`grid size-11 place-items-center rounded-full text-sm font-medium ${wasDone ? "bg-brand text-white" : mine.length ? "bg-gold-soft text-accent ring-2 ring-gold" : d === today ? "ring-1 ring-brand text-brand" : "bg-bg text-muted"}`}>
+                  {wasDone ? <Check size={17} aria-hidden /> : dayNum(d)}
+                </span>
+                <span className="sr-only">{wasDone ? "aula feita" : mine.length ? "aula agendada" : "sem aula"}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
+
+      {coming.length > 1 && (
+        <section>
+          <SectionTitle icon={<CalendarDays />}>Em seguida</SectionTitle>
+          <ul className="card divide-y divide-line p-0">
+            {coming.slice(1).map((b) => (
+              <li key={b.id} className="flex items-center gap-4 px-5 py-3.5">
+                <span className="w-16 font-serif text-2xl">{hhmm(b.start_time)}</span>
+                <span className="flex-1 leading-snug">{longDate(b.class_date).split(", ")[0]}<span className="block text-sm text-muted">{longDate(b.class_date).split(", ")[1]}</span></span>
+                <Pill tone="brand">{whenLabel(daysUntil(today, b.class_date))}</Pill>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
-      <div className="grid gap-3">
-        <Link href="/aluno/agendar" className="btn-primary h-14 text-base"><CalendarPlus size={20} aria-hidden /> Agendar minha aula</Link>
-        <Link href="/aluno/agendar#meus" className="btn-soft h-14 text-base"><ListChecks size={20} aria-hidden /> Meus agendamentos</Link>
-      </div>
-      <section className="card space-y-3" aria-label="Avisos de agendamento">
-        <h2 className="font-serif text-xl">Seus avisos</h2>
+      <section aria-label="Avisos de agendamento">
+        <SectionTitle icon={<Bell />} action={<Link href="/aluno/comunicados" className="flex min-h-11 items-center text-sm font-medium text-brand">Ver todos</Link>}>Seus avisos</SectionTitle>
         {noticeError ? (
-          <p className="text-sm text-muted">Não foi possível consultar os avisos agora.</p>
+          <p className="card text-sm text-muted">Não foi possível consultar os avisos agora.</p>
         ) : notices.length === 0 ? (
-          <p className="text-sm text-muted">Nenhum aviso recente.</p>
+          <EmptyState icon={<Bell />} title="Tudo em dia">Nenhum aviso recente.</EmptyState>
         ) : (
-          <ul className="divide-y divide-line">
-            {notices.map((notice) => (
-              <li key={notice.id} className="py-2">
-                <p className="font-semibold text-sm">{noticeTitles[notice.kind] ?? "Atualização de aula"}</p>
-                <p className="text-sm text-muted">{longDate(notice.class_date)} · {hhmm(notice.start_time)}</p>
+          <ul className="card divide-y divide-line p-0">
+            {notices.map((n) => (
+              <li key={n.id} className="flex gap-3.5 px-5 py-3.5">
+                <span className="mt-2 size-2 shrink-0 rounded-full bg-gold" aria-hidden />
+                <div><p className="font-medium">{NOTICE[n.kind] ?? "Atualização de aula"}</p><p className="text-sm text-muted">{longDate(n.class_date)} · {hhmm(n.start_time)}</p></div>
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      <Link href="/aluno/estudio" className="card card-link flex items-center gap-5" aria-label="Conheça a Sara Zorzi e o estúdio">
+        <Image src="/brand/fotos/sara-rosto.jpg" alt="Sara Zorzi" width={560} height={560} className="size-24 shrink-0 rounded-full object-cover ring-2 ring-gold ring-offset-4 ring-offset-card" />
+        <div className="min-w-0"><p className="eyebrow">Quem cuida de você</p><p className="mt-1.5 font-serif text-3xl leading-tight">Sara Zorzi</p><p className="text-sm text-muted">Fisioterapeuta</p></div>
+        <ChevronRight size={18} className="ml-auto shrink-0 text-muted/60" aria-hidden />
+      </Link>
+
+      <ul className="card divide-y divide-line p-0">
+        <LinkRow href="/aluno/agendar#meus" icon={<CalendarClock />} title="Remarcar ou desmarcar" sub="Suas próximas aulas" />
+        <LinkRow href="/aluno/aulas" icon={<History />} title="Histórico e reposições" sub="Presenças, faltas e aulas a repor" />
+        <LinkRow href="/aluno/pagamentos" icon={<Wallet />} title="Pagamentos" sub="Suas mensalidades" />
+        <LinkRow href="/aluno/jornada" icon={<Sparkles />} title="Minha jornada" sub="Sua evolução e suas conquistas" />
+      </ul>
       <InstallHint />
     </div>
   );

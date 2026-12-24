@@ -5,8 +5,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
     <TopBar />
-    <div className="pb-24 md:pb-8 md:pl-56">
-      <div className="max-w-xl mx-auto px-4 md:px-5 pt-5 md:pt-8"><StudentBannerBar />{children}</div>
+    <div className="pb-28 md:pb-12 md:pl-64">
+      <main className="max-w-xl lg:max-w-2xl mx-auto px-5 md:px-8 pt-6 md:pt-10"><StudentBannerBar /><div className="sz-page">{children}</div></main>
       <BottomNav kind="aluno" />
     </div>
     </>

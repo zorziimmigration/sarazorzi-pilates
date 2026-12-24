@@ -8,9 +8,9 @@ export function RefreshButton() {
   const [pending, start] = useTransition();
   return (
     <button type="button" onClick={() => start(() => router.refresh())} disabled={pending}
-      className="inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm font-semibold text-[#3a76b8] shadow active:scale-95 transition"
+      className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#e2c27a]/50 bg-white/10 px-3.5 text-sm font-medium text-[#f6ead0] transition active:scale-95"
       aria-label="Atualizar dados">
-      <RefreshCw className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} /> {pending ? "Atualizando…" : "Atualizar"}
+      <RefreshCw className={`h-4 w-4 ${pending ? "animate-spin" : ""}`} aria-hidden /> {pending ? "Atualizando…" : "Atualizar"}
     </button>
   );
 }

@@ -22,8 +22,8 @@ export function IntakePanel({ clientId, intakes, missing }: { clientId: string; 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h2 className="font-semibold flex items-center gap-2"><Stethoscope size={18} aria-hidden /> Anamnese Fisioterapêutica</h2>
-        {!pending && <button className="btn-soft h-10 print:hidden" disabled={busy}
+        <h2 className="font-serif text-2xl flex items-center gap-2.5"><Stethoscope size={20} className="text-accent" aria-hidden /> Anamnese Fisioterapêutica</h2>
+        {!pending && <button className="btn-soft h-11 text-sm print:hidden" disabled={busy}
           onClick={() => start(async () => { const r = await requestNewIntake(clientId); setMsg(r.error ?? "Nova anamnese solicitada. O aluno preencherá no próximo acesso."); })}>
           <RefreshCw size={15} aria-hidden /> Pedir reavaliação</button>}
       </div>
@@ -34,7 +34,7 @@ export function IntakePanel({ clientId, intakes, missing }: { clientId: string; 
         <div className="flex gap-2 overflow-x-auto pb-1 print:hidden" aria-label="Histórico de avaliações">
           <History size={16} className="text-muted shrink-0 mt-2" aria-hidden />
           {done.map((x) => (
-            <button key={x.id} onClick={() => setSel(x.id)} className={`shrink-0 rounded-full px-3 h-9 text-sm border ${x.id === sel ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"}`}>
+            <button key={x.id} onClick={() => setSel(x.id)} className={`shrink-0 rounded-full px-4 h-11 text-sm border ${x.id === sel ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"}`}>
               {shortDate((x.completed_at ?? x.created_at).slice(0, 10))}
             </button>
           ))}
@@ -53,16 +53,16 @@ function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
   const [busy, start] = useTransition();
   const yes = HISTORY.filter(([k]) => a.history?.[k]?.answer);
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <p className="text-xs text-muted">Respondida pelo aluno em {shortDate((it.completed_at ?? it.created_at).slice(0, 10))} · consentimento LGPD {it.consent ? "registrado" : "não registrado"}</p>
       <section className="card space-y-3 break-inside-avoid">
-        <h3 className="font-medium">Mapa corporal</h3>
+        <h3 className="font-serif text-xl">Mapa corporal</h3>
         {a.no_pain ? <p className="text-sm">O aluno informou que <b>não sente dores</b>.</p> : <>
           <div className="max-w-sm mx-auto"><BodyMap regions={a.regions ?? []} /></div>
           <ul className="space-y-1.5">
             {(a.regions ?? []).map((r) => (
               <li key={r.id} className="flex items-center gap-2 text-sm">
-                <span className="size-7 rounded-md grid place-items-center text-white text-xs font-bold shrink-0" style={{ background: painColor(r.intensity ?? 0) }}>{r.intensity ?? "?"}</span>
+                <span className="size-8 rounded-full grid place-items-center text-white text-xs font-bold shrink-0" style={{ background: painColor(r.intensity ?? 0) }}>{r.intensity ?? "?"}</span>
                 <span><b>{r.id === "outra" ? `Outra: ${a.other_region ?? ""}` : regionLabel(r.id)}</b>{r.side ? ` · ${SIDE_LABEL[r.side]}` : ""} <span className="text-muted">· {typeof r.intensity === "number" ? painBand(r.intensity) : ""}</span></span>
               </li>
             ))}
@@ -83,8 +83,8 @@ function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
           <p><span className="text-muted">Hábitos:</span> {[label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</p>
         </section>
       )}
-      <section className="card text-sm space-y-1.5 break-inside-avoid">
-        <h3 className="font-medium mb-1">Histórico de saúde</h3>
+      <section className="card text-sm space-y-2.5 break-inside-avoid">
+        <h3 className="font-serif text-xl mb-1">Histórico de saúde</h3>
         {yes.map(([k, q]) => {
           const h = a.history![k]!;
           return (
@@ -97,9 +97,9 @@ function IntakeDetail({ it, clientId }: { it: Intake; clientId: string }) {
       <section className="card text-sm break-inside-avoid"><span className="text-muted">Objetivos:</span> {list(GOALS, a.goals, a.goals_other)}</section>
       <section className="card space-y-2 break-inside-avoid">
         <label className="label" htmlFor={`n-${it.id}`}>Observações profissionais (privado, só a equipe vê)</label>
-        <textarea id={`n-${it.id}`} className="input h-auto py-2" rows={4} maxLength={8000} value={notes} onChange={(e) => { setNotes(e.target.value); setSt(null); }} />
+        <textarea id={`n-${it.id}`} className="input h-auto py-3" rows={4} maxLength={8000} value={notes} onChange={(e) => { setNotes(e.target.value); setSt(null); }} />
         <div className="flex items-center gap-3">
-          <button className="btn-primary h-10 print:hidden" disabled={busy}
+          <button className="btn-primary h-11 print:hidden" disabled={busy}
             onClick={() => start(async () => { const r = await saveIntakeNotes(it.id, clientId, notes); setSt(r.error ?? "Salvo."); })}>
             <Save size={15} aria-hidden /> Salvar observações</button>
           {st && <span className="text-sm text-muted" role="status">{st}</span>}

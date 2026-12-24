@@ -5,6 +5,7 @@ import { ArrowLeft, Printer, Plus, ClipboardList, AlertTriangle, Eye, Trash2, Sh
 import { saveAnamnesis, saveEvolution, deleteEvolution } from "../actions";
 import { EQUIPMENT, reevalDue, type Anamnesis, type Evolution } from "@/lib/clinical";
 import { shortDate } from "@/lib/format";
+import { Avatar, Pill } from "@/components/ui";
 import { PainChart } from "@/components/pain-chart";
 import { BodyMap } from "@/components/body-map";
 import { MapInput, PainButtons, ProgressButtons, PROGRESS } from "@/components/pain-input";
@@ -24,15 +25,18 @@ export function FichaView({ client, anamnesis, evolutions, missingTables, today,
   const age = client.birth_date ? Math.floor((Date.parse(today) - Date.parse(client.birth_date)) / 31557600000) : null;
 
   return (
-    <div className="space-y-4 print:space-y-3">
+    <div className="space-y-6 print:space-y-3">
       <div className="flex items-center justify-between print:hidden">
-        <Link href="/master/alunos" className="btn h-10 px-2 text-muted"><ArrowLeft size={18} aria-hidden /> Alunos</Link>
-        <button className="btn-soft h-10" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimir / PDF</button>
+        <Link href="/master/alunos" className="btn h-11 -ml-2 px-2 text-muted"><ArrowLeft size={18} aria-hidden /> Alunos</Link>
+        <button className="btn-soft h-11 text-sm" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimir / PDF</button>
       </div>
-      <header>
-        <p className="text-xs tracking-widest text-muted">FICHA CLÍNICA · CONFIDENCIAL</p>
-        <h1 className="font-serif text-3xl">{name}</h1>
-        <p className="text-sm text-muted">{age != null ? `${age} anos · ` : ""}No estúdio desde {shortDate(client.joined_on)}</p>
+      <header className="flex items-center gap-5">
+        <Avatar name={name} size="lg" />
+        <div className="min-w-0">
+          <p className="eyebrow">Ficha confidencial</p>
+          <h1 className="mt-1 font-serif text-[2.1rem] leading-[1.05]">{name}</h1>
+          <p className="mt-1.5 text-sm text-muted">{age != null ? `${age} anos · ` : ""}No estúdio desde {shortDate(client.joined_on)}</p>
+        </div>
       </header>
 
       {missingTables && (
@@ -40,13 +44,13 @@ export function FichaView({ client, anamnesis, evolutions, missingTables, today,
       )}
 
       {re?.overdue && (
-        <p className="card flex gap-2 text-sm bg-brand-soft"><AlertTriangle size={18} className="text-accent shrink-0" aria-hidden /> Reavaliação vencida desde {shortDate(re.due)}. Refaça os testes e atualize a anamnese.</p>
+        <p className="flex gap-3 rounded-3xl border border-gold/45 bg-gold-soft p-4 text-sm"><AlertTriangle size={18} className="text-accent shrink-0" aria-hidden /> Reavaliação vencida desde {shortDate(re.due)}. Refaça os testes e atualize a anamnese.</p>
       )}
 
       <section className="card space-y-3">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold flex items-center gap-2"><ClipboardList size={18} aria-hidden /> Anamnese</h2>
-          {anamnesis && !editAn && <button className="btn h-9 text-brand print:hidden" onClick={() => setEditAn(true)}>Editar</button>}
+          <h2 className="font-serif text-2xl flex items-center gap-2.5"><ClipboardList size={20} className="text-accent" aria-hidden /> Anamnese</h2>
+          {anamnesis && !editAn && <button className="btn h-11 -mr-3 text-brand print:hidden" onClick={() => setEditAn(true)}>Editar</button>}
         </div>
         {editAn ? <AnamnesisForm a={anamnesis} clientId={client.id} today={today} intakeRegions={intakeRegions} onDone={() => setEditAn(false)} />
           : anamnesis ? <AnamnesisSummary a={anamnesis} due={re?.due} />
@@ -58,30 +62,30 @@ export function FichaView({ client, anamnesis, evolutions, missingTables, today,
         initialRegions={anamnesis?.pain_map?.length ? anamnesis.pain_map : intakeRegions} evolutions={evolutions} />
       <PainChart evolutions={evolutions} />
 
-      <section className="space-y-2">
+      <section className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="font-semibold">Evolução ({evolutions.length})</h2>
-          {!evo && <button className="btn-primary h-10 print:hidden" onClick={() => setEvo("new")}><Plus size={16} aria-hidden /> Registrar sessão</button>}
+          <h2 className="font-serif text-2xl">Evolução <span className="text-muted">({evolutions.length})</span></h2>
+          {!evo && <button className="btn-primary h-11 text-sm print:hidden" onClick={() => setEvo("new")}><Plus size={16} aria-hidden /> Registrar sessão</button>}
         </div>
         {evo && (
           <EvolutionForm e={evo === "new" ? null : evo} lastRegions={evolutions.find((x) => x.pain_regions?.length)?.pain_regions ?? anamnesis?.pain_map ?? intakeRegions} clientId={client.id} booking={evo === "new" ? newSession?.booking : undefined}
             date={evo === "new" ? newSession?.date ?? today : evo.session_date} onDone={() => setEvo(null)} />
         )}
         {evolutions.length === 0 ? <p className="card text-sm text-muted">Nenhuma sessão registrada ainda.</p> : (
-          <ol className="space-y-2">
+          <ol className="relative space-y-3 border-l border-gold/50 pl-5">
             {evolutions.map((e) => (
-              <li key={e.id} className="card text-sm space-y-1 break-inside-avoid">
+              <li key={e.id} className="card relative space-y-2 break-inside-avoid before:absolute before:-left-[1.62rem] before:top-7 before:size-2.5 before:rounded-full before:bg-gold before:ring-4 before:ring-bg">
                 <div className="flex items-center justify-between">
-                  <p className="font-medium">{shortDate(e.session_date)}{e.pain_before != null || e.pain_after != null ? ` · dor ${e.pain_before ?? "?"} → ${e.pain_after ?? "?"}` : ""}
-                    {(() => { const p = PROGRESS.find(([id]) => id === e.progress); return p ? <span className="ml-2 rounded-full px-2 py-0.5 text-xs text-white" style={{ background: p[3] }}>{p[2]} {p[1]}</span> : null; })()}</p>
-                  <div className="flex gap-1 print:hidden">
+                  <p className="flex flex-wrap items-center gap-2"><span className="font-serif text-xl">{shortDate(e.session_date)}</span>{e.pain_before != null || e.pain_after != null ? <Pill tone="brand">dor {e.pain_before ?? "?"} → {e.pain_after ?? "?"}</Pill> : null}
+                    {(() => { const p = PROGRESS.find(([id]) => id === e.progress); return p ? <span className="rounded-full px-2.5 py-1 text-xs font-medium leading-none text-white" style={{ background: p[3] }}>{p[1]}</span> : null; })()}</p>
+                  <div className="-mr-2 flex shrink-0 items-center print:hidden">
                     {e.shared_with_student && <span title="Visível para o aluno" className="text-accent"><Eye size={16} aria-label="Visível para o aluno" /></span>}
-                    <button className="text-brand px-2" onClick={() => setEvo(e)}>Editar</button>
-                    <button className="text-muted px-1" aria-label="Excluir" onClick={() => { if (confirm("Excluir este registro?")) deleteEvolution(e.id, client.id); }}><Trash2 size={15} /></button>
+                    <button className="min-h-11 px-2 text-sm font-medium text-brand" onClick={() => setEvo(e)}>Editar</button>
+                    <button className="grid size-11 place-items-center text-muted" aria-label="Excluir" onClick={() => { if (confirm("Excluir este registro?")) deleteEvolution(e.id, client.id); }}><Trash2 size={15} /></button>
                   </div>
                 </div>
-                <p className="whitespace-pre-line">{e.summary}</p>
-                {e.student_note && <p className="text-muted">Para o aluno: “{e.student_note}”{e.shared_with_student ? "" : " (não compartilhado)"}</p>}
+                <p className="whitespace-pre-line text-[.95rem] leading-relaxed">{e.summary}</p>
+                {e.student_note && <p className="rounded-2xl bg-gold-soft px-4 py-3 text-sm">Para o aluno: “{e.student_note}”{e.shared_with_student ? "" : " (não compartilhado)"}</p>}
               </li>
             ))}
           </ol>
@@ -101,9 +105,9 @@ function AnamnesisSummary({ a, due }: { a: Anamnesis; due?: string }) {
     ["Objetivo visível ao aluno", a.student_goal_note],
   ];
   return (
-    <div className="text-sm space-y-2">
+    <div className="space-y-4">
       {a.pain_map && a.pain_map.length > 0 && <div className="max-w-xs mx-auto"><BodyMap regions={a.pain_map} /></div>}
-      <dl className="grid gap-2 sm:grid-cols-2">
+      <dl className="grid gap-4 sm:grid-cols-2">
         {rows.filter(([, v]) => v).map(([t, v]) => <div key={t}><dt className="text-xs text-muted">{t}</dt><dd className="whitespace-pre-line">{v}</dd></div>)}
       </dl>
       <p className="text-xs text-muted">Avaliado em {shortDate(a.evaluated_on)}{due ? ` · reavaliar em ${shortDate(due)}` : ""}{a.health_consent ? " · termo LGPD aceito" : " · termo LGPD pendente"}</p>
@@ -115,7 +119,7 @@ function AnamnesisForm({ a, clientId, today, intakeRegions, onDone }: { a: Anamn
   const [state, action, pending] = useActionState(saveAnamnesis, null);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="space-y-5">
       <input type="hidden" name="client_id" value={clientId} />
       <T l="Queixa principal" n="chief_complaint" d={a?.chief_complaint} />
       <T l="Lesões e cirurgias" n="injuries" d={a?.injuries} />
@@ -126,7 +130,7 @@ function AnamnesisForm({ a, clientId, today, intakeRegions, onDone }: { a: Anamn
         prefill={{ label: "Usar o mapa que o aluno marcou", regions: intakeRegions }} />
       <T l="Avaliação física, postural e testes (flexibilidade, força…)" n="posture_notes" d={a?.posture_notes} />
       <T l="Objetivos" n="goals" d={a?.goals} rows={2} />
-      <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="medical_clearance" defaultChecked={a?.medical_clearance} /> Possui liberação médica</label>
+      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="medical_clearance" defaultChecked={a?.medical_clearance} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" /> Possui liberação médica</label>
       <T l="Observações da liberação / restrições" n="clearance_notes" d={a?.clearance_notes} rows={2} />
       <div className="grid grid-cols-2 gap-3">
         <div><label className="label" htmlFor="evaluated_on">Data da avaliação</label><input id="evaluated_on" name="evaluated_on" type="date" className="input" defaultValue={a?.evaluated_on ?? today} /></div>
@@ -136,11 +140,11 @@ function AnamnesisForm({ a, clientId, today, intakeRegions, onDone }: { a: Anamn
           </select></div>
       </div>
       <T l="Objetivo que o aluno pode ver (opcional)" n="student_goal_note" d={a?.student_goal_note} rows={2} ph="Ex.: Fortalecer o core e aliviar a lombar." />
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="health_consent" defaultChecked={a?.health_consent} className="mt-1" /> O aluno autorizou o registro dos seus dados de saúde para acompanhamento fisioterapêutico (LGPD).</label>
+      <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="health_consent" defaultChecked={a?.health_consent} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" /> O aluno autorizou o registro dos seus dados de saúde para acompanhamento fisioterapêutico (LGPD).</label>
       {state?.error && <p role="alert" className="text-danger text-sm">{state.error}</p>}
       <div className="flex gap-2">
         {a && <button type="button" className="btn flex-1" onClick={onDone}>Cancelar</button>}
-        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar anamnese"}</button>
+        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
       </div>
     </form>
   );
@@ -150,8 +154,8 @@ function EvolutionForm({ e, lastRegions, clientId, booking, date, onDone }: { e:
   const [state, action, pending] = useActionState(saveEvolution, null);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
   return (
-    <form action={action} className="card space-y-3 print:hidden" aria-label="Registro de evolução">
-      <h3 className="font-semibold">{e ? "Editar sessão" : "Evolução da sessão"}</h3>
+    <form action={action} className="card space-y-5 print:hidden" aria-label="Registro de evolução">
+      <h3 className="font-serif text-2xl">{e ? "Editar sessão" : "Evolução da sessão"}</h3>
       <input type="hidden" name="client_id" value={clientId} />
       {e && <input type="hidden" name="id" value={e.id} />}
       {booking && <input type="hidden" name="booking_id" value={booking} />}
@@ -165,22 +169,22 @@ function EvolutionForm({ e, lastRegions, clientId, booking, date, onDone }: { e:
       <T l="O que foi trabalhado" n="worked_on" d={e?.worked_on} ph="Exercícios, foco da aula, progressões…" />
       <T l="Observações clínicas (privado)" n="notes" d={e?.notes} ph="Como o paciente respondeu, limitações, compensações…" />
       <T l="Plano para a próxima aula" n="next_plan" d={e?.next_plan} rows={2} />
-      <div className="rounded-xl bg-brand-soft p-3 space-y-2">
+      <div className="rounded-2xl bg-gold-soft ring-1 ring-inset ring-gold/35 p-4 space-y-3">
         <T l="Recado para o aluno (opcional)" n="student_note" d={e?.student_note} rows={2} ph="Ex.: Ótima evolução na mobilidade do quadril!" />
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="shared_with_student" defaultChecked={e?.shared_with_student ?? false} /> Mostrar recado e dor na área do aluno</label>
+        <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="shared_with_student" defaultChecked={e?.shared_with_student ?? false} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" /> Mostrar recado e dor na área do aluno</label>
       </div>
       <p className="text-xs text-muted">Ao salvar, o app gera um resumo padronizado da sessão.</p>
       {state?.error && <p role="alert" className="text-danger text-sm">{state.error}</p>}
       <div className="flex gap-2">
         <button type="button" className="btn flex-1" onClick={onDone}>Cancelar</button>
-        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar evolução"}</button>
+        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
       </div>
     </form>
   );
 }
 
 function T({ l, n, d, rows = 3, ph }: { l: string; n: string; d?: string | null; rows?: number; ph?: string }) {
-  return <div><label className="label" htmlFor={n}>{l}</label><textarea id={n} name={n} rows={rows} className="input h-auto py-2" defaultValue={d ?? ""} placeholder={ph} /></div>;
+  return <div><label className="label" htmlFor={n}>{l}</label><textarea id={n} name={n} rows={rows} className="input h-auto py-3" defaultValue={d ?? ""} placeholder={ph} /></div>;
 }
 function Chips({ n, l, options, d }: { n: string; l: string; options: string[]; d?: string[] }) {
   return (
@@ -189,7 +193,7 @@ function Chips({ n, l, options, d }: { n: string; l: string; options: string[]; 
         {options.map((o) => (
           <label key={o} className="cursor-pointer">
             <input type="checkbox" name={n} value={o} defaultChecked={d?.includes(o)} className="peer sr-only" />
-            <span className="inline-block rounded-full border border-line px-3 py-1 text-sm peer-checked:bg-brand peer-checked:text-brand-ink peer-checked:border-brand peer-focus-visible:outline-2 peer-focus-visible:outline-brand">{o}</span>
+            <span className="inline-flex min-h-11 items-center rounded-full border border-line px-4 text-sm transition peer-checked:bg-brand peer-checked:text-brand-ink peer-checked:border-brand peer-focus-visible:outline-2 peer-focus-visible:outline-brand">{o}</span>
           </label>
         ))}
       </div>

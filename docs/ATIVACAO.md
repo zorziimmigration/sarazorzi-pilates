@@ -1,0 +1,24 @@
+# Ativação da versão com agenda completa, contrato e notificações
+
+Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo; o contrário não vale: publicar antes de aplicar o banco quebra telas.
+
+1. **Backup.** No Supabase, confira se há backup recente em Database → Backups.
+2. **Banco.** No SQL Editor, rode um arquivo por vez, inteiro e nesta ordem. Cada um deve terminar com "Success":
+   - `supabase/migrations/0016_agenda_completa.sql`
+   - `supabase/migrations/0017_cadastro_termo_servicos.sql`
+   - `supabase/migrations/0018_notificacoes_celular.sql`
+3. **Publicação.** Junte o pull request na branch `chatgpt/financeiro-dre`.
+4. **E-mail de login.** Em Authentication → Emails, cole `supabase/templates/login.html` em **Magic Link** e em **Confirm signup** (alunos novos recebem o segundo). Assunto nos dois: `Seu acesso ao Studio Sara Zorzi`. O logotipo usa a Site URL de Authentication → URL Configuration, que deve ser o endereço publicado.
+5. **Notificações no celular.** Em Gestão, toque em **Ligar notificações** e depois ative no próprio aparelho. No iPhone, o app precisa estar na Tela de Início. Se a tela disser que o envio automático não está ativo, habilite as extensões `pg_cron` e `pg_net` em Database → Extensions e rode de novo apenas o bloco de agendamento no fim da 0018.
+6. **Contrato.** Em Gestão → Contrato e regras, a Sara revisa os pontos entre colchetes e publica. Até lá, nenhum aluno vê o texto. Depois de publicado, o aluno só agenda após assinar. Recomenda-se revisão por advogado.
+7. **Calendário.** Em Gestão → Calendário, a Sara decide as emendas marcadas como "Decidir". Enquanto não decidir, a agenda fica aberta nesses dias.
+8. **Mensalidades.** Os avisos de vencimento dependem das mensalidades geradas no Financeiro a cada mês.
+
+## Regras aplicadas
+- Desmarcar ou remarcar até 2h antes. Dentro do prazo gera reposição; depois, não.
+- Reposições sem limite mensal e sem prazo. Os dois limites podem ser ligados em Gestão → Estúdio e reposições.
+- Feriado fecha a agenda e, por padrão, não gera reposição. A escolha é por data.
+- Aula de 50 minutos, até 4 alunos por horário, de segunda a sexta.
+
+## Testes
+Em banco local descartável: `supabase db reset --local` e, em seguida, os arquivos de `supabase/tests/`. O GitHub Actions roda os mesmos testes.

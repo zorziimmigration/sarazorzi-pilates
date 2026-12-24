@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { Logo } from "@/components/logo";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 // Recebe o link do e-mail (tokens no fragmento #) e cria a sessão neste navegador.
@@ -24,8 +25,8 @@ export default function Confirm() {
     setMsg(err === "otp_expired" ? "Este link expirou ou já foi usado. Peça um novo na tela de entrada." : "Link inválido. Peça um novo na tela de entrada.");
   }, []);
   return (
-    <main className="min-h-dvh grid place-items-center p-6 text-center">
-      <div><p className="text-lg">{msg}</p><a href="/entrar" className="btn-soft mt-4">Ir para a entrada</a>{/* eslint-disable-line @next/next/no-html-link-for-pages */}</div>
+    <main className="grid min-h-lvh place-items-center bg-gradient-to-b from-[#16335a] to-[#25508a] p-6 text-center text-white">
+      <div><Logo /><div className="gold-rule my-7" aria-hidden /><p className="font-serif text-2xl">{msg}</p><a href="/entrar" className="btn-gold mt-7">Ir para a entrada</a>{/* eslint-disable-line @next/next/no-html-link-for-pages */}</div>
     </main>
   );
 }

@@ -12,7 +12,7 @@ export function PainButtons({ name, label, defaultValue }: { name: string; label
       <div className="grid grid-cols-11 gap-1">
         {Array.from({ length: 11 }, (_, n) => (
           <button key={n} type="button" aria-pressed={v === n} aria-label={`${n} – ${painBand(n)}`} onClick={() => setV(v === n ? null : n)}
-            className={`h-9 rounded-md text-xs font-semibold text-white transition ${v === n ? "ring-2 ring-offset-1 ring-ink scale-110" : "opacity-55 hover:opacity-90"}`}
+            className={`h-11 rounded-lg text-sm font-semibold text-white transition ${v === n ? "ring-2 ring-offset-1 ring-ink scale-110" : "opacity-55 hover:opacity-90"}`}
             style={{ background: painColor(n) }}>{n}</button>
         ))}
       </div>
@@ -30,9 +30,9 @@ export function MapInput({ name, label, defaultValue, withIntensity, prefill }: 
       <legend className="label">{label}</legend>
       <input type="hidden" name={name} value={JSON.stringify(r)} />
       {prefill && prefill.regions.length > 0 && r.length === 0 && (
-        <button type="button" className="btn-soft h-9 text-sm" onClick={() => setR(prefill.regions)}>{prefill.label}</button>
+        <button type="button" className="btn-soft h-11 text-sm" onClick={() => setR(prefill.regions)}>{prefill.label}</button>
       )}
-      <div className="rounded-xl border border-line p-2 bg-card"><BodyMap regions={r} onChange={setR} /></div>
+      <div className="rounded-2xl border border-line p-2 bg-card"><BodyMap regions={r} onChange={setR} /></div>
       {r.length > 0 && (
         <ul className="space-y-2">
           {r.map((x) => (
@@ -41,15 +41,15 @@ export function MapInput({ name, label, defaultValue, withIntensity, prefill }: 
                 <b className="min-w-24">{regionLabel(x.id)}</b>
                 {isSided(x.id) && (["D", "E", "A"] as Side[]).map((s) => (
                   <button key={s} type="button" onClick={() => set(x.id, { side: s })}
-                    className={`h-8 px-2 rounded-lg border text-xs ${x.side === s ? "bg-brand text-brand-ink border-brand" : "border-line"}`}>{SIDE_LABEL[s]}</button>
+                    className={`h-11 px-3 rounded-xl border text-sm ${x.side === s ? "bg-brand text-brand-ink border-brand" : "border-line"}`}>{SIDE_LABEL[s]}</button>
                 ))}
-                <button type="button" className="ml-auto text-muted text-xs" onClick={() => setR(r.filter((y) => y.id !== x.id))}>remover</button>
+                <button type="button" className="ml-auto min-h-11 px-1 text-sm text-muted" onClick={() => setR(r.filter((y) => y.id !== x.id))}>remover</button>
               </div>
               {withIntensity && (
                 <div className="grid grid-cols-11 gap-0.5">
                   {Array.from({ length: 11 }, (_, n) => (
                     <button key={n} type="button" onClick={() => set(x.id, { intensity: n })} aria-label={`${n}`}
-                      className={`h-7 rounded text-[11px] font-semibold text-white ${x.intensity === n ? "ring-2 ring-ink" : "opacity-50"}`}
+                      className={`h-11 rounded-md text-xs font-semibold text-white ${x.intensity === n ? "ring-2 ring-ink" : "opacity-50"}`}
                       style={{ background: painColor(n) }}>{n}</button>
                   ))}
                 </div>
@@ -73,10 +73,10 @@ export function ProgressButtons({ name, defaultValue }: { name: string; defaultV
     <fieldset className="space-y-1">
       <legend className="label">Como o paciente está em relação à última aula?</legend>
       <input type="hidden" name={name} value={v} />
-      <div className="grid grid-cols-4 gap-1">
+      <div className="grid grid-cols-4 gap-1.5">
         {PROGRESS.map(([id, l, e, c]) => (
           <button key={id} type="button" aria-pressed={v === id} onClick={() => setV(v === id ? "" : id)}
-            className={`rounded-xl border py-2 text-xs font-medium transition ${v === id ? "text-white" : "border-line bg-card"}`}
+            className={`rounded-2xl border py-3 text-xs font-medium transition ${v === id ? "text-white" : "border-line bg-card"}`}
             style={v === id ? { background: c, borderColor: c } : undefined}>
             <span className="block text-xl" aria-hidden>{e}</span>{l}
           </button>

@@ -55,14 +55,14 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
   const pct = Math.round(((i + 1) / steps.length) * 100);
 
   return (
-    <div className="space-y-4">
-      <header className="space-y-2">
-        <p className="text-xs tracking-widest text-accent font-semibold">MINI ANAMNESE · ETAPA {i + 1} DE {steps.length}</p>
-        <div className="h-2 rounded-full bg-brand-soft overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso">
-          <div className="h-full bg-gradient-to-r from-brand to-accent transition-all duration-500" style={{ width: `${pct}%` }} />
+    <div className="space-y-6">
+      <header className="space-y-3">
+        <p className="flex justify-between"><span className="eyebrow">Mini anamnese</span><span className="text-xs text-muted">Etapa {i + 1} de {steps.length}</span></p>
+        <div className="h-1.5 rounded-full bg-[#dbe5f1] overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso">
+          <div className="h-full bg-gradient-to-r from-brand via-[#7f8f88] to-gold transition-all duration-500" style={{ width: `${pct}%` }} />
         </div>
         <div className="flex items-center justify-between">
-          <h1 className="font-serif text-2xl leading-tight">{TITLES[step]}</h1>
+          <h1 className="font-serif text-4xl leading-[1.08]">{TITLES[step]}</h1>
         </div>
         <p className="text-xs text-muted flex items-center gap-1" aria-live="polite">
           <Cloud size={13} aria-hidden />
@@ -73,10 +73,10 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
       {step === "regioes" && <Regions a={a} up={up} />}
       {step === "intensidade" && <Intensity a={a} up={up} />}
       {step === "quando" && (
-        <div className="space-y-5">
+        <div className="space-y-8">
           <Multi options={WHEN} value={a.when} onChange={(when) => up({ when })} />
           {a.when?.includes("outros") && <Other v={a.when_other} on={(when_other) => up({ when_other })} ph="Em que outras situações?" />}
-          <div className="space-y-2">
+          <div className="space-y-3">
             <h2 className="font-serif text-xl">Há quanto tempo sente esses sintomas?</h2>
             <Single options={DURATION} value={a.duration} onChange={(duration) => up({ duration })} />
           </div>
@@ -89,9 +89,9 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
         </div>
       )}
       {step === "saude" && (
-        <div className="space-y-5">
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Você tem alguma destas condições?</p>
+        <div className="space-y-8">
+          <div className="space-y-3">
+            <p className="font-serif text-xl leading-snug">Você tem alguma destas condições?</p>
             <Multi options={CONDITIONS} value={a.conditions} onChange={(v) => {
               const prev = a.conditions ?? [];
               const conditions = v.includes("nenhuma") && !prev.includes("nenhuma") ? ["nenhuma"] : v.filter((x) => x !== "nenhuma" || v.length === 1);
@@ -99,14 +99,14 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
             }} />
             {a.conditions?.includes("outros") && <Other v={a.conditions_other} on={(conditions_other) => up({ conditions_other })} ph="Quais outras condições?" />}
           </div>
-          <div className="space-y-2">
-            <p className="text-sm font-medium">Você está liberado(a) pelo seu médico para praticar atividade física?</p>
+          <div className="space-y-3">
+            <p className="font-serif text-xl leading-snug">Você está liberado(a) pelo seu médico para praticar atividade física?</p>
             <Single options={CLEARANCE} value={a.clearance} onChange={(clearance) => up({ clearance })} />
             {a.clearance === "nao" && <p className="text-xs text-danger">Sem problema: a fisioterapeuta vai conversar com você antes das aulas.</p>}
           </div>
           {([["Atividade física", ACTIVITY, "activity"], ["Sono", SLEEP, "sleep"], ["Cigarro", SMOKER, "smoker"], ["No dia a dia / trabalho", WORK, "work"]] as const).map(([t, opts, k]) => (
-            <div key={k} className="space-y-2">
-              <p className="text-sm font-medium">{t}</p>
+            <div key={k} className="space-y-3">
+              <p className="font-serif text-xl leading-snug">{t}</p>
               <Single options={opts} value={a[k]} onChange={(v) => up({ [k]: v })} />
             </div>
           ))}
@@ -121,9 +121,9 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
       )}
       {step === "revisao" && <Review a={a} consent={consent} setConsent={(v) => { setErr(null); setConsent(v); }} goTo={(s) => setI(steps.indexOf(s as never))} />}
 
-      {err && <p className="card border-danger text-sm text-danger" role="alert">{err}</p>}
+      {err && <p className="card border-danger/50 bg-[#fdf3f1] text-sm text-danger" role="alert">{err}</p>}
 
-      <div className="sticky bottom-20 md:bottom-4 z-10 flex gap-2 bg-bg/90 backdrop-blur py-2">
+      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-5 flex gap-2.5 border-t border-line bg-bg/90 px-5 py-3 backdrop-blur-lg md:bottom-0">
         {i > 0 && <button type="button" className="btn-soft flex-1" onClick={back}><ChevronLeft size={18} aria-hidden /> Voltar</button>}
         {step !== "revisao"
           ? <button type="button" className="btn-primary flex-[2]" onClick={next}>Continuar <ChevronRight size={18} aria-hidden /></button>
@@ -136,21 +136,21 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
 function Chip({ on, onClick, children, className = "" }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
   return (
     <button type="button" aria-pressed={on} onClick={onClick}
-      className={`min-h-11 rounded-xl border px-3 py-2 text-sm text-left transition active:scale-[.98] focus-visible:outline-2 focus-visible:outline-brand ${on ? "bg-brand text-brand-ink border-brand shadow-sm" : "bg-card border-line"} ${className}`}>
+      className={`min-h-13 rounded-2xl border px-4 py-2.5 text-[.95rem] leading-snug text-left transition active:scale-[.98] focus-visible:outline-2 focus-visible:outline-brand ${on ? "border-brand bg-brand text-brand-ink shadow-[0_8px_18px_-10px_rgba(27,61,105,.7)]" : "bg-card border-line"} ${className}`}>
       {on && <Check size={14} className="inline -mt-0.5 mr-1" aria-hidden />}{children}
     </button>
   );
 }
 function Multi({ options, value = [], onChange }: { options: readonly (readonly [string, string])[]; value?: string[]; onChange: (v: string[]) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2.5">
       {options.map(([id, l]) => <Chip key={id} on={value.includes(id)} onClick={() => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])}>{l}</Chip>)}
     </div>
   );
 }
 function Single({ options, value, onChange }: { options: readonly (readonly [string, string])[]; value?: string; onChange: (v: string) => void }) {
   return (
-    <div className="grid grid-cols-2 gap-2" role="radiogroup">
+    <div className="grid grid-cols-2 gap-2.5" role="radiogroup">
       {options.map(([id, l]) => <Chip key={id} on={value === id} onClick={() => onChange(id)}>{l}</Chip>)}
     </div>
   );
@@ -176,14 +176,14 @@ function Regions({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) 
         <div className="flex gap-1 justify-center" role="radiogroup" aria-label="Boneco">
           {([["F", "Feminino"], ["M", "Masculino"]] as const).map(([v, l]) => (
             <button key={v} type="button" role="radio" aria-checked={(a.body ?? "F") === v} onClick={() => up({ body: v })}
-              className={`h-8 px-3 rounded-full text-xs border ${(a.body ?? "F") === v ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"}`}>{l}</button>
+              className={`h-11 px-5 rounded-full text-sm border ${(a.body ?? "F") === v ? "bg-brand text-brand-ink border-brand" : "bg-card border-line"}`}>{l}</button>
           ))}
         </div>
         <div className="card p-2"><BodyMap regions={regions} onChange={set} sex={a.body} /></div>
       </>}
       <Chip className="w-full" on={!!a.no_pain} onClick={() => up({ no_pain: !a.no_pain, regions: [] })}>Não sinto dores</Chip>
       {!a.no_pain && (
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           {REGIONS.map((r) => <Chip key={r.id} on={regions.some((x) => x.id === r.id)} onClick={() => toggle(r.id)}>{r.label}</Chip>)}
         </div>
       )}
@@ -192,7 +192,7 @@ function Regions({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) 
       )}
       {regions.filter((r) => isSided(r.id)).length > 0 && (
         <div className="card space-y-3">
-          <p className="text-sm font-medium">Qual lado?</p>
+          <p className="font-serif text-xl leading-snug">Qual lado?</p>
           {regions.filter((r) => isSided(r.id)).map((r) => (
             <div key={r.id} className="flex items-center gap-2">
               <span className="text-sm w-24 shrink-0">{regionLabel(r.id)}</span>
@@ -242,10 +242,10 @@ function History({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) 
     <div className="space-y-3">
       {HISTORY.map(([k, q]) => (
         <div key={k} className="card space-y-2">
-          <p className="text-sm font-medium">{q}</p>
+          <p className="font-serif text-xl leading-snug">{q}</p>
           <div className="grid grid-cols-3 gap-1">
             {(Object.keys(HISTORY_ANSWER) as (keyof typeof HISTORY_ANSWER)[]).map((v) => (
-              <Chip key={v} on={h[k]?.answer === v} onClick={() => set(k, { answer: v })} className="text-center text-xs px-1">{v === "prefiro" ? "Prefiro falar com a fisio" : HISTORY_ANSWER[v]}</Chip>
+              <Chip key={v} on={h[k]?.answer === v} onClick={() => set(k, { answer: v })} className="text-center text-sm px-1">{v === "prefiro" ? "Falar com a fisio" : HISTORY_ANSWER[v]}</Chip>
             ))}
           </div>
           {h[k]?.answer === "sim" && <Other v={h[k]?.detail} on={(detail) => set(k, { detail })} ph="Conte um pouco mais (opcional)" />}
@@ -257,8 +257,8 @@ function History({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) 
 
 function Row({ t, s, goTo, children }: { t: string; s: StepId; goTo: (s: StepId) => void; children: React.ReactNode }) {
   return (
-    <div className="py-2 border-b border-line last:border-0">
-      <div className="flex justify-between gap-2"><p className="text-xs text-muted">{t}</p><button type="button" className="text-xs text-brand" onClick={() => goTo(s)}>Editar</button></div>
+    <div className="py-3.5 border-b border-line last:border-0">
+      <div className="flex justify-between gap-2"><p className="text-xs text-muted">{t}</p><button type="button" className="-my-3 min-h-11 px-1 text-sm font-medium text-brand" onClick={() => goTo(s)}>Editar</button></div>
       <div className="text-sm">{children}</div>
     </div>
   );
