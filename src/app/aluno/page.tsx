@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { Bell, CalendarDays, CalendarPlus, Check, ListChecks, Sparkles } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
@@ -47,7 +48,7 @@ export default async function AlunoHome() {
 
       <section className="card-hero p-0" aria-label="Sua próxima aula">
         <div className="relative h-48 overflow-hidden [mask-image:linear-gradient(#000_45%,transparent)]" aria-hidden>
-          <div className="absolute inset-0 bg-cover sz-kenburns" style={{ backgroundImage: "url(/brand/reformer.jpg)", backgroundPosition: "50% 60%" }} />
+          <div className="absolute inset-0 bg-cover sz-kenburns" style={{ backgroundImage: "url(/brand/fotos/recepcao.jpg)", backgroundPosition: "50% 70%" }} />
         </div>
         <div className="relative -mt-9 px-6 pb-6">
           {next ? (
@@ -133,6 +134,11 @@ export default async function AlunoHome() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="card flex items-center gap-5" aria-label="Sua fisioterapeuta">
+        <Image src="/brand/fotos/sara-rosto.jpg" alt="Sara Zorzi" width={560} height={560} className="size-24 shrink-0 rounded-full object-cover ring-2 ring-gold ring-offset-4 ring-offset-card" />
+        <div className="min-w-0"><p className="eyebrow">Quem cuida de você</p><p className="mt-1.5 font-serif text-3xl leading-tight">Sara Zorzi</p><p className="text-sm text-muted">Fisioterapeuta</p></div>
       </section>
 
       <ul className="card divide-y divide-line p-0">
