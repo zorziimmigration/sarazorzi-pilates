@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, Megaphone, NotebookPen, Trash2, UserPlus } from "lucide-react";
+import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, ClipboardList, Megaphone, NotebookPen, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDays, shortDate } from "@/lib/format";
+import { risksByClient } from "@/lib/risk";
 import { reevalDue } from "@/lib/clinical";
 import { Avatar, PageHeader, SeatDots, SectionTitle } from "@/components/ui";
 import { markAllAlertsRead, postAnnouncement, deleteAnnouncement } from "./alerts-actions";
@@ -13,7 +14,7 @@ export default async function Central() {
   const now = nowHHMM(requestTime);
   const [{ data: avail }, { data: books }, { data: s }, { data: clients }, { data: cancels }] = await Promise.all([
     sb.rpc("availability", { p_from: today, p_to: today }),
-    sb.from("bookings").select("start_time, status, clients(full_name, email)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
+    sb.from("bookings").select("client_id, start_time, status, clients(full_name, email)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
     sb.from("settings").select("class_minutes").single(),
     sb.from("clients").select("full_name, birth_date, status"),
     sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
@@ -54,6 +55,9 @@ export default async function Central() {
     ...((cancels?.length ?? 0) > 0 ? [{ icon: AlertCircle, t: cancels!.length === 1 ? "1 cancelamento recente" : `${cancels!.length} cancelamentos recentes`, d: "Nos últimos 2 dias. Vagas liberadas na agenda." }] : []),
   ];
 
+  const risks = await risksByClient(sb, (books ?? []).map((b) => b.client_id));
+  const careful = (books ?? []).filter((b) => risks[b.client_id]?.length && endTime(b.start_time, minutes) > now && ["agendado", "confirmado", "presente", "reposicao"].includes(b.status))
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
   const nextNames = next ? names(next.start_time) : [];
   const alertItem = (a: NonNullable<typeof alerts>[number]) => (
     <li key={a.id}>
@@ -81,6 +85,14 @@ export default async function Central() {
   return (
     <div className="space-y-7">
       <PageHeader eyebrow={longDate(today)} title={`${greeting(requestTime)}, Sara`} />
+
+      {careful.length > 0 && (
+        <section className="rounded-3xl border border-danger/45 bg-[#fdf3f1] py-4" aria-label="Atenção antes da aula">
+          <h2 className="flex items-center gap-2.5 px-5 font-serif text-xl text-danger"><ShieldAlert size={21} aria-hidden /> Atenção antes da aula</h2>
+          <ul className="mt-1 divide-y divide-danger/15">{careful.map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string }; return (
+            <li key={b.client_id + b.start_time}><Link href={`/master/ficha/${b.client_id}?aba=aluno`} className="flex min-h-14 items-center gap-3 px-5 py-2.5"><span className="w-14 shrink-0 font-serif text-xl">{hhmm(b.start_time)}</span><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c?.full_name || c?.email}</span><span className="block text-sm leading-snug">{risks[b.client_id].join(", ")}</span></span><ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden /></Link></li>); })}</ul>
+        </section>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
         <section className="card-hero flex flex-col" aria-label="Próxima turma">
@@ -141,10 +153,11 @@ export default async function Central() {
         </section>
       </div>
 
-      <nav className="grid grid-cols-3 gap-3" aria-label="Ações rápidas">
+      <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Ações rápidas">
         <Quick href="/master/agenda" icon={CalendarPlus} l="Agendar" />
         <Quick href="/master/alunos?novo=1" icon={UserPlus} l="Novo aluno" />
         <Quick href="/master/agenda" icon={ClipboardCheck} l="Presença" />
+        <Quick href="/master/anamneses" icon={ClipboardList} l="Anamneses" />
       </nav>
 
       <div className="grid items-start gap-7 lg:grid-cols-2">

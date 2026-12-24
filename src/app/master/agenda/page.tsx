@@ -4,6 +4,7 @@ import { requireRole } from "@/lib/supabase/server";
 import { todayISO, addDays, mondayOf, longDate, weekdayShort, dayNum, hhmm, monthYear, firstName, shortDate } from "@/lib/format";
 import { bookingStatus, isCanceled, serviceColor, STATUS_BG, STATUS_LEGEND, CLOSURE_KINDS, WEEKDAYS, type Booking, type Closure } from "@/lib/studio";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
+import { risksByClient } from "@/lib/risk";
 import { SlotCard } from "./slot-card";
 import { ClosedSlots } from "./closed-slots";
 import { SessionForm } from "./session-form";
@@ -78,6 +79,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
       sb.from("studio_services").select("id, name").eq("active", true).eq("kind", "servico").eq("bookable", true).order("sort"),
       sb.from("waitlist").select("start_time, clients(full_name, email)").eq("class_date", d).order("created_at"),
     ]);
+    const risks = await risksByClient(sb, books.map((b) => b.client_id));
     const people = (clients ?? []).map((c) => ({ id: c.id as string, name: (c.full_name || c.email) as string }));
     const closure = closureOn(d);
     const slots = avail.map((a) => hhmm(a.start_time));
@@ -105,7 +107,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
                 const t = hhmm(a.start_time);
                 const ov = (ovs ?? []).find((o) => o.start_time && hhmm(o.start_time) === t);
                 return <SlotCard key={d + t} date={d} time={t} capacity={a.capacity} booked={a.booked} kind={a.kind} closed={!!closure?.blocks} open={a.open} weekday={WEEKDAYS[isoWeekday(d)]}
-                  bookings={books.filter((b) => hhmm(b.start_time) === t).map((b) => ({ id: b.id, clientId: b.client_id, name: nameOf(b.clients), phone: b.clients?.phone ?? null, status: b.status, is_makeup: b.is_makeup, cancel_kind: b.cancel_kind, fixed: !!b.schedule_id, from: b.original_date ? `${shortDate(b.original_date).slice(0, 5)} às ${hhmm(b.original_time!)}` : null }))}
+                  bookings={books.filter((b) => hhmm(b.start_time) === t).map((b) => ({ id: b.id, clientId: b.client_id, risks: risks[b.client_id] ?? [], name: nameOf(b.clients), phone: b.clients?.phone ?? null, status: b.status, is_makeup: b.is_makeup, cancel_kind: b.cancel_kind, fixed: !!b.schedule_id, from: b.original_date ? `${shortDate(b.original_date).slice(0, 5)} às ${hhmm(b.original_time!)}` : null }))}
                   clients={people} blocked={!!ov?.blocked} reason={ov?.reason ?? null} custom={!!ov && !ov.blocked && (ov.capacity != null || ov.kind != null)} past={d < today}
                   waiting={(wait ?? []).filter((w) => hhmm(w.start_time) === t).map((w) => nameOf(w.clients as unknown as { full_name: string | null; email: string }))} />;
               })}

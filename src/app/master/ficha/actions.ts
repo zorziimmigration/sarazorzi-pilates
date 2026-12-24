@@ -1,8 +1,10 @@
 "use server";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/supabase/server";
+import { STEPS, type AssessmentData } from "@/lib/assessment";
 import { smartSummary } from "@/lib/clinical";
-import { REGIONS, regionLabel, type RegionAnswer } from "@/lib/intake";
+import { REGIONS, type RegionAnswer } from "@/lib/intake";
 
 const IDS = new Set(REGIONS.map((r) => r.id));
 function regionsFrom(fd: FormData, k: string): RegionAnswer[] {
@@ -26,34 +28,27 @@ const pain = (fd: FormData, k: string) => {
   return Number.isInteger(n) && n >= 0 && n <= 10 ? n : null;
 };
 
-export async function saveAnamnesis(_: unknown, fd: FormData) {
-  const { sb, user } = await requireRole("master");
-  const client_id = String(fd.get("client_id") ?? "");
-  const re = Number(fd.get("reevaluation_days") || 60);
-  const row = {
-    client_id,
-    chief_complaint: txt(fd, "chief_complaint"),
-    injuries: txt(fd, "injuries"),
-    conditions: txt(fd, "conditions"),
-    medications: txt(fd, "medications"),
-    pain_level: pain(fd, "pain_level"),
-    pain_map: regionsFrom(fd, "pain_map"),
-    pain_areas: regionsFrom(fd, "pain_map").map((r) => regionLabel(r.id)),
-    posture_notes: txt(fd, "posture_notes"),
-    goals: txt(fd, "goals"),
-    medical_clearance: fd.get("medical_clearance") === "on",
-    clearance_notes: txt(fd, "clearance_notes"),
-    health_consent: fd.get("health_consent") === "on",
-    evaluated_on: String(fd.get("evaluated_on") || "") || undefined,
-    reevaluation_days: re >= 7 && re <= 365 ? re : 60,
-    student_goal_note: txt(fd, "student_goal_note"),
-    updated_by: user.id,
-    updated_at: new Date().toISOString(),
-  };
-  const { error } = await sb.from("clinical_anamnesis").upsert(row);
-  if (error) return { error: ["42P01", "PGRST205"].includes(error.code) ? "A ficha clínica ainda não foi ativada no banco (migração 0010)." : "Não foi possível salvar a anamnese." };
-  revalidatePath(`/master/ficha/${client_id}`);
-  return { ok: true, at: Date.now() };
+/** Guarda o rascunho da avaliação. Um por aluno; a assinada nunca é alterada (RLS). */
+export async function saveAssessmentDraft(clientId: string, data: AssessmentData, step: number) {
+  const { sb } = await requireRole("master");
+  const row = { data, step: Math.max(0, Math.min(STEPS.length - 1, step | 0)), updated_at: new Date().toISOString() };
+  const { data: hit, error } = await sb.from("clinical_assessments").update(row).eq("client_id", clientId).eq("status", "draft").select("id");
+  if (error) return { error: "Não foi possível salvar agora." };
+  if (!hit.length) {
+    const { error: e } = await sb.from("clinical_assessments").insert({ client_id: clientId, ...row });
+    if (e) return { error: "Não foi possível salvar agora." };
+  }
+  return { ok: true };
+}
+
+export async function signAssessment(clientId: string, data: AssessmentData, sign: { name: string; crefito: string; path: string }) {
+  const { sb } = await requireRole("master");
+  const draft = await saveAssessmentDraft(clientId, data, STEPS.length - 1);
+  if (draft.error) return { error: draft.error };
+  const { error } = await sb.rpc("sign_assessment", { p_client: clientId, p_data: data, p_name: sign.name, p_crefito: sign.crefito, p_signature: sign.path });
+  if (error) return { error: error.message.startsWith("FICHA: ") ? error.message.slice(7) : "Não foi possível assinar. Tente novamente." };
+  revalidatePath("/master", "layout");
+  redirect(`/master/ficha/${clientId}`);
 }
 
 export async function saveEvolution(_: unknown, fd: FormData) {

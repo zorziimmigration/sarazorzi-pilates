@@ -1,7 +1,7 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { Check, X, Lock, UserPlus, SlidersHorizontal, ChevronDown, MessageCircle, Repeat, Clock } from "lucide-react";
+import { Check, X, Lock, UserPlus, SlidersHorizontal, ChevronDown, MessageCircle, Repeat, ShieldAlert, Clock } from "lucide-react";
 import { waLink, absenceText } from "@/lib/wa";
 import { todayISO } from "@/lib/format";
 import { bookingStatus, isCanceled, STATUS_BG } from "@/lib/studio";
@@ -9,7 +9,7 @@ import { SlotToggle } from "./closed-slots";
 import { Avatar, Pill, SeatDots } from "@/components/ui";
 import { bookFor, bookWeeklyFor, setAttendance, cancelWith, restoreBooking, rescheduleFor, blockSlot, unblockSlot, setSlotOptions } from "../actions";
 
-type Bk = { id: string; clientId: string; status: string; name: string; phone: string | null; is_makeup?: boolean | null; cancel_kind?: string | null; fixed: boolean; from: string | null };
+type Bk = { id: string; clientId: string; risks: string[]; status: string; name: string; phone: string | null; is_makeup?: boolean | null; cancel_kind?: string | null; fixed: boolean; from: string | null };
 type Res = { error?: string; message?: string };
 
 export function SlotCard({ date, time, capacity, booked, kind, bookings, clients, blocked, reason, custom, past, closed, waiting, open: slotOpen, weekday }: {
@@ -111,6 +111,7 @@ export function SlotCard({ date, time, capacity, booked, kind, bookings, clients
                   <button aria-label={`Falta sem aviso: ${b.name}`} aria-pressed={b.status === "falta"} disabled={pending} className={`btn size-11 px-0 ${b.status === "falta" ? "bg-st-falta text-white" : "border border-line text-st-falta"}`} onClick={() => run(() => setAttendance(b.id, b.status === "falta" ? "agendado" : "falta"))}><X size={18} /></button>
                 </div>
                 {b.status === "falta" && <a href={waLink(b.phone, absenceText(b.name, date, todayISO()))} target="_blank" rel="noopener noreferrer" className="mb-3 ml-[3.9rem] inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[#1f7a45] px-4 text-sm font-medium text-white"><MessageCircle size={15} aria-hidden /> Chamar no WhatsApp</a>}
+                {b.risks.length > 0 && !past && <Link href={`/master/ficha/${b.clientId}?aba=aluno`} className="mx-4 mb-2.5 flex min-h-11 items-center gap-2 rounded-xl bg-[#fdf3f1] px-3 py-2 text-sm leading-snug text-danger"><ShieldAlert size={17} className="shrink-0" aria-hidden /><span><span className="sr-only">Atenção: </span>{b.risks.join(", ")}</span></Link>}
                 {isOpen && (
                   <div className="space-y-3 bg-bg/60 px-5 py-4">
                     {b.from && <p className="text-sm text-muted">Remarcada: a aula original era {b.from}.</p>}

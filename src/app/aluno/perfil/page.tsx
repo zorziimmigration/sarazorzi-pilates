@@ -3,7 +3,7 @@ import { ProfileForm } from "./profile-form";
 import { ContactForm } from "./contact-form";
 import { PushToggle } from "@/components/push-toggle";
 import { Avatar, LinkRow } from "@/components/ui";
-import { FileSignature, History, LogOut, ShieldCheck, Wallet } from "lucide-react";
+import { ClipboardList, FileSignature, History, LogOut, ShieldCheck, Wallet } from "lucide-react";
 import { InstallHint } from "@/components/install-hint";
 
 export default async function Perfil() {
@@ -18,6 +18,7 @@ export default async function Perfil() {
       </header>
       <ul className="card divide-y divide-line p-0">
         <LinkRow href="/aluno/aulas" icon={<History />} title="Minhas aulas" sub="Histórico e reposições" />
+        <LinkRow href="/aluno/anamnese" icon={<ClipboardList />} title="Minha anamnese" sub="Saúde, dores e mapa corporal" />
         <LinkRow href="/aluno/pagamentos" icon={<Wallet />} title="Pagamentos" sub="Mensalidades e vencimentos" />
         <LinkRow href="/aluno/termo" icon={<FileSignature />} title="Contrato e regras" sub="Leia, assine e baixe sua cópia" />
       </ul>

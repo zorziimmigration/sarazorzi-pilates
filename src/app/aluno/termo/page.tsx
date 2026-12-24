@@ -1,9 +1,10 @@
 import { FileSignature } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
+import { SignatureView } from "@/components/signature-view";
 import { TermText } from "@/components/term-text";
 import { ContractPdfButton } from "@/components/contract-pdf-button";
-import { fillContract, SIGNED_SELECT, SIGN_H, SIGN_W, signerOf, type ContractData, type Signed } from "@/lib/contract";
+import { fillContract, SIGNED_SELECT, signerOf, type ContractData, type Signed } from "@/lib/contract";
 import { dateTimeBR } from "@/lib/studio";
 import { SignForm } from "./sign-form";
 
@@ -23,9 +24,7 @@ export default async function Termo() {
       <PageHeader title={current ? "Seu contrato" : "Leia e assine"} sub={current ? `Assinado em ${dateTimeBR(current.accepted_at)}` : signed.length ? term.change_note || "O contrato foi atualizado e precisa de uma nova assinatura." : "Leva poucos minutos. Depois, sua agenda é liberada."} />
       {current && (
         <section className="card space-y-4">
-          <svg viewBox={`0 0 ${SIGN_W} ${SIGN_H}`} className="h-28 w-full" role="img" aria-label={`Assinatura de ${current.signer_name}`}><path d={current.signature} fill="none" stroke="var(--brand-deep)" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" /></svg>
-          <div className="gold-rule" aria-hidden />
-          <p className="text-center font-medium">{current.signer_name}{current.is_guardian && ", responsável legal"}</p>
+          <SignatureView path={current.signature} name={current.signer_name} guardian={current.is_guardian} />
           <ContractPdfButton term={term} signed={current} label="Baixar contrato assinado" className="btn-primary w-full" />
         </section>
       )}

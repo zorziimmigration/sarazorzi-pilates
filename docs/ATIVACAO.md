@@ -8,6 +8,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
    - `supabase/migrations/0017_cadastro_termo_servicos.sql`
    - `supabase/migrations/0018_notificacoes_celular.sql`
    - `supabase/migrations/0019_horarios_emendas_vitrine.sql`
+   - `supabase/migrations/0020_anamnese_assinada.sql`
 3. **Publicação.** Junte o pull request na branch `chatgpt/financeiro-dre`.
 4. **E-mail de login.** Em Authentication → Emails, cole `supabase/templates/login.html` em **Magic Link** e em **Confirm signup** (alunos novos recebem o segundo). Assunto nos dois: `Seu acesso ao Studio Sara Zorzi`. O logotipo usa a Site URL de Authentication → URL Configuration, que deve ser o endereço publicado.
 5. **Notificações no celular.** Em Gestão, toque em **Ligar notificações** e depois ative no próprio aparelho. No iPhone, o app precisa estar na Tela de Início. Se a tela disser que o envio automático não está ativo, habilite as extensões `pg_cron` e `pg_net` em Database → Extensions e rode de novo apenas o bloco de agendamento no fim da 0018.
@@ -16,6 +17,9 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
 8. **Mensalidades.** Os avisos de vencimento dependem das mensalidades geradas no Financeiro a cada mês.
 
 ## Regras aplicadas
+- Anamnese do aluno: etapas curtas, por toque, com assinatura, data e hora. Quem respondeu antes assina em Perfil, Minha anamnese, sem responder de novo. Para receber as perguntas novas de um aluno antigo, a Sara toca em Pedir reavaliação.
+- Avaliação da Sara: uma por data, assinada com CREFITO. Depois de assinada não muda; uma nova avaliação aparece comparada com a primeira. O aluno vê apenas o objetivo que ela escrever para ele.
+- Alerta antes da aula: sinais ao esforço, falta de liberação médica, marca-passo, problema cardíaco, alergia a látex, gestação e restrição médica aparecem no Início, na Agenda e na página do aluno. É autodeclarado, não é diagnóstico.
 - Desmarcar ou remarcar até 2h antes. Dentro do prazo gera reposição; depois, não.
 - Reposições sem limite mensal e sem prazo. Os dois limites podem ser ligados em Gestão → Estúdio e reposições.
 - Feriado fecha a agenda e, por padrão, não gera reposição. A escolha é por data.
