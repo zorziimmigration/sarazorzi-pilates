@@ -9,7 +9,7 @@ export async function sendCode(email: string) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) return { error: "Digite um e-mail válido." };
   const sb = await supabaseServer();
   const { data: ok } = await sb.rpc("email_is_authorized", { p_email: clean });
-  if (!ok) return { error: "Este e-mail ainda não foi cadastrado pelo estúdio. Fale com a Sarah para liberar seu acesso." };
+  if (!ok) return { error: "Este e-mail ainda não foi cadastrado pelo estúdio. Fale com a Sara para liberar seu acesso." };
   // fluxo "implicit": o link funciona em qualquer navegador/aparelho (não depende de cookie do pedido)
   const cfg = supabaseConfig();
   const mailer = createClient(cfg.url, cfg.key, { auth: { flowType: "implicit", persistSession: false, autoRefreshToken: false } });

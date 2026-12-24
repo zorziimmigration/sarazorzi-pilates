@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { CalendarDays, ClipboardList, FileSignature, History, Repeat, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, hhmm, longDate, shortDate, monthYear, brl, addDays } from "@/lib/format";
-import { bookingStatus, creditOrigin, creditStatus, CREDIT_SELECT, dateTimeBR, PAY_METHOD, PAY_STATUS, scheduleLabel, STATUS_BG, type Booking, type Credit } from "@/lib/studio";
+import { bookingStatus, CLIENT_STATUS, creditOrigin, creditStatus, CREDIT_SELECT, dateTimeBR, PAY_METHOD, PAY_STATUS, scheduleLabel, STATUS_BG, type Booking, type Credit } from "@/lib/studio";
 import { SIGNED_SELECT, cpfMask, type Signed } from "@/lib/contract";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ContractPdfButton } from "@/components/contract-pdf-button";
 import { Avatar, EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
-import { ClientForm, STATUS, type Client } from "../client-form";
+import { ClientForm, type Client } from "../client-form";
 import { grantMakeup } from "../actions";
 import { ScheduleEditor } from "./schedule-editor";
 import { ClientActions, ContractFile, InviteButton, RenewButton, RevokeButton } from "./client-tools";
@@ -161,7 +161,7 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
       <header className="flex items-center gap-4">
         <Avatar name={c.full_name || c.email} size="lg" />
         <div className="min-w-0 flex-1"><h1 className="font-serif text-3xl leading-tight">{c.full_name || c.email}</h1>
-          <p className="mt-1.5 flex flex-wrap gap-1.5"><Pill tone={c.status === "ativo" ? "ok" : "gold"}>{STATUS.find(([k]) => k === c.status)?.[1] ?? c.status}</Pill>{c.weekly_sessions && <Pill tone="brand">{c.weekly_sessions}x por semana</Pill>}{!c.user_id && c.access_enabled && <Pill>Ainda não entrou no app</Pill>}{!c.access_enabled && <Pill tone="danger">Sem acesso ao app</Pill>}</p></div>
+          <p className="mt-1.5 flex flex-wrap gap-1.5"><Pill tone={c.status === "ativo" ? "ok" : "gold"}>{CLIENT_STATUS.find(([k]) => k === c.status)?.[1] ?? c.status}</Pill>{c.weekly_sessions && <Pill tone="brand">{c.weekly_sessions}x por semana</Pill>}{!c.user_id && c.access_enabled && <Pill>Ainda não entrou no app</Pill>}{!c.access_enabled && <Pill tone="danger">Sem acesso ao app</Pill>}</p></div>
       </header>
       {(sp.novo || !c.user_id) && c.access_enabled && <InviteButton name={c.full_name} email={c.email} phone={c.phone} />}
       <nav aria-label="Áreas do aluno" className="-mx-5 overflow-x-auto px-5 md:mx-0 md:px-0"><div className="seg min-w-max" role="tablist">{TABS.map(([k, l]) => <Link key={k} role="tab" aria-selected={tab === k} href={`/master/alunos/${id}?aba=${k}`} scroll={false} className="seg-item whitespace-nowrap">{l}</Link>)}</div></nav>

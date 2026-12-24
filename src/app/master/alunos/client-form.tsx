@@ -3,6 +3,7 @@ import { useState } from "react";
 import { saveClient } from "./actions";
 import { ActionForm, Submit } from "@/components/action-form";
 import { brl } from "@/lib/format";
+import { CLIENT_STATUS } from "@/lib/studio";
 
 export type Client = {
   id: string; email: string; full_name: string | null; phone: string | null; birth_date: string | null; sex?: string | null; monthly_fee_cents: number | null; weekly_sessions: number | null;
@@ -46,7 +47,7 @@ export function ClientForm({ c, plans, today, onClose }: { c: Client | null; pla
         {price != null && fee !== money(price) && <p className="text-xs text-muted">Diferente do valor do plano, {brl(price)}.</p>}
         <div className="grid grid-cols-2 gap-3">
           <F l="Início no estúdio" n="joined_on" type="date" d={c?.joined_on ?? today} />
-          {c && <div><label className="label" htmlFor="status">Situação</label><select id="status" name="status" className="input" defaultValue={c.status}>{STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>}
+          {c && <div><label className="label" htmlFor="status">Situação</label><select id="status" name="status" className="input" defaultValue={c.status}>{CLIENT_STATUS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>}
         </div>
       </Block>
       <Block title="Só para a administração">
@@ -57,7 +58,6 @@ export function ClientForm({ c, plans, today, onClose }: { c: Client | null; pla
     </ActionForm>
   );
 }
-export const STATUS: [string, string][] = [["convidado", "Convidado"], ["experimental", "Experimental"], ["ativo", "Ativo"], ["pausado", "Pausado"], ["inativo", "Inativo"], ["cancelado", "Contrato encerrado"]];
 
 function Block({ title, children }: { title: string; children: React.ReactNode }) {
   return <section className="card space-y-4"><h2 className="font-serif text-2xl">{title}</h2>{children}</section>;

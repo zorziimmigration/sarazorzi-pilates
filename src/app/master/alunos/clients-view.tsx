@@ -2,13 +2,14 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Cake, ChevronRight, QrCode, Search, UserPlus, Users } from "lucide-react";
-import { ClientForm, STATUS, type Client, type Plan } from "./client-form";
+import { ClientForm, type Client, type Plan } from "./client-form";
 import { Avatar, EmptyState, PageHeader, Pill } from "@/components/ui";
 import { shortDate, hhmm } from "@/lib/format";
+import { CLIENT_STATUS } from "@/lib/studio";
 import { waLink } from "@/lib/wa";
 
 export type Item = Pick<Client, "id" | "email" | "full_name" | "phone" | "status" | "access_enabled" | "user_id" | "weekly_sessions"> & { next: string | null; signed: boolean };
-const LABEL = Object.fromEntries(STATUS);
+const LABEL = Object.fromEntries(CLIENT_STATUS);
 const ENDED = ["inativo", "cancelado"];
 
 export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, openNew, hasTerm }: {

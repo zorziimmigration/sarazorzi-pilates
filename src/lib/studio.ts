@@ -90,3 +90,4 @@ export const scheduleLabel = (s: { weekday: number; start_time: string }) => `${
 export const dateTimeBR = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(",", " às");
 export const mapsLink = (address?: string | null, url?: string | null) => url || (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null);
+export const CLIENT_STATUS: [string, string][] = [["convidado", "Convidado"], ["experimental", "Experimental"], ["ativo", "Ativo"], ["pausado", "Pausado"], ["inativo", "Inativo"], ["cancelado", "Contrato encerrado"]];

@@ -13,5 +13,5 @@ export function ReportTools({ rows, month }: { rows: ReportRow[]; month: string 
     const a = document.createElement("a"); a.href = url; a.download = `relatorio-sara-zorzi-${month}.csv`; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
-  return <div className="flex gap-2 print:hidden"><button className="btn-soft flex-1" onClick={csv}><FileSpreadsheet size={18} aria-hidden /> Planilha</button><button className="btn-soft flex-1" onClick={() => window.print()}><Printer size={18} aria-hidden /> Imprimir ou PDF</button></div>;
+  return <div className="flex gap-2 print:hidden"><button className="btn-soft flex-1" onClick={csv}><FileSpreadsheet size={18} aria-hidden /> Planilha</button><button className="btn-soft flex-1" onClick={() => window.print()}><Printer size={18} aria-hidden /> Imprimir</button></div>;
 }

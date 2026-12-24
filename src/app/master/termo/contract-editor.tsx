@@ -25,7 +25,7 @@ export function ContractEditor({ initial, version }: { initial: string; version:
           <div className="card space-y-3"><p className="font-serif text-xl">Publicar a versão {version + 1}?</p><p className="text-sm text-muted">Todos os alunos precisarão ler e assinar no próximo acesso. Até assinar, eles não conseguem agendar.</p>
             <div><label className="label" htmlFor="note">O que mudou (opcional)</label><input id="note" name="note" maxLength={500} className="input" /></div>
             <div className="flex gap-2"><button type="button" className="btn flex-1" onClick={() => setAsk(false)}>Voltar</button><Submit name="intent" value="publish" className="btn-primary flex-1" pendingText="Publicando…">Publicar</Submit></div></div>
-        ) : <div className="flex gap-2"><Submit name="intent" value="draft" className="btn-soft flex-1">Salvar minuta</Submit><button type="button" className="btn-primary flex-1" disabled={open.length > 0} onClick={() => setAsk(true)}>Aprovar e publicar</button></div>}
+        ) : <div className="flex gap-2"><Submit name="intent" value="draft" className="btn-soft flex-1">Salvar minuta</Submit><button type="button" className="btn-primary flex-1" disabled={open.length > 0} onClick={() => setAsk(true)}>Publicar</button></div>}
       </ActionForm>
     </section>
   );

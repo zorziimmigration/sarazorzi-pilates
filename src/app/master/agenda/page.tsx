@@ -96,7 +96,7 @@ export default async function Agenda({ searchParams }: { searchParams: Promise<{
           <>
             {avail.length > 0 && !closure?.blocks && <div className="flex items-center justify-between gap-3 text-sm text-muted"><span>{active} {active === 1 ? "aluno agendado" : "alunos agendados"}</span></div>}
             {!closure?.blocks && legend}
-            <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 lg:items-start">
               {(closure?.blocks ? avail.filter((a) => books.some((b) => b.start_time === a.start_time)) : avail).map((a) => {
                 const t = hhmm(a.start_time);
                 const ov = (ovs ?? []).find((o) => o.start_time && hhmm(o.start_time) === t);
