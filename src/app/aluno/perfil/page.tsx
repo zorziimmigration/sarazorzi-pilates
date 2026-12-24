@@ -5,7 +5,7 @@ import { LogOut, ShieldCheck } from "lucide-react";
 import { InstallHint } from "@/components/install-hint";
 
 export default async function Perfil() {
-  const { sb, user } = await requireRole("student", { skipIntake: true });
+  const { sb, user } = await requireRole("student", { skipIntake: true, skipTerm: true });
   const { data: me } = await sb.from("student_profile").select("full_name, phone, email").eq("user_id", user.id).single();
   return (
     <div className="space-y-6">

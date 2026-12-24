@@ -101,7 +101,11 @@ begin
  perform pg_temp.act('01'); perform public.publish_term(repeat('Regra. ',20),null);
  perform pg_temp.act('25');
  perform pg_temp.fails(format('select public.book_class(%L,%L)',seg+4,'08:00'),'TERMO_PENDENTE');
- perform public.accept_term(1); perform public.book_class(seg+4,'08:00');
+ perform pg_temp.fails('select public.sign_term(1,''QA Pessoa E'',''11111111111'',false,''M10 10L20 20L30 30L40 40'')','CPF_INVALIDO');
+ perform pg_temp.fails('select public.sign_term(1,''QA Pessoa E'',''52998224725'',false,'''')','ASSINATURA_INCOMPLETA');
+ perform public.sign_term(1,'QA Pessoa E','529.982.247-25',false,'M10 10L20 20L30 30L40 40');
+ perform pg_temp.fails('update public.term_acceptances set signer_name=''outra pessoa''','permission denied');
+ perform public.book_class(seg+4,'08:00');
  -- serviços: aluno pede, vê só o próprio pedido e não vê os ocultos
  if (select count(*) from public.studio_services)<>3 then raise exception 'Serviços visíveis: %',(select count(*) from public.studio_services); end if;
  perform public.request_service((select id from public.studio_services where name='Fisioterapia'),'de manhã');
@@ -116,6 +120,10 @@ begin
  perform pg_temp.fails('select public.claim_push(''x'')','ACESSO_NEGADO');
  perform pg_temp.fails('select public.save_push_subscription(''https://evil.example/x'',''a'',''b'')','DADOS_INVALIDOS');
  perform pg_temp.fails('select public.save_push_subscription(''https://evil.example/fcm.googleapis.com/'',''a'',''b'')','DADOS_INVALIDOS');
+ -- nova assinatura: a antiga continua guardada
+ perform pg_temp.act('01'); perform public.request_new_signature(e);
+ perform pg_temp.act('25');
+ if public.my_term_ok() or (select count(*) from public.term_acceptances)<>1 then raise exception 'Nova assinatura'; end if;
  -- encerramento de contrato: perde o acesso e libera a agenda
  perform pg_temp.act('01');
  perform public.monthly_report(seg);

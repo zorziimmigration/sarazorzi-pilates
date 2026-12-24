@@ -20,9 +20,14 @@ self.addEventListener("fetch", (e) => {
   }
   if (req.mode === "navigate") e.respondWith(fetch(req).catch(() => caches.match(OFFLINE)));
 });
-// Push (Fase 2): exibe notificações enviadas pelo servidor.
+// Push: exibe notificações enviadas pelo servidor.
 self.addEventListener("push", (e) => {
   const d = e.data ? e.data.json() : {};
-  e.waitUntil(self.registration.showNotification(d.title || "Sara Zorzi Pilates", { body: d.body || "", icon: "/icons/icon-192-v2.png", data: { url: d.url || "/" } }));
+  e.waitUntil(self.registration.showNotification(d.title || "Sara Zorzi Pilates", { body: d.body || "", icon: "/icons/icon-192-v2.png", badge: "/icons/icon-192-v2.png", data: { url: d.url || "/" } }));
 });
-self.addEventListener("notificationclick", (e) => { e.notification.close(); e.waitUntil(clients.openWindow(e.notification.data.url || "/")); });
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "/", location.origin);
+  const target = url.origin === location.origin ? url.href : location.origin;
+  e.waitUntil(clients.matchAll({ type: "window", includeUncontrolled: true }).then((ws) => (ws[0] ? ws[0].focus().then((w) => w.navigate(target)) : clients.openWindow(target)).catch(() => clients.openWindow(target))));
+});

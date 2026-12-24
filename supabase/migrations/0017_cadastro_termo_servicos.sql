@@ -116,25 +116,33 @@ do $$ begin
  end if;
 end $$;
 
--- ---------- Termo de ciência ----------
+-- ---------- Contrato e termo de ciência, com assinatura ----------
 -- Só a versão publicada aparece para os alunos. O rascunho fica guardado até o contrato da Sara estar pronto.
 create table public.studio_terms (
   version int primary key,
-  title text not null default 'Termo de ciência e regras do estúdio',
+  title text not null default 'Contrato de prestação de serviços e regras do estúdio',
   body text not null check (char_length(body) between 1 and 30000),
   change_note text check (char_length(change_note) <= 500),
   published_at timestamptz not null default now(),
   created_by uuid references auth.users(id) default auth.uid()
 );
 create table public.studio_term_draft (id int primary key default 1 check (id=1), body text not null check (char_length(body) <= 30000), updated_at timestamptz not null default now());
+-- Cada assinatura é um registro que não muda: versão do texto, dados do aluno na data, traço da assinatura e código de conferência.
 create table public.term_acceptances (
+  id uuid primary key default gen_random_uuid(),
   client_id uuid not null references public.clients(id) on delete cascade,
   version int not null references public.studio_terms(version),
   accepted_at timestamptz not null default now(),
-  accepted_name text,
-  user_id uuid references auth.users(id) on delete set null,
-  primary key (client_id, version)
+  signer_name text not null check (char_length(signer_name) between 5 and 200),
+  signer_cpf text not null check (signer_cpf ~ '^\d{11}$'),
+  is_guardian boolean not null default false,      -- responsável legal assinando pelo aluno
+  signature text not null check (char_length(signature) between 20 and 30000 and signature ~ '^[ML0-9 .]+$'), -- traço em SVG (320 x 140)
+  snapshot jsonb not null,                         -- nome, plano, mensalidade e vencimento na data
+  document_hash text not null,                     -- SHA-256 do texto e dos dados assinados
+  user_id uuid references auth.users(id) on delete set null
 );
+create index term_acceptances_client on public.term_acceptances(client_id, version, accepted_at desc);
+alter table public.clients add column term_renew_at timestamptz;  -- pedido de nova assinatura (ex.: troca de plano)
 alter table public.studio_terms enable row level security;
 alter table public.studio_term_draft enable row level security;
 alter table public.term_acceptances enable row level security;
@@ -145,53 +153,105 @@ create policy term_draft_operator on public.studio_term_draft for select to auth
 create policy acceptances_read on public.term_acceptances for select to authenticated
   using (public.is_studio_operator() or client_id = public.my_client_id());
 
+-- Minuta com as regras informadas pela Sara. O que for suposição ou estiver em aberto fica entre colchetes
+-- e impede a publicação até ser revisado. Campos entre chaves são preenchidos com os dados de cada aluno.
 insert into public.studio_term_draft(body) values (
-'# 1. Aulas
-As aulas de Pilates têm duração de 50 minutos e acontecem de segunda a sexta-feira, das 6h às 20h, em turmas de até 4 alunos por horário.
+'# Partes
+Contratada: Studio Sara Zorzi, [PREENCHER: nome completo ou razão social e CPF ou CNPJ], com endereço na Rua Professora Adelaide Pontes Laureano, 173, Jardim Samambaia, Jundiaí – SP.
+Aluno: {ALUNO}. Assinatura por: {ASSINANTE}, CPF {CPF}.
+
+# 1. Serviço contratado
+Aulas de Pilates em turma de até 4 alunos por horário, com duração de 50 minutos, de segunda a sexta-feira, das 6h às 20h, nos horários combinados com o estúdio.
+Plano contratado: {PLANO}. Início: {INICIO}.
+Fisioterapia, liberação miofascial e outros atendimentos individuais são contratados e pagos à parte.
 
 # 2. Planos e mensalidade
-Plano 1x por semana (4 aulas por mês): R$ 250,00.
-Plano 2x por semana (8 aulas por mês): R$ 380,00.
-Plano 3x por semana (12 aulas por mês): R$ 500,00.
-O pagamento deve ser feito até o dia 10 de cada mês.
+Plano 1x por semana, 4 aulas por mês: R$ 250,00.
+Plano 2x por semana, 8 aulas por mês: R$ 380,00.
+Plano 3x por semana, 12 aulas por mês: R$ 500,00.
+Mensalidade deste contrato: {MENSALIDADE}, com pagamento até o dia {VENCIMENTO} de cada mês. Não há multa por atraso.
+[CONFIRMAR: os valores podem ser reajustados uma vez por ano, com aviso de 30 dias pelo aplicativo.]
 
 # 3. Faltas e avisos
-Para desmarcar ou remarcar uma aula, avise pelo aplicativo com no mínimo 2 horas de antecedência.
-Faltas sem aviso, ou avisadas com menos de 2 horas, não dão direito a reposição.
+Para desmarcar ou remarcar uma aula, o aluno avisa pelo aplicativo com no mínimo 2 horas de antecedência.
+Faltas sem aviso, ou avisadas com menos de 2 horas, não dão direito a reposição e não geram desconto.
 
 # 4. Reposições
 Não há limite de reposições por mês nem prazo para realizá-las. As reposições são combinadas diretamente com a professora e dependem da disponibilidade da agenda, principalmente em viagens ou ausências prolongadas.
+[CONFIRMAR: as reposições só podem ser usadas enquanto o contrato estiver ativo.]
 
 # 5. Feriados, emendas e férias
-Não há aula em feriados e em emendas definidas pelo estúdio. As datas ficam no calendário do aplicativo, com antecedência.
+Não há aula em feriados nem nas emendas definidas pelo estúdio. As datas ficam no calendário do aplicativo, com antecedência.
+[CONFIRMAR: aulas que caem em feriados e emendas não geram reposição nem desconto na mensalidade.]
 [PREENCHER: regra das férias coletivas]
 
-# 6. Encerramento
-Para encerrar o plano, avise o estúdio com 30 dias de antecedência.
+# 6. Saúde e segurança
+O aluno informa com sinceridade suas condições de saúde na anamnese do aplicativo e avisa a professora sobre dores, lesões, cirurgias, gestação ou qualquer mudança.
+[CONFIRMAR: quando a professora considerar necessário, o aluno apresenta liberação médica antes de continuar as aulas.]
 
-# 7. Dados pessoais e de saúde
-Seus dados são usados apenas para organizar as aulas e cuidar da sua segurança. As informações de saúde são vistas somente pela administração do estúdio. Você pode pedir a correção ou a exclusão dos seus dados quando quiser.');
+# 7. Dados pessoais
+Os dados do aluno são usados para organizar as aulas, a cobrança e o cuidado com a sua saúde. As informações de saúde são vistas somente pela administração do estúdio. O aluno pode pedir a correção ou a exclusão dos seus dados, respeitados os prazos legais de guarda.
+
+# 8. Duração e encerramento
+Este contrato vale por prazo indeterminado. Qualquer das partes pode encerrá-lo com aviso prévio de 30 dias.
+
+# 9. Assinatura
+As partes aceitam a assinatura eletrônica feita pelo aplicativo, com registro de data, horário e identificação de quem assinou. Uma cópia fica disponível no aplicativo para o aluno e para o estúdio.
+[CONFIRMAR: fica eleito o foro de Jundiaí – SP para resolver questões sobre este contrato.]');
 
 create function public.current_term_version() returns int
 language sql stable security definer set search_path=public as $$ select max(version) from public.studio_terms $$;
--- true quando não há termo publicado ou o aluno já aceitou a versão atual
+-- true quando não há contrato publicado ou o aluno já assinou a versão atual
 create function public.term_ok(p_client uuid) returns boolean
 language sql stable security definer set search_path=public as $$
- select public.current_term_version() is null or exists(select 1 from public.term_acceptances where client_id=p_client and version=public.current_term_version());
+ select public.current_term_version() is null or exists(select 1 from public.term_acceptances a join public.clients c on c.id=a.client_id
+  where a.client_id=p_client and a.version=public.current_term_version() and (c.term_renew_at is null or a.accepted_at>c.term_renew_at));
 $$;
 create function public.my_term_ok() returns boolean
 language sql stable security definer set search_path=public as $$ select public.term_ok(public.my_client_id()) $$;
 
-create function public.accept_term(p_version int) returns void
+create function public.cpf_valid(p text) returns boolean language plpgsql immutable set search_path=public as $$
+declare i int; t int; k int;
+begin
+ if p is null or p !~ '^\d{11}$' or p ~ '^(\d)\1{10}$' then return false; end if;
+ for k in 9..10 loop
+  t:=0; for i in 1..k loop t:=t+substr(p,i,1)::int*(k+2-i); end loop;
+  t:=(t*10)%11%10; if t<>substr(p,k+1,1)::int then return false; end if;
+ end loop;
+ return true;
+end $$;
+-- Dados do aluno que entram no contrato
+create function public.my_contract_data() returns jsonb
+language sql stable security definer set search_path=public as $$
+ select jsonb_build_object('aluno',coalesce(full_name,email::text),'semanal',weekly_sessions,'mensalidade',monthly_fee_cents,'vencimento',coalesce(due_day,10),'inicio',joined_on)
+ from public.clients where id=public.my_client_id();
+$$;
+create function public.sign_term(p_version int,p_name text,p_cpf text,p_guardian boolean,p_signature text) returns void
 language plpgsql security definer set search_path=public as $$
-declare c uuid:=public.my_client_id();
+declare c uuid:=public.my_client_id(); snap jsonb; cpf text:=regexp_replace(coalesce(p_cpf,''),'\D','','g'); body text;
 begin
  if c is null then raise exception 'ACESSO_NEGADO'; end if;
+ perform 1 from public.clients where id=c for update;
  if p_version is distinct from public.current_term_version() then raise exception 'TERMO_ATUALIZADO'; end if;
- insert into public.term_acceptances(client_id,version,accepted_name,user_id)
- values(c,p_version,public.client_label(c),auth.uid()) on conflict do nothing;
- if found then insert into public.staff_alerts(kind,client_id,title,body,link)
-  values('term',c,public.client_label(c)||' aceitou o termo','Versão '||p_version,'/master/termo'); end if;
+ if public.term_ok(c) then return; end if;
+ if not public.cpf_valid(cpf) then raise exception 'CPF_INVALIDO'; end if;
+ if length(trim(coalesce(p_name,'')))<5 or p_signature is null or length(p_signature)<20 then raise exception 'ASSINATURA_INCOMPLETA'; end if;
+ snap:=public.my_contract_data();
+ select t.body into body from public.studio_terms t where version=p_version;
+ insert into public.term_acceptances(client_id,version,signer_name,signer_cpf,is_guardian,signature,snapshot,user_id,document_hash)
+ values(c,p_version,trim(p_name),cpf,coalesce(p_guardian,false),p_signature,snap,auth.uid(),
+  encode(sha256(convert_to(body||snap::text||trim(p_name)||cpf||p_signature,'UTF8')),'hex'));
+ insert into public.staff_alerts(kind,client_id,title,body,link)
+ values('term',c,public.client_label(c)||' assinou o contrato','Versão '||p_version||'. A cópia está na página do aluno.','/master/alunos/'||c||'?aba=contrato');
+end $$;
+-- Pede nova assinatura de um aluno (ex.: mudou de plano). As anteriores continuam guardadas.
+create function public.request_new_signature(p_client uuid) returns void
+language plpgsql security definer set search_path=public as $$
+begin
+ if not public.is_studio_operator() then raise exception 'ACESSO_NEGADO'; end if;
+ if public.current_term_version() is null then raise exception 'INDISPONIVEL'; end if;
+ update public.clients set term_renew_at=now() where id=p_client;
+ insert into public.app_notices(client_id,kind,title,body,url) values(p_client,'termo','Contrato atualizado','Seus dados mudaram. Confira e assine novamente.','/aluno/termo');
 end $$;
 create function public.save_term_draft(p_body text) returns void
 language plpgsql security definer set search_path=public as $$
@@ -206,17 +266,17 @@ begin
  perform pg_catalog.pg_advisory_xact_lock(78164203,2);
  if not public.is_studio_operator() then raise exception 'ACESSO_NEGADO'; end if;
  if length(trim(coalesce(p_body,'')))<50 then raise exception 'DADOS_INVALIDOS'; end if;
- if p_body ~* '\[PREENCHER' then raise exception 'TERMO_INCOMPLETO'; end if;
+ if p_body ~* '\[(PREENCHER|CONFIRMAR)' then raise exception 'TERMO_INCOMPLETO'; end if;
  v:=coalesce(public.current_term_version(),0)+1;
  insert into public.studio_terms(version,body,change_note) values(v,trim(p_body),nullif(trim(p_note),''));
  update public.studio_term_draft set body=trim(p_body),updated_at=now() where id=1;
  insert into public.app_notices(client_id,kind,title,body,url,dedupe)
- select id,'termo','Regras do estúdio atualizadas','Leia e confirme para continuar usando o app.','/aluno/termo','termo-'||v||'-'||id
+ select id,'termo',case when v=1 then 'Seu contrato está pronto' else 'Contrato atualizado' end,'Leia e assine para continuar usando o app.','/aluno/termo','termo-'||v||'-'||id
  from public.clients where access_enabled and status in ('convidado','experimental','ativo','pausado');
  insert into public.audit_logs(actor,action,entity,details) values(auth.uid(),'publish_term','studio_terms',jsonb_build_object('version',v));
  return v;
 end $$;
--- Sem aceite da versão atual, o aluno não agenda nem remarca (proteção no banco).
+-- Sem assinar a versão atual, o aluno não agenda nem remarca (proteção no banco).
 create function public.bookings_require_term() returns trigger
 language plpgsql security definer set search_path=public as $$
 begin
@@ -407,9 +467,9 @@ begin if public.is_studio_operator() then perform public.maintenance(); end if; 
 -- ---------- Permissões ----------
 revoke execute on function public.maintenance(),public.term_ok(uuid),public.bookings_require_term() from public,anon,authenticated;
 revoke execute on function public.update_studio_info(jsonb),public.update_my_contact(date,text,text,text),public.current_term_version(),public.my_term_ok(),
- public.accept_term(int),public.save_term_draft(text),public.publish_term(text,text),public.request_service(uuid,text),public.cancel_my_request(uuid),
+ public.sign_term(int,text,text,boolean,text),public.my_contract_data(),public.request_new_signature(uuid),public.save_term_draft(text),public.publish_term(text,text),public.request_service(uuid,text),public.cancel_my_request(uuid),
  public.answer_request(uuid,text,date,time,text),public.add_session(uuid,uuid,date,time),public.my_payments(),public.monthly_report(date),public.run_maintenance() from public,anon;
 grant execute on function public.update_studio_info(jsonb),public.update_my_contact(date,text,text,text),public.current_term_version(),public.my_term_ok(),
- public.accept_term(int),public.save_term_draft(text),public.publish_term(text,text),public.request_service(uuid,text),public.cancel_my_request(uuid),
+ public.sign_term(int,text,text,boolean,text),public.my_contract_data(),public.request_new_signature(uuid),public.save_term_draft(text),public.publish_term(text,text),public.request_service(uuid,text),public.cancel_my_request(uuid),
  public.answer_request(uuid,text,date,time,text),public.add_session(uuid,uuid,date,time),public.my_payments(),public.monthly_report(date),public.run_maintenance() to authenticated;
 commit;
