@@ -26,7 +26,7 @@ export async function downloadTermPdf(t: { title: string; body: string; version:
   for (const raw of t.body.split("\n")) {
     const l = raw.trim();
     if (!l) { y -= 6; continue; }
-    if (l.startsWith("#")) { y -= 6; write(l.replace(/^#+\s*/, ""), bold, 12, blue); y -= 2; } else write(l, sans, 10.5);
+    if (l.startsWith("#")) { y -= 6; write(l.replace(/^#+\s*/, ""), bold, 12, blue); y -= 2; } else if (l.startsWith("!")) write(l.replace(/^!\s*/, ""), bold, 11.5); else write(l, sans, 10.5);
   }
   if (t.sign) {
     if (y < M + 190) { page = doc.addPage([W, H]); y = H - M; }
