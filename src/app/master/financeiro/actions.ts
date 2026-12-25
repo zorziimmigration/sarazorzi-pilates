@@ -1,6 +1,7 @@
 "use server";
 import { requireRole } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import type { ActionResult } from "@/components/action-form";
 
 function cents(value: FormDataEntryValue | null) {
   const raw = String(value ?? "").trim();
@@ -43,4 +44,16 @@ export async function financeAction(_: {error?:string; ok?:string}, form: FormDa
   } catch (error) {
     return {error:error instanceof Error ? error.message : "Não foi possível salvar."};
   }
+}
+
+export async function answerPaymentReport(_: ActionResult, form: FormData): Promise<ActionResult> {
+  const { sb } = await requireRole("master");
+  const found = form.get("found") === "1";
+  let amount: number | null = null;
+  try { if (found) amount = cents(form.get("amount")); } catch (e) { return { error: (e as Error).message }; }
+  const { error } = await sb.rpc("answer_payment_report", { p_id: String(form.get("id")), p_found: found, p_amount: amount });
+  if (error?.message.includes("VALOR_INVALIDO")) return { error: "O valor é maior que o saldo da mensalidade. Confirme até o valor em aberto." };
+  revalidatePath("/master", "layout");
+  if (error?.message.includes("JA_CONFERIDO")) return { error: "Este aviso já foi conferido." };
+  return error ? { error: "Não foi possível salvar. Tente novamente." } : { ok: found ? "Recebimento confirmado." : "Aluno avisado." };
 }

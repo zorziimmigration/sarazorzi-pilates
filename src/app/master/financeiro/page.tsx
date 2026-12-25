@@ -1,6 +1,8 @@
 import { requireRole } from "@/lib/supabase/server";
 import { brl, monthYear, todayISO } from "@/lib/format";
 import { PageHeader, Pill, SectionTitle } from "@/components/ui";
+import { dateTimeBR } from "@/lib/studio";
+import { PaymentReports } from "./payment-reports";
 import { FinanceTabs } from "./tabs";
 import { Management } from "./management";
 import { YearView } from "./year";
@@ -13,14 +15,21 @@ export default async function Financeiro({searchParams}:{searchParams:Promise<{m
   const month=requested&&/^\d{4}-(0[1-9]|1[0-2])$/.test(requested)?requested:today.slice(0,7);
   const prev=(k:number)=>{const [y,m]=month.split("-").map(Number);const d=new Date(Date.UTC(y,m-1-k,1));return d.toISOString().slice(0,7);};
   const months=[5,4,3,2,1].map(prev);
-  const [summary,categories,...history]=await Promise.all([
+  const [reports,summary,categories,...history]=await Promise.all([
+    sb.from("payment_reports").select("id, created_at, clients(full_name, email), finance_entries(competence, amount_cents, finance_settlements(amount_cents))").eq("status","aguardando").order("created_at").limit(50),
     sb.rpc("finance_summary",{p_month:month+"-01"}),
     sb.from("finance_categories").select("code,label,kind,cash_direction").order("label"),
     ...months.map(m=>sb.rpc("finance_summary",{p_month:m+"-01"}))
   ]);
   const hist=[...months.map((m,i)=>({month:m,s:(history[i].data??null) as Summary|null})),{month,s:(summary.data??null) as Summary|null}];
+  type Row={id:string;created_at:string;clients:{full_name:string|null;email:string}|null;finance_entries:{competence:string;amount_cents:number;finance_settlements:{amount_cents:number}[]}|null};
+  const toCheck=((reports.data??[]) as unknown as Row[]).filter(r=>r.finance_entries).map(r=>{
+    const e=r.finance_entries!, due=e.amount_cents-e.finance_settlements.reduce((t,x)=>t+x.amount_cents,0);
+    return {id:r.id,name:r.clients?.full_name||r.clients?.email||"Aluno",month:monthYear(e.competence),when:dateTimeBR(r.created_at),due:(due/100).toFixed(2).replace(".",",")};
+  });
   return <div className="space-y-6">
     <PageHeader eyebrow="Gestão do estúdio" title="Meu negócio" sub={<span className="block first-letter:uppercase">{monthYear(month+"-01")}</span>}/>
+    {toCheck.length>0&&<PaymentReports items={toCheck}/>}
     {summary.error||categories.error||!summary.data ? <section className="card"><p role="alert">Não foi possível carregar o financeiro. Confira a conexão e a instalação da migração financeira.</p></section> : <FinanceTabs
       resumo={<div className="space-y-5">
         <form className="card flex items-end gap-3 py-4"><label className="label mb-0 min-w-0 flex-1">Mês de competência<input className="input mt-1.5" name="mes" type="month" defaultValue={month}/></label><button className="btn-soft">Ver mês</button></form>

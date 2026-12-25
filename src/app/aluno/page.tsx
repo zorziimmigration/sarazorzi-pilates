@@ -26,7 +26,7 @@ export default async function AlunoHome() {
   const now = nowHHMM();
   const monday = mondayOf(today);
   const monthStart = today.slice(0, 8) + "01";
-  const [{ data: upcoming }, { data: period }, { data: s }, { data: noticeData, error: noticeError }, { data: homeData }, { data: pays }, { data: growthData }] = await Promise.all([
+  const [{ data: upcoming }, { data: period }, { data: s }, { data: noticeData, error: noticeError }, { data: homeData }, { data: pays }, { data: reports }, { data: growthData }] = await Promise.all([
     sb.from("bookings").select("id, class_date, start_time, status")
       .eq("client_id", me!.id).in("status", ["agendado", "confirmado"]).gte("class_date", today)
       .order("class_date").order("start_time").limit(5),
@@ -38,6 +38,7 @@ export default async function AlunoHome() {
     sb.rpc("my_booking_notices"),
     sb.rpc("my_home_exercises"),
     sb.rpc("my_payments"),
+    sb.rpc("my_payment_reports"),
     sb.rpc("my_growth"),
   ]);
   const growth = growthData as Growth | null;
@@ -53,8 +54,9 @@ export default async function AlunoHome() {
   const planned = done + inMonth.filter((b) => !isDone(b.status) && b.class_date >= today).length;
   const notices = (noticeData ?? []) as { id: string; kind: string; class_date: string; start_time: string }[];
   // Mensalidade em aberto: só chama atenção perto do vencimento ou depois dele.
-  const bill = ((pays ?? []) as { due_on: string; amount_cents: number; paid_cents: number; status: string }[])
-    .filter((p) => p.status !== "pago" && p.due_on <= addDays(today, 10)).sort((a, b) => a.due_on.localeCompare(b.due_on))[0];
+  const waiting = new Set(((reports ?? []) as { competence: string; status: string }[]).filter((r) => r.status === "aguardando").map((r) => r.competence));
+  const bill = ((pays ?? []) as { competence: string; due_on: string; amount_cents: number; paid_cents: number; status: string }[])
+    .filter((p) => p.status !== "pago" && !waiting.has(p.competence) && p.due_on <= addDays(today, 10)).sort((a, b) => a.due_on.localeCompare(b.due_on))[0];
   const home = (homeData ?? []) as HomeExercise[], homeWeek = weekProgress(home);
   const name = firstName(me?.full_name);
   const week = Array.from({ length: 5 }, (_, i) => addDays(monday, i));

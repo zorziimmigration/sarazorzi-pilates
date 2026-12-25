@@ -1,4 +1,4 @@
--- Regras do documento da Sara. Rodar somente em banco descartável, depois das migrações 0001–0018.
+-- Regras do documento da Sara. Rodar somente em banco descartável, depois das migrações 0001–0029.
 \set ON_ERROR_STOP on
 begin;
 update public.settings set master_email='qa-master@example.invalid' where id=1;
@@ -124,6 +124,30 @@ begin
  perform pg_temp.act('01'); perform public.request_new_signature(e);
  perform pg_temp.act('25');
  if public.my_term_ok() or (select count(*) from public.term_acceptances)<>1 then raise exception 'Nova assinatura'; end if;
+ perform pg_temp.act('01');
+ -- "Já paguei": avisa uma vez, não dá baixa sozinho, só a administração confirma
+ update public.clients set monthly_fee_cents=25000,due_day=10 where id=e;
+ perform public.finance_generate_month();
+ perform pg_temp.act('25');
+ f:=(select to_jsonb(x) from public.my_payments() x limit 1);
+ if f is null then raise exception 'Mensalidade de teste ausente'; end if;
+ perform public.report_payment((f->>'competence')::date); perform public.report_payment((f->>'competence')::date);
+ if (select count(*) from public.payment_reports)<>1 or (select status from public.my_payments() limit 1)='pago' then raise exception 'Aviso de pagamento'; end if;
+ perform pg_temp.fails('update public.payment_reports set status=''confirmado''','permission denied');
+ perform pg_temp.fails(format('select public.answer_payment_report(%L,true,100)',(select id from public.payment_reports)),'ACESSO_NEGADO');
+ perform pg_temp.act('21');
+ if exists(select 1 from public.payment_reports) then raise exception 'Aviso de outro aluno visível'; end if;
+ perform pg_temp.act('01');
+ if (select count(*) from public.staff_alerts where kind='payment')<>1 then raise exception 'Sara não foi avisada do pagamento'; end if;
+ perform pg_temp.fails(format('select public.answer_payment_report(%L,true,%s)',(select id from public.payment_reports),(f->>'amount_cents')::bigint+1),'VALOR_INVALIDO');
+ perform public.answer_payment_report((select id from public.payment_reports),false);
+ perform pg_temp.fails(format('select public.answer_payment_report(%L,true,100)',(select id from public.payment_reports)),'JA_CONFERIDO');
+ perform pg_temp.act('25'); perform public.report_payment((f->>'competence')::date);
+ perform pg_temp.act('01'); perform public.answer_payment_report((select id from public.payment_reports where status='aguardando'),true,(f->>'amount_cents')::bigint);
+ perform pg_temp.act('25');
+ if (select status from public.my_payments() limit 1)<>'pago' or (select count(*) from public.payment_reports where status='confirmado')<>1 then raise exception 'Confirmação do pagamento'; end if;
+ perform pg_temp.fails(format('select public.report_payment(%L)',f->>'competence'),'JA_PAGO');
+ perform pg_temp.act('01');
  -- encerramento de contrato: perde o acesso e libera a agenda
  perform pg_temp.act('01');
  perform public.monthly_report(seg);

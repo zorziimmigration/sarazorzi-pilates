@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { Check, Copy, MessageCircle, QrCode } from "lucide-react";
 
-export function PixPay({ code, qr, amount, receiptUrl }: { code: string; qr: string; amount: string; receiptUrl: string | null }) {
+export function PixPay({ code, qr, amount, receiptUrl, paid }: { code: string; qr: string; amount: string; receiptUrl: string | null; paid: React.ReactNode }) {
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const field = useRef<HTMLTextAreaElement>(null);
   async function copy() {
@@ -25,8 +25,8 @@ export function PixPay({ code, qr, amount, receiptUrl }: { code: string; qr: str
         <p className="mt-1 text-sm text-white/85">De outro aparelho, leia o código no aplicativo do banco e digite o valor: <strong className="whitespace-nowrap text-white">{amount}</strong></p>
         <Image src={qr} alt="QR Code Pix desta mensalidade" width={220} height={220} unoptimized className="mx-auto mt-2 rounded-2xl bg-white p-2" />
       </details>
+      {paid}
       {receiptUrl && <a href={receiptUrl} target="_blank" rel="noopener noreferrer" className="btn mt-2 w-full border border-white/35 text-white"><MessageCircle size={18} aria-hidden /> Enviar comprovante</a>}
-      <p className="mt-3 text-center text-sm text-white/75">O estúdio confirma o recebimento e depois atualiza esta tela.</p>
     </div>
   );
 }
