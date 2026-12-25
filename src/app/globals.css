@@ -162,6 +162,13 @@ summary::-webkit-details-marker { display: none; }
 /* Site público */
 .site-spine { height: 460svh; }
 .site-panel { will-change: opacity, transform; }
+@media (max-height: 720px) and (max-width: 1023px) {
+  .site-panel h1, .site-panel p.font-serif { font-size: 2.3rem; }
+  .site-panel p.font-serif > span:first-child { font-size: 6rem; }
+  .site-panel p.font-serif > span:last-child { font-size: 2.3rem; }
+  .site-panel p { font-size: 1rem; }
+  .site-hint { display: none; }
+}
 .site-rail { scrollbar-width: none; padding-inline: max(1.5rem, calc((100vw - 72rem) / 2 + 2rem)); scroll-padding-inline: max(1.5rem, calc((100vw - 72rem) / 2 + 2rem)); }
 .site-rail::-webkit-scrollbar { display: none; }
 @supports (animation-timeline: view()) {

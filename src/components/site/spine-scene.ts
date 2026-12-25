@@ -33,7 +33,7 @@ async function shapes(url: string) {
   });
 }
 
-export type SpineScene = { setProgress: (p: number) => void; setPointer: (x: number, y: number) => void; resize: () => void; run: (on: boolean) => void; dispose: () => void };
+export type SpineScene = { setProgress: (p: number) => void; setPointer: (x: number, y: number) => void; setRoom: (bottom: number) => void; resize: () => void; run: (on: boolean) => void; dispose: () => void };
 
 export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Promise<SpineScene> {
   const [lumbar, thoracic, cervical, sacrum] = await shapes("/brand/coluna.bin");
@@ -50,7 +50,7 @@ export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Pr
   const rim = new THREE.DirectionalLight("#7fb0ff", 3.4); rim.position.set(-8, 4, -7);
   const fill = new THREE.DirectionalLight("#dfeaff", 0.5); fill.position.set(-6, -2, 8);
   scene.add(key, rim, fill);
-  const camera = new THREE.PerspectiveCamera(26, 1, 1, 120);
+  const camera = new THREE.PerspectiveCamera(26, 1, 1, 600);
   const root = new THREE.Group(); scene.add(root);
 
   const gold = new THREE.MeshPhysicalMaterial({ color: "#d9a94a", metalness: 1, roughness: 0.24, clearcoat: 0.5, clearcoatRoughness: 0.2, envMapIntensity: 2.6 });
@@ -87,7 +87,7 @@ export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Pr
     parent = joint;
   }
 
-  let progress = 0, shown = still ? 0 : -1, px = 0, py = 0, tx = 0, ty = 0, last = 0, raf = 0, on = false, w = 1, h = 1;
+  let progress = 0, shown = still ? 0 : -1, px = 0, py = 0, tx = 0, ty = 0, last = 0, space = 0, free = 0, raf = 0, on = false, w = 1, h = 1;
   const box = new THREE.Vector3(), low = new THREE.Vector3(), high = new THREE.Vector3(), tmp = new THREE.Vector3();
   const look = new THREE.Vector3(), eye = new THREE.Vector3();
   let first = true;
@@ -119,17 +119,19 @@ export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Pr
     tmp.set(0, -2.9, -0.6); low.min(tmp); high.max(tmp);
     bones.forEach((b) => { b.group.getWorldPosition(tmp); low.min(tmp); high.max(tmp); });
     box.addVectors(low, high).multiplyScalar(0.5);
-    const wide = w / h > 0.95;
+    const wide = w >= 1024;
+    space += ((free || h * 0.55) - space) * ease(6);
+    const top = 84, bottom = Math.max(top + 90, space - 14);
     const az = mix(1.18, 0.72, smooth(roll)) + px * 0.22 + (still ? 0 : Math.sin(time / 5200) * 0.03);
-    const tall = high.y - low.y + 2.6, deep = (high.z - low.z) * Math.sin(az) + 3.4;
+    const tall = high.y - low.y + (wide ? 2.6 : 2.1), deep = (high.z - low.z) * Math.sin(az) + 3.4;
     const fov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const dist = Math.max(tall / (2 * fov * (wide ? 0.84 : 0.47)), deep / (2 * fov * camera.aspect * (wide ? 0.52 : 0.86)));
+    const dist = Math.max(tall / (2 * fov * (wide ? 0.84 : (bottom - top) / h)), deep / (2 * fov * camera.aspect * (wide ? 0.48 : 0.86)));
     eye.set(Math.sin(az) * dist, box.y + dist * (0.1 + py * 0.05), Math.cos(az) * dist);
     look.lerp(box, ease(6));
     camera.position.lerp(eye.add(tmp.set(look.x, 0, look.z)), ease(6));
     camera.lookAt(look);
     // no computador, a coluna fica à direita do texto; no celular, acima dele
-    camera.setViewOffset(w, h, wide ? -w * 0.21 : 0, wide ? -h * 0.035 : h * 0.16, w, h);
+    camera.setViewOffset(w, h, wide ? -w * 0.23 : 0, wide ? -h * 0.035 : h / 2 - (top + bottom) / 2, w, h);
     renderer.render(scene, camera);
     first = false;
   };
@@ -144,6 +146,7 @@ export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Pr
   return {
     setProgress: (v) => { progress = v; if (still) draw(0); },
     setPointer: (x, y) => { tx = x; ty = y; },
+    setRoom: (v) => { free = v; if (still) draw(0); },
     resize,
     run: (v) => { if (still) return; if (v && !on) { on = true; raf = requestAnimationFrame(loop); } else if (!v) { on = false; cancelAnimationFrame(raf); } },
     dispose: () => {
