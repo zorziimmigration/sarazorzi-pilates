@@ -3,7 +3,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { Check, Copy, MessageCircle, QrCode } from "lucide-react";
 
-export function PixPay({ code, qr, receiptUrl }: { code: string; qr: string; receiptUrl: string | null }) {
+export function PixPay({ code, qr, amount, receiptUrl }: { code: string; qr: string; amount: string; receiptUrl: string | null }) {
   const [state, setState] = useState<"idle" | "copied" | "manual">("idle");
   const field = useRef<HTMLTextAreaElement>(null);
   async function copy() {
@@ -22,7 +22,7 @@ export function PixPay({ code, qr, receiptUrl }: { code: string; qr: string; rec
       </div>
       {state === "manual" && <textarea ref={field} readOnly rows={4} value={code} aria-label="Código Pix Copia e Cola" onFocus={(e) => e.currentTarget.select()} className="mt-3 w-full break-all rounded-2xl bg-white p-3 text-sm text-[#1b3d69]" />}
       <details className="mt-3 text-center"><summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-white/85 underline underline-offset-4"><QrCode size={17} aria-hidden /> Ver QR Code</summary>
-        <p className="mt-1 text-sm text-white/85">Para pagar de outro aparelho, aponte a câmera do aplicativo do banco.</p>
+        <p className="mt-1 text-sm text-white/85">De outro aparelho, leia o código no aplicativo do banco e digite o valor: <strong className="whitespace-nowrap text-white">{amount}</strong></p>
         <Image src={qr} alt="QR Code Pix desta mensalidade" width={220} height={220} unoptimized className="mx-auto mt-2 rounded-2xl bg-white p-2" />
       </details>
       {receiptUrl && <a href={receiptUrl} target="_blank" rel="noopener noreferrer" className="btn mt-2 w-full border border-white/35 text-white"><MessageCircle size={18} aria-hidden /> Enviar comprovante</a>}

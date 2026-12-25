@@ -34,9 +34,9 @@ function crc16(s: string) {
   for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let b = 0; b < 8; b++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff; }
   return c.toString(16).toUpperCase().padStart(4, "0");
 }
-/** Código "Pix Copia e Cola". O txid aparece no extrato de quem recebe. */
-export function pixCode({ key, cents, name, city = "JUNDIAI", txid }: { key: string; cents: number; name: string; city?: string; txid?: string }) {
-  const body = tlv("00", "01") + tlv("26", tlv("00", "br.gov.bcb.pix") + tlv("01", key)) + tlv("52", "0000") + tlv("53", "986") + tlv("54", (cents / 100).toFixed(2))
+/** Código "Pix Copia e Cola". Sem cents, quem paga digita o valor no banco. O txid aparece no extrato de quem recebe. */
+export function pixCode({ key, cents, name, city = "JUNDIAI", txid }: { key: string; cents?: number; name: string; city?: string; txid?: string }) {
+  const body = tlv("00", "01") + tlv("26", tlv("00", "br.gov.bcb.pix") + tlv("01", key)) + tlv("52", "0000") + tlv("53", "986") + (cents ? tlv("54", (cents / 100).toFixed(2)) : "")
     + tlv("58", "BR") + tlv("59", ascii(name, 25) || "RECEBEDOR") + tlv("60", ascii(city, 15)) + tlv("62", tlv("05", (txid ?? "").replace(/[^A-Za-z0-9]/g, "").slice(0, 25) || "***")) + "6304";
   return body + crc16(body);
 }

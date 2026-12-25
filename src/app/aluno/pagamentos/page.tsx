@@ -17,8 +17,10 @@ export default async function Pagamentos({ searchParams }: { searchParams: Promi
   const [{ data, error }, { data: s }, { data: me }] = await Promise.all([sb.rpc("my_payments"), sb.from("student_settings").select("pix_key, whatsapp").single(), sb.from("student_profile").select("due_day").single()]);
   const list = (data ?? []) as Pay[], open = list.filter((p) => p.status !== "pago").sort((a, b) => a.due_on.localeCompare(b.due_on)), next = open.find((p) => p.competence === mes) ?? open[0];
   const key = normalizePixKey(s?.pix_key), due = next ? next.amount_cents - next.paid_cents : 0;
-  const code = next && key ? pixCode({ key, cents: due, name: "Sara Zorzi", txid: `MENSALIDADE${next.competence.slice(0, 7).replace("-", "")}` }) : null;
-  const qr = code ? await QRCode.toDataURL(code, { margin: 2, width: 440, color: { dark: "#1b3d69" } }) : "";
+  const pix = next && key ? { key, name: "Sara Zorzi", txid: `MENSALIDADE${next.competence.slice(0, 7).replace("-", "")}` } : null;
+  const code = pix && pixCode({ ...pix, cents: due });
+  // O QR Code vai sem valor, a pedido do estúdio: o aluno digita no banco.
+  const qr = pix ? await QRCode.toDataURL(pixCode(pix), { margin: 2, width: 440, color: { dark: "#1b3d69" } }) : "";
   const receipt = next && s?.whatsapp ? waLink(s.whatsapp, `Oi, Sara! Paguei por Pix a mensalidade de ${monthYear(next.competence)}, ${brl(due)}. Segue o comprovante.`) : null;
   return (
     <div className="space-y-7">
@@ -27,7 +29,7 @@ export default async function Pagamentos({ searchParams }: { searchParams: Promi
         <section className="card-hero">
           <div className="flex items-center justify-between gap-3"><p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">{next ? (next.status === "atrasado" ? "Em aberto" : "Próxima mensalidade") : "Tudo certo"}</p>{open.length > 1 && <span className="text-sm text-white/80">{open.length} em aberto</span>}</div>
           {next && open.length > 1 && <nav aria-label="Escolher a mensalidade" className="mt-4 flex flex-wrap gap-2">{open.map((p) => <Link key={p.competence} href={`/aluno/pagamentos?mes=${p.competence}`} scroll={false} aria-label={monthYear(p.competence)} aria-current={p === next ? "true" : undefined} className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm capitalize ${p === next ? "bg-white font-medium text-[#1b3d69]" : "bg-white/12 text-white"}`}>{monthYear(p.competence).slice(0, 3)}/{p.competence.slice(2, 4)}</Link>)}</nav>}
-          {next ? <><p className="mt-4 font-serif text-5xl leading-none">{brl(next.amount_cents - next.paid_cents)}</p><p className="mt-2 text-white/85">{next.status === "atrasado" ? "Venceu" : "Vence"} em {shortDate(next.due_on)}</p>{code ? <PixPay key={code} code={code} qr={qr} receiptUrl={receipt} /> : s?.pix_key && <div className="mt-5"><CopyButton text={s.pix_key} className="btn-gold w-full">Copiar chave Pix</CopyButton><p className="mt-2 break-all text-center text-sm text-white/80">{s.pix_key}</p></div>}</>
+          {next ? <><p className="mt-4 font-serif text-5xl leading-none">{brl(next.amount_cents - next.paid_cents)}</p><p className="mt-2 text-white/85">{next.status === "atrasado" ? "Venceu" : "Vence"} em {shortDate(next.due_on)}</p>{code ? <PixPay key={code} code={code} qr={qr} amount={brl(due)} receiptUrl={receipt} /> : s?.pix_key && <div className="mt-5"><CopyButton text={s.pix_key} className="btn-gold w-full">Copiar chave Pix</CopyButton><p className="mt-2 break-all text-center text-sm text-white/80">{s.pix_key}</p></div>}</>
             : <p className="mt-3 font-serif text-3xl">Suas mensalidades estão em dia.</p>}
         </section>
         <section><SectionTitle icon={<Wallet />}>Mensalidades</SectionTitle>
