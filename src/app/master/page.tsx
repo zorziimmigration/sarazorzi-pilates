@@ -1,6 +1,6 @@
 import { StudioVideo } from "@/components/studio-video";
 import Link from "next/link";
-import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, ClipboardList, HeartPulse, Megaphone, NotebookPen, ShieldAlert, Trash2, UserPlus } from "lucide-react";
+import { FileSignature, AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, ClipboardList, HeartPulse, Megaphone, NotebookPen, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDays, shortDate } from "@/lib/format";
 import { risksByClient } from "@/lib/risk";
@@ -34,9 +34,11 @@ export default async function Central() {
     sb.from("session_evolutions").select("booking_id").gte("session_date", addDays(today, -3)),
     sb.from("clinical_anamnesis").select("client_id, evaluated_on, reevaluation_days, clients(full_name, status)"),
   ]);
-  const [{ data: alerts }, { data: anns }] = await Promise.all([
+  const [{ data: alerts }, { data: anns }, { data: draft }, { count: published }] = await Promise.all([
     sb.from("staff_alerts").select("id, title, body, link, created_at, read_at").order("created_at", { ascending: false }).limit(12),
     sb.from("studio_announcements").select("id, title, message, ends_on").gte("ends_on", today).order("created_at", { ascending: false }),
+    sb.from("studio_term_draft").select("body").maybeSingle(),
+    sb.from("studio_terms").select("version", { count: "exact", head: true }),
     sb.rpc("run_maintenance"), // rotina diária, no máximo uma vez por hora
   ]);
   const unread = (alerts ?? []).filter((a) => !a.read_at).length;
@@ -56,6 +58,7 @@ export default async function Central() {
   const birthdays = (clients ?? []).filter((c) => c.birth_date?.slice(5) === mmdd && c.status === "ativo");
   const minsTo = next ? (Number(hhmm(next.start_time).slice(0, 2)) * 60 + Number(next.start_time.slice(3, 5))) - (Number(now.slice(0, 2)) * 60 + Number(now.slice(3, 5))) : 0;
   const nextLabel = !next ? "" : minsTo <= 0 ? "Em andamento" : minsTo < 60 ? `Em ${minsTo} min` : `Em ${Math.floor(minsTo / 60)}h${minsTo % 60 ? String(minsTo % 60).padStart(2, "0") : ""}`;
+  const termGaps = (draft?.body.match(/\[(PREENCHER|CONFIRMAR)/gi) ?? []).length;
   const attention = [
     ...(birthdays.map((b) => ({ icon: Cake, t: `Aniversário de ${firstName(b.full_name)}`, d: "Hoje é aniversário da sua aluna(o)." }))),
     ...((cancels?.length ?? 0) > 0 ? [{ icon: AlertCircle, t: cancels!.length === 1 ? "1 cancelamento recente" : `${cancels!.length} cancelamentos recentes`, d: "Nos últimos 2 dias. Vagas liberadas na agenda." }] : []),
@@ -95,6 +98,13 @@ export default async function Central() {
     <div className="space-y-7">
       <PageHeader eyebrow={longDate(today)} title={me ? `${greeting(requestTime)}, ${me}` : greeting(requestTime)} />
       {!me && <AskName />}
+      {published === 0 && (
+        <Link href="/master/termo" className="card flex items-center gap-3.5 border-gold/45 bg-gold-soft">
+          <FileSignature className="shrink-0 text-accent" aria-hidden />
+          <span className="min-w-0 flex-1"><span className="block font-medium">Contrato ainda não publicado</span><span className="block text-sm text-muted">{termGaps ? `${termGaps === 1 ? "Falta revisar 1 ponto" : `Faltam ${termGaps} pontos para revisar`}. ` : ""}Depois de publicado, cada aluno assina ao entrar no app.</span></span>
+          <ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden />
+        </Link>
+      )}
 
       {careful.length > 0 && (
         <section className="rounded-3xl border border-danger/45 bg-[#fdf3f1] py-4" aria-label="Atenção antes da aula">

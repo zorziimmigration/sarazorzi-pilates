@@ -1,4 +1,5 @@
-import { FileSignature } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, FileSignature } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { EmptyState, PageHeader, Pill, SectionTitle } from "@/components/ui";
 import { SignatureView } from "@/components/signature-view";
@@ -11,18 +12,23 @@ import { SignForm } from "./sign-form";
 
 export default async function Termo() {
   const { sb } = await requireRole("student", { skipIntake: true, skipTerm: true });
-  const [{ data: terms }, { data: ok }, { data: mine }, { data: info }] = await Promise.all([
+  const [{ data: terms }, { data: ok }, { data: mine }, { data: info }, { data: intake }] = await Promise.all([
     sb.from("studio_terms").select("version, title, body, change_note, published_at").order("version", { ascending: false }),
     sb.rpc("my_term_ok"),
     sb.from("term_acceptances").select(SIGNED_SELECT).order("accepted_at", { ascending: false }),
     sb.rpc("my_contract_data"),
+    sb.rpc("my_intake"),
   ]);
   const term = terms?.[0], signed = (mine ?? []) as Signed[], data = (info ?? {}) as ContractData;
   if (!term) return <div className="space-y-6"><PageHeader title="Contrato" /><EmptyState icon={<FileSignature />} title="Em preparação">Assim que o estúdio publicar o contrato, você assina por aqui.</EmptyState></div>;
+  const needsIntake = (intake as { done?: boolean } | null)?.done === false;
   const current = ok ? signed.find((s) => s.version === term.version) : undefined;
   return (
     <div className="space-y-7">
-      <PageHeader title={current ? "Seu contrato" : "Leia e assine"} sub={current ? `Assinado em ${dateTimeBR(current.accepted_at)}` : signed.length ? term.change_note || "O contrato foi atualizado e precisa de uma nova assinatura." : "Leva poucos minutos. Depois, sua agenda é liberada."} />
+      <PageHeader eyebrow={!current && needsIntake ? "Passo 1 de 2" : undefined} title={current ? "Seu contrato" : "Leia e assine"} sub={current ? `Assinado em ${dateTimeBR(current.accepted_at)}` : signed.length ? term.change_note || "O contrato foi atualizado e precisa de uma nova assinatura." : needsIntake ? "Primeiro o contrato, depois a sua anamnese. Leva poucos minutos." : "Leva poucos minutos. Depois, o app é liberado."} />
+      {current && needsIntake && (
+        <section className="card-hero space-y-4" role="status"><p className="font-serif text-2xl">Contrato assinado. Falta só a sua anamnese.</p><Link href="/aluno/anamnese" className="btn-gold w-full">Continuar <ArrowRight size={18} aria-hidden /></Link></section>
+      )}
       {current && (
         <section className="card space-y-4">
           <SignatureView path={current.signature} name={current.signer_name} guardian={current.is_guardian} />
