@@ -38,7 +38,7 @@ export function Site({ s, login }: { s: Studio; login: string }) {
     <div className="site bg-bg text-ink">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(business).replace(/</g, "\\u003c") }} />
       <a href="#conteudo" className="sr-only z-50 rounded-xl bg-white p-3 text-ink focus:not-sr-only focus:fixed focus:left-3 focus:top-3">Ir para o conteúdo</a>
-      <header className="fixed inset-x-0 top-0 z-40 bg-[#0e2341]/80 pt-[env(safe-area-inset-top)] text-white backdrop-blur-lg">
+      <header className="fixed inset-x-0 top-0 z-40 bg-[#0e2341]/92 pt-[env(safe-area-inset-top)] text-white backdrop-blur-lg">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 md:h-[4.5rem] md:px-8">
           <a href="#topo" aria-label="Studio Sara Zorzi, início"><Image src="/brand/logo-ouro.png" alt="Sara Zorzi Fisioterapia e Pilates" width={900} height={201} priority className="h-8 w-auto md:h-10" /></a>
           <nav aria-label="Seções" className="ml-auto hidden gap-7 text-[.95rem] text-white/80 lg:flex">
