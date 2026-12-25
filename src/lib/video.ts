@@ -4,7 +4,10 @@ export class VideoError extends Error {}
 const MAX_BYTES = 50 * 1024 * 1024;
 
 export async function prepareVideo(file: File, maxSeconds: number, onProgress: (n: number) => void): Promise<ReadyVideo> {
-  const { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Mp4OutputFormat, Output, Quality } = await import("mediabunny");
+  // Só no navegador: sem esta condição, a biblioteca inteira entra também no pacote do servidor, que tem limite de tamanho.
+  const lib = typeof window === "undefined" ? null : await import("mediabunny");
+  if (!lib) throw new VideoError("Disponível só no navegador.");
+  const { ALL_FORMATS, BlobSource, BufferTarget, CanvasSink, Conversion, Input, Mp4OutputFormat, Output, Quality } = lib;
   const open = (b: Blob) => new Input({ formats: ALL_FORMATS, source: new BlobSource(b) });
   const source = open(file);
   const track = await source.getPrimaryVideoTrack().catch(() => null);
