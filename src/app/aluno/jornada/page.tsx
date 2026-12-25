@@ -1,7 +1,7 @@
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, firstName, shortDate } from "@/lib/format";
-import { Award, HeartPulse, Quote } from "lucide-react";
-import { PageHeader, Ring, SectionTitle } from "@/components/ui";
+import { Award, FileHeart, HeartPulse, Quote } from "lucide-react";
+import { LinkRow, PageHeader, Ring, SectionTitle } from "@/components/ui";
 import { PainChart } from "@/components/pain-chart";
 
 const MILESTONES = [1, 10, 25, 50, 100, 200];
@@ -74,6 +74,7 @@ export default async function Jornada() {
           </div>
         </section>
       )}
+      <ul className="card p-0"><LinkRow href="/aluno/evolucao" icon={<FileHeart />} title="Relatórios e fotos" sub="O que a Sara compartilhou com você" /></ul>
       <PainChart evolutions={evolution} title="Sua dor ao longo das aulas" />
       <section className="card">
         <h2 className="font-serif text-2xl">Frequência mensal</h2>
