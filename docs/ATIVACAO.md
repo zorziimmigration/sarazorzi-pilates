@@ -13,6 +13,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
    - `supabase/migrations/0022_foto_do_aluno.sql`
    - `supabase/migrations/0023_exercicios_para_casa.sql`
    - `supabase/migrations/0024_checkin_aula.sql`
+   - `supabase/migrations/0025_postura_relatorio.sql`
    - `supabase/migrations/0026_captacao.sql`
    - `supabase/migrations/0027_contrato_multa.sql`
 3. **Publicação.** Junte o pull request na branch `chatgpt/financeiro-dre`.
@@ -28,6 +29,8 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
 - Avaliação da fisioterapeuta: 12 etapas. Só queixa, dor e diagnóstico são obrigatórios. As referências de amplitude são da AAOS e servem de guia.
 - Exercícios para casa: a Sara grava os vídeos em Gestão → Exercícios para casa e monta o plano na página do aluno, aba Exercícios. O aluno vê só o plano dele e marca o que fez. Se marcar que sentiu dor, a Sara recebe um aviso. Os vídeos ficam em pasta privada, são reduzidos para 720p antes do envio e têm até 3 minutos.
 - Avaliação da Sara: uma por data, assinada com CREFITO. Depois de assinada não muda; uma nova avaliação aparece comparada com a primeira. O aluno vê apenas o objetivo que ela escrever para ele.
+- Fotos de postura: só com autorização assinada pelo aluno no app, que é opcional e pode ser retirada. Ao retirar, ninguém mais vê as fotos; a Sara pode apagá-las na mesma tela. Ficam em pasta privada, e o aluno vê só as datas liberadas. O texto da autorização está na 0025 e deve ser revisado pela Sara antes de publicar.
+- Relatório de evolução: copia só o que está registrado, sem nota nem conclusão automática. Nasce escondido do aluno e não muda depois de criado; para corrigir, apague e crie outro.
 - Alerta antes da aula: sinais ao esforço, falta de liberação médica, marca-passo, problema cardíaco, alergia a látex, gestação e restrição médica aparecem no Início, na Agenda e na página do aluno. É autodeclarado, não é diagnóstico.
 - "Como você está hoje?": no dia da aula, até ela começar, o aluno informa dor, sono e disposição. A Sara vê no Início, na Agenda e na página do aluno. Dor 7 ou mais entra em Atenção antes da aula e avisa no celular dela.
 - Desmarcar ou remarcar até 2h antes. Dentro do prazo gera reposição; depois, não.

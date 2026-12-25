@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { UserRound, Printer, Plus, AlertTriangle, Eye, Trash2, ShieldCheck } from "lucide-react";
+import { UserRound, Printer, Plus, AlertTriangle, Camera, Eye, FileText, Trash2, ShieldCheck } from "lucide-react";
 import { saveEvolution, deleteEvolution } from "../actions";
 import { EQUIPMENT, reevalDue, type Anamnesis, type Evolution } from "@/lib/clinical";
 import type { Assessment } from "@/lib/assessment";
@@ -9,7 +9,7 @@ import { useBackStep } from "@/lib/nav-memory";
 import { shortDate } from "@/lib/format";
 import { checkinText, type Checkin } from "@/lib/checkin";
 import { AssessmentPanel } from "./assessment-panel";
-import { Avatar, Pill } from "@/components/ui";
+import { Avatar, LinkRow, Pill } from "@/components/ui";
 import { PainChart } from "@/components/pain-chart";
 import { BodyMap } from "@/components/body-map";
 import { MapInput, PainButtons, ProgressButtons, PROGRESS } from "@/components/pain-input";
@@ -58,6 +58,11 @@ export function FichaView({ client, anamnesis, assessments, evolutions, missingT
       )}
 
       {!missingTables && <AssessmentPanel clientId={client.id} list={assessments}>{anamnesis && <div className="card"><AnamnesisSummary a={anamnesis} due={re?.due} /></div>}</AssessmentPanel>}
+
+      <ul className="card divide-y divide-line p-0 print:hidden">
+        <LinkRow href={`/master/ficha/${client.id}/postura`} icon={<Camera />} title="Fotos de postura" sub="Antes e depois, com linhas de referência" />
+        <LinkRow href={`/master/ficha/${client.id}/relatorio`} icon={<FileText />} title="Relatório de evolução" sub="PDF para o aluno guardar ou levar ao médico" />
+      </ul>
 
       <EvolutionScore
         initialPain={anamnesis?.pain_level ?? (intakeRegions.length ? Math.max(...intakeRegions.map((r) => r.intensity ?? 0)) : null)}
