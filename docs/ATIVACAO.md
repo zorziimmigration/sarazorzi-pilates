@@ -14,6 +14,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
    - `supabase/migrations/0023_exercicios_para_casa.sql`
    - `supabase/migrations/0024_checkin_aula.sql`
    - `supabase/migrations/0025_postura_relatorio.sql`
+   - `supabase/migrations/0026_captacao.sql`
    - `supabase/migrations/0027_contrato_multa.sql`
    - `supabase/migrations/0028_contrato_valores.sql`
 3. **Publicação.** Junte o pull request na branch `chatgpt/financeiro-dre`.
@@ -39,6 +40,9 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
 - Emenda (feriado na quinta fecha a sexta, na terça fecha a segunda) já entra fechada, sem reposição. A Sara reabre em Gestão → Calendário.
 - Aula de 50 minutos, até 4 alunos por horário, de segunda a sexta, das 7h às 11h e das 14h às 19h. Os outros horários ficam fechados e podem ser abertos na Agenda (só na data ou toda semana) ou em Gestão → Horários da semana.
 - Fechar um horário impede novos agendamentos e não cancela aulas. Cancelar as aulas de um horário é outra opção, na Agenda.
+- Página de aula experimental (`/aula-experimental`): nasce desligada. Em Gestão → Novos alunos, a Sara informa o CREFITO e liga a página. O número é obrigatório em divulgação (Resolução COFFITO 424/2013, art. 48).
+- Pedido de aula experimental não marca aula nem libera acesso: a Sara combina pelo WhatsApp. Limite de 5 envios por hora por visitante, 30 por hora e 100 por dia no total.
+- Convite para avaliar no Google: aparece uma vez para todo aluno que chega ao marco, sem perguntar antes se gostou e sem oferecer nada em troca, como exige o Google.
 
 ## Testes
 Em banco local descartável: `supabase db reset --local` e, em seguida, os arquivos de `supabase/tests/`. O GitHub Actions roda os mesmos testes.

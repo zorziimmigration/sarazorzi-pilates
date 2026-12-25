@@ -1,10 +1,10 @@
 import Image from "next/image";
-import { AtSign, CalendarHeart, Images, MapPin, MessageCircle, Sparkles } from "lucide-react";
+import { AtSign, CalendarHeart, ExternalLink, HeartHandshake, Images, MapPin, MessageCircle, Sparkles, Star } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { ClosureLegend, YearCalendar } from "@/components/year-calendar";
-import { Pill, SectionTitle } from "@/components/ui";
+import { LinkRow, Pill, SectionTitle } from "@/components/ui";
 import { brl, hhmm, listDate, shortDate, todayISO } from "@/lib/format";
-import { CLOSURE_KINDS, closureDates, mapsLink, REQUEST_STATUS, serviceColor, type Closure, type Service } from "@/lib/studio";
+import { CLOSURE_KINDS, closureDates, mapsLink, REQUEST_STATUS, serviceColor, type Closure, type Growth, type Service } from "@/lib/studio";
 import { waLink } from "@/lib/wa";
 import { CancelRequest, RequestService } from "./request-service";
 
@@ -15,13 +15,15 @@ type Req = { id: string; service_id: string | null; service_name: string; color:
 export default async function Estudio() {
   const { sb } = await requireRole("student");
   const today = todayISO(), year = Number(today.slice(0, 4));
-  const [{ data: s }, { data: services }, { data: plans }, { data: reqs }, { data: cls }] = await Promise.all([
+  const [{ data: s }, { data: services }, { data: plans }, { data: reqs }, { data: cls }, { data: growthData }] = await Promise.all([
     sb.from("student_settings").select("*").single(),
     sb.from("studio_services").select("*").order("sort"),
     sb.from("studio_plans").select("weekly_sessions, price_cents").order("weekly_sessions"),
     sb.from("service_requests").select("id, service_id, service_name, color, status, class_date, start_time, reply, created_at").order("created_at", { ascending: false }).limit(12),
     sb.from("studio_closures").select("*").gte("ends_on", `${year}-01-01`).order("starts_on"),
+    sb.rpc("my_growth"),
   ]);
+  const growth = growthData as Growth | null;
   const requests = (reqs ?? []) as Req[], closures = (cls ?? []) as Closure[], upcoming = closures.filter((c) => c.ends_on >= today);
   const all = (services ?? []) as Service[], main = all.filter((x) => x.kind === "servico"), products = all.filter((x) => x.kind === "produto");
   const pending = new Set(requests.filter((r) => r.status === "pendente").map((r) => r.service_id));
@@ -42,6 +44,11 @@ export default async function Estudio() {
         {maps && <a className={contact} href={maps} target="_blank" rel="noreferrer"><MapPin className="text-accent" size={24} aria-hidden />Como chegar</a>}
         {s?.instagram && <a className={contact} href={`https://www.instagram.com/${s.instagram}`} target="_blank" rel="noreferrer"><AtSign className="text-accent" size={24} aria-hidden />Instagram</a>}
       </section>
+
+      {(growth?.code || growth?.review_url) && <ul className="card divide-y divide-line p-0">
+        {growth.code && <LinkRow href="/aluno/indicar" icon={<HeartHandshake />} title="Indique um amigo" sub="Convite para uma aula experimental" />}
+        {growth.review_url && <li><a href={growth.review_url} target="_blank" rel="noreferrer" className="flex min-h-16 items-center gap-3.5 px-5 py-3.5"><span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand" aria-hidden><Star size={20} /></span><span className="flex-1"><span className="block font-medium">Avaliar no Google</span><span className="block text-sm text-muted">Conte como é sua experiência no estúdio</span></span><ExternalLink size={17} className="text-muted/60" aria-hidden /></a></li>}
+      </ul>}
 
       <section id="servicos" className="scroll-mt-44 md:scroll-mt-8">
         <SectionTitle icon={<Sparkles />}>Serviços</SectionTitle>

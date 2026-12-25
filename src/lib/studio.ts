@@ -92,6 +92,28 @@ export const PAY_STATUS: Record<string, { tone: Tone; label: string }> = {
 export const PAY_METHOD: Record<string, string> = { pix: "Pix", dinheiro: "Dinheiro", transferencia: "Transferência", cartao: "Cartão", outro: "Outro" };
 
 export const WEEKDAYS = ["", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+const hourLabel = (min: number) => `${Math.floor(min / 60)}h${min % 60 ? String(min % 60).padStart(2, "0") : ""}`;
+/** Horário de funcionamento a partir dos horários abertos: "Segunda a sexta", "7h às 11h e 14h às 19h". */
+export function openingHours(slots: { weekday: number; start_time: string }[]): { days: string; hours: string }[] {
+  const perDay = [1, 2, 3, 4, 5, 6, 7].map((weekday) => {
+    const ranges: [number, number][] = [];
+    slots.filter((s) => s.weekday === weekday).map((s) => Number(s.start_time.slice(0, 2)) * 60 + Number(s.start_time.slice(3, 5))).sort((a, b) => a - b)
+      .forEach((m) => { const last = ranges[ranges.length - 1]; if (last && m <= last[1]) last[1] = m + 60; else ranges.push([m, m + 60]); });
+    return { weekday, hours: ranges.map(([a, b]) => `${hourLabel(a)} às ${hourLabel(b)}`).join(" e ") };
+  }).filter((d) => d.hours);
+  const groups: { from: number; to: number; hours: string }[] = [];
+  perDay.forEach((d) => { const g = groups[groups.length - 1]; if (g && g.hours === d.hours && g.to === d.weekday - 1) g.to = d.weekday; else groups.push({ from: d.weekday, to: d.weekday, hours: d.hours }); });
+  return groups.map((g) => ({ days: g.from === g.to ? WEEKDAYS[g.from] : `${WEEKDAYS[g.from]} a ${WEEKDAYS[g.to].toLowerCase()}`, hours: g.hours }));
+}
+
+export type Growth = { code: string | null; note: string | null; review_url: string | null; milestone: number; ask_review: boolean };
+export type Trial = { id: string; name: string; phone: string; period: string; days: number[]; experience: string | null; status: string; created_at: string; referrer: { id: string; full_name: string | null; email: string } | null };
+export const TRIAL_STATUS: Record<string, { tone: Tone; label: string }> = {
+  novo: { tone: "gold", label: "Novo" }, contato: { tone: "brand", label: "Em contato" }, marcada: { tone: "reposicao", label: "Aula marcada" },
+  aluno: { tone: "ok", label: "Virou aluno" }, encerrado: { tone: "neutral", label: "Encerrado" },
+};
+export const TRIAL_PERIOD: Record<string, string> = { manha: "Manhã", tarde: "Tarde", tanto_faz: "Qualquer período" };
+
 export const scheduleLabel = (s: { weekday: number; start_time: string }) => `${WEEKDAYS[s.weekday]} às ${hhmm(s.start_time)}`;
 export const dateTimeBR = (iso: string) =>
   new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)).replace(",", " às");

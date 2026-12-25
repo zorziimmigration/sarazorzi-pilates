@@ -10,10 +10,11 @@ export type Client = {
   due_day: number | null; status: string; access_enabled: boolean; user_id: string | null; admin_notes: string | null; joined_on: string; address?: string | null;
   emergency_name?: string | null; emergency_phone?: string | null; health_restrictions?: string | null; ended_on?: string | null; contract_path?: string | null; photo_path?: string | null; term_renew_at?: string | null;
 };
+export type Lead = { name: string; phone: string };
 export type Plan = { weekly_sessions: number; price_cents: number };
 const money = (c: number | null | undefined) => (c != null ? (c / 100).toFixed(2).replace(".", ",") : "");
 
-export function ClientForm({ c, plans, today, onClose }: { c: Client | null; plans: Plan[]; today: string; onClose?: () => void }) {
+export function ClientForm({ c, lead, plans, today, onClose }: { c: Client | null; lead?: Lead | null; plans: Plan[]; today: string; onClose?: () => void }) {
   const [plan, setPlan] = useState(c?.weekly_sessions?.toString() ?? "");
   const [fee, setFee] = useState(money(c?.monthly_fee_cents));
   const price = plans.find((p) => String(p.weekly_sessions) === plan)?.price_cents;
@@ -22,9 +23,9 @@ export function ClientForm({ c, plans, today, onClose }: { c: Client | null; pla
     <ActionForm action={saveClient} className="space-y-6">
       {c && <input type="hidden" name="id" value={c.id} />}
       <Block title="Dados pessoais">
-        <F l="Nome completo" n="full_name" d={c?.full_name} req />
+        <F l="Nome completo" n="full_name" d={c?.full_name ?? lead?.name} req />
         <F l="E-mail de acesso ao app" n="email" type="email" d={c?.email} req />
-        <div className="grid grid-cols-2 gap-3"><F l="WhatsApp" n="phone" d={c?.phone} mode="tel" /><F l="Nascimento" n="birth_date" type="date" d={c?.birth_date} /></div>
+        <div className="grid grid-cols-2 gap-3"><F l="WhatsApp" n="phone" d={c?.phone ?? lead?.phone} mode="tel" /><F l="Nascimento" n="birth_date" type="date" d={c?.birth_date} /></div>
         <F l="Endereço" n="address" d={c?.address} />
         <div className="grid grid-cols-2 gap-3"><F l="Contato de emergência" n="emergency_name" d={c?.emergency_name} ph="Nome e parentesco" /><F l="Telefone de emergência" n="emergency_phone" d={c?.emergency_phone} mode="tel" /></div>
         <div><label className="label" htmlFor="sex">Boneco do mapa de dor</label><select id="sex" name="sex" className="input" defaultValue={c?.sex ?? ""}><option value="">Não informado</option><option value="F">Feminino</option><option value="M">Masculino</option></select></div>

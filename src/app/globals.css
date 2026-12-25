@@ -158,3 +158,24 @@ summary::-webkit-details-marker { display: none; }
 .sz-hop { animation: sz-hop .45s ease-out; transform-origin: 100px 400px; }
 .sz-ping { animation: sz-ping .6s ease-out forwards; transform-box: fill-box; transform-origin: center; }
 @media (prefers-reduced-motion: reduce) { .sz-flinch, .sz-hop, .sz-ping { animation: none; } }
+
+/* Site público */
+.site-spine { height: 460svh; }
+.site-panel { will-change: opacity, transform; }
+@media (max-height: 720px) and (max-width: 1023px) {
+  .site-panel h1, .site-panel p.font-serif { font-size: 2.3rem; }
+  .site-panel p.font-serif > span:first-child { font-size: 6rem; }
+  .site-panel p.font-serif > span:last-child { font-size: 2.3rem; }
+  .site-panel p { font-size: 1rem; }
+  .site-hint { display: none; }
+}
+.site-rail { scrollbar-width: none; padding-inline: max(1.5rem, calc((100vw - 72rem) / 2 + 2rem)); scroll-padding-inline: max(1.5rem, calc((100vw - 72rem) / 2 + 2rem)); }
+.site-rail::-webkit-scrollbar { display: none; }
+@supports (animation-timeline: view()) {
+  @keyframes site-settle { from { scale: 1.12; } to { scale: 1; } }
+  .site-photo img { animation: site-settle linear both; animation-timeline: view(); animation-range: entry 0% cover 55%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-spine { height: 100svh; }
+  .site-hint { display: none; }
+}

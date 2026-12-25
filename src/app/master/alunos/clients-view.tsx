@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Cake, ClipboardList, QrCode, Search, UserPlus, Users } from "lucide-react";
-import { ClientForm, type Client, type Plan } from "./client-form";
+import { ClientForm, type Client, type Lead, type Plan } from "./client-form";
 import { Avatar, EmptyState, LinkRow, PageHeader, Pill } from "@/components/ui";
 import { ChargeIntake } from "@/components/charge-intake";
 import { shortDate, hhmm } from "@/lib/format";
@@ -15,8 +15,8 @@ export type Item = Pick<Client, "id" | "email" | "full_name" | "phone" | "status
 const LABEL = Object.fromEntries(CLIENT_STATUS);
 const ENDED = ["inativo", "cancelado"];
 
-export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, openNew, hasTerm }: {
-  clients: Item[]; plans: Plan[]; birthdays: { id: string; name: string; day: string; phone: string | null }[]; today: string; appUrl: string; qr: string; openNew: boolean; hasTerm: boolean;
+export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, openNew, hasTerm, lead }: {
+  clients: Item[]; plans: Plan[]; birthdays: { id: string; name: string; day: string; phone: string | null }[]; today: string; appUrl: string; qr: string; openNew: boolean; hasTerm: boolean; lead: Lead | null;
 }) {
   const [q, setQ] = useKept("q", "");
   const [tab, setTab] = useKept<"ativos" | "assinar" | "encerrados">("tab", "ativos");
@@ -33,7 +33,7 @@ export function ClientsView({ clients, plans, birthdays, today, appUrl, qr, open
   const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   const list = groups[tab].filter((c) => norm(`${c.full_name ?? ""} ${c.email}`).includes(norm(q)));
 
-  if (adding) return <div className="space-y-5"><PageHeader title="Novo aluno" sub="Depois de cadastrar, você escolhe os horários fixos." /><ClientForm c={null} plans={plans} today={today} onClose={() => setAdding(false)} /></div>;
+  if (adding) return <div className="space-y-5"><PageHeader title="Novo aluno" sub="Depois de cadastrar, você escolhe os horários fixos." /><ClientForm c={null} lead={lead} plans={plans} today={today} onClose={() => setAdding(false)} /></div>;
   return (
     <div className="space-y-5">
       <PageHeader title="Alunos" sub={`${groups.ativos.length} em atividade`} action={
