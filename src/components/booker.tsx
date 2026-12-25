@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "@/lib/page-scroll";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -75,7 +76,7 @@ export function Booker({ minutes, maxDays, studio, mode, day: asked }: { minutes
     if (error) { setErr(friendlyError(error.message)); setState("idle"); refresh(); return; }
     if (mode.kind !== "remarcar") { const { data: b } = await sb.from("bookings").select("is_makeup").eq("id", id).maybeSingle(); setUsedCredit(!!b?.is_makeup); }
     setState("done"); router.refresh();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop("smooth");
   };
   const wait = async (s: Slot) => {
     setErr(null); setNote(null);

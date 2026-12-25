@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "@/lib/page-scroll";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, ChevronLeft, ChevronRight, Cloud, ShieldCheck } from "lucide-react";
 import { BodyMap } from "@/components/body-map";
@@ -59,9 +60,9 @@ export function IntakeWizard({ name, initial, initialStep }: { name: string; ini
   const next = () => {
     const e = stepError(step, a);
     if (e) { setErr(e); return; }
-    setErr(null); setI((n) => Math.min(n + 1, steps.length - 1)); window.scrollTo({ top: 0, behavior: "smooth" });
+    setErr(null); setI((n) => Math.min(n + 1, steps.length - 1)); scrollToTop("smooth");
   };
-  const back = () => { setErr(null); setI((n) => Math.max(0, n - 1)); window.scrollTo({ top: 0 }); };
+  const back = () => { setErr(null); setI((n) => Math.max(0, n - 1)); scrollToTop(); };
   useBackStep(i > 0 ? back : "hide");
   const send = () => start(async () => {
     clearTimeout(timer.current); // o envio já leva a versão mais nova
@@ -172,7 +173,7 @@ export function IntakeWizard({ name, initial, initialStep }: { name: string; ini
 
       {err && <p className="card border-danger/50 bg-[#fdf3f1] text-sm text-danger" role="alert">{err}</p>}
 
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-5 flex gap-2.5 border-t border-line bg-bg/90 px-5 py-3 backdrop-blur-lg md:bottom-0">
+      <div className="sticky bottom-[var(--sz-nav)] z-10 -mx-5 flex gap-2.5 border-t border-line bg-bg/90 px-5 py-3 backdrop-blur-lg md:bottom-0">
         {i > 0 && <button type="button" className="btn-soft flex-1" onClick={back}><ChevronLeft size={18} aria-hidden /> Voltar</button>}
         {step !== "revisao"
           ? <button type="button" className="btn-primary flex-[2]" onClick={next}>Continuar <ChevronRight size={18} aria-hidden /></button>
