@@ -11,6 +11,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
    - `supabase/migrations/0020_anamnese_assinada.sql`
    - `supabase/migrations/0021_anamnese_historico.sql`
    - `supabase/migrations/0022_foto_do_aluno.sql`
+   - `supabase/migrations/0023_exercicios_para_casa.sql`
 3. **Publicação.** Junte o pull request na branch `chatgpt/financeiro-dre`.
 4. **E-mail de login.** Em Authentication → Emails, cole `supabase/templates/login.html` em **Magic Link** e em **Confirm signup** (alunos novos recebem o segundo). Assunto nos dois: `Seu acesso ao Studio Sara Zorzi`. O logotipo usa a Site URL de Authentication → URL Configuration, que deve ser o endereço publicado.
 5. **Notificações no celular.** Em Gestão, toque em **Ligar notificações** e depois ative no próprio aparelho. No iPhone, o app precisa estar na Tela de Início. Se a tela disser que o envio automático não está ativo, habilite as extensões `pg_cron` e `pg_net` em Database → Extensions e rode de novo apenas o bloco de agendamento no fim da 0018.
@@ -22,6 +23,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
 - Anamnese do aluno: etapas curtas, por toque, com assinatura, data e hora. Quem respondeu antes assina em Perfil, Minha anamnese, sem responder de novo. Para receber as perguntas novas de um aluno antigo, a Sara toca em Pedir nova anamnese, na página do aluno ou em Anamneses.
 - Anamneses concluídas e avaliações assinadas ficam guardadas: não mudam e não podem ser apagadas pelo app, nem junto com o cadastro do aluno. Um pedido formal de exclusão (LGPD) é feito no banco, na mesma transação, com `set local app.apagar_saude = 'sim';`.
 - Avaliação da fisioterapeuta: 12 etapas. Só queixa, dor e diagnóstico são obrigatórios. As referências de amplitude são da AAOS e servem de guia.
+- Exercícios para casa: a Sara grava os vídeos em Gestão → Exercícios para casa e monta o plano na página do aluno, aba Exercícios. O aluno vê só o plano dele e marca o que fez. Se marcar que sentiu dor, a Sara recebe um aviso. Os vídeos ficam em pasta privada, são reduzidos para 720p antes do envio e têm até 3 minutos.
 - Avaliação da Sara: uma por data, assinada com CREFITO. Depois de assinada não muda; uma nova avaliação aparece comparada com a primeira. O aluno vê apenas o objetivo que ela escrever para ele.
 - Alerta antes da aula: sinais ao esforço, falta de liberação médica, marca-passo, problema cardíaco, alergia a látex, gestação e restrição médica aparecem no Início, na Agenda e na página do aluno. É autodeclarado, não é diagnóstico.
 - Desmarcar ou remarcar até 2h antes. Dentro do prazo gera reposição; depois, não.

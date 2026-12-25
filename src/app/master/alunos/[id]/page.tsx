@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CalendarDays, ClipboardList, FileSignature, History, Repeat, Stethoscope, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
-import { todayISO, hhmm, listDate, phoneBR, shortDate, monthYear, brl, addDays } from "@/lib/format";
+import { todayISO, hhmm, listDate, phoneBR, shortDate, monthYear, brl, addDays, mondayOf, firstName } from "@/lib/format";
 import { bookingStatus, CLIENT_STATUS, creditOrigin, creditStatus, CREDIT_SELECT, dateTimeBR, PAY_METHOD, PAY_STATUS, scheduleLabel, STATUS_BG, type Booking, type Credit } from "@/lib/studio";
 import { SIGNED_SELECT, cpfMask, type Signed } from "@/lib/contract";
 import { intakeState, type IntakeRow } from "@/lib/intake";
@@ -15,10 +15,12 @@ import { EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
 import { ClientForm, type Client } from "../client-form";
 import { grantMakeup } from "../actions";
 import { PhotoEditor } from "@/components/photo-editor";
+import type { Exercise, Felt } from "@/lib/exercises";
+import { HomePlan, type PlanItem } from "./home-plan";
 import { ScheduleEditor } from "./schedule-editor";
 import { ClientActions, ContractFile, InviteButton, RenewButton, RevokeButton } from "./client-tools";
 
-const TABS = [["resumo", "Resumo"], ["horarios", "Horários"], ["aulas", "Aulas"], ["pagamentos", "Pagamentos"], ["contrato", "Contrato"], ["dados", "Cadastro"]] as const;
+const TABS = [["resumo", "Resumo"], ["horarios", "Horários"], ["aulas", "Aulas"], ["exercicios", "Exercícios"], ["pagamentos", "Pagamentos"], ["contrato", "Contrato"], ["dados", "Cadastro"]] as const;
 type Ev = { id: number; action: string; actor_role: string; class_date: string; start_time: string; from_date: string | null; from_time: string | null; from_status: string | null; to_status: string | null; created_at: string };
 const ACTOR: Record<string, string> = { master: "Master", admin: "Sara", student: "Aluno", sistema: "Automático" };
 const evText = (e: Ev) => {
@@ -66,6 +68,16 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
     ]);
     body = <ScheduleEditor key={schedule.map((s) => s.id).join()} clientId={id} plan={c.weekly_sessions} today={today} joined={c.joined_on} initial={schedule.map((s) => `${s.weekday} ${hhmm(s.start_time)}`)}
       slots={(slots ?? []).filter((s) => !s.closed || schedule.some((x) => x.weekday === s.weekday && x.start_time === s.start_time)).map((s) => ({ weekday: s.weekday, time: hhmm(s.start_time), free: (s.kind === "individual" ? 1 : s.capacity) - (fixed ?? []).filter((f) => f.client_id !== id && f.weekday === s.weekday && f.start_time === s.start_time).length }))} />;
+  } else if (tab === "exercicios") {
+    const cols = "id, title, area, instructions, video_path, poster_path, video_s, video_ratio, active";
+    const [{ data: library }, { data: plan }] = await Promise.all([
+      sb.from("exercises").select(cols).eq("active", true).order("title"),
+      sb.from("client_exercises").select(`id, sets, reps, hold_s, per_week, note, exercise:exercises(${cols}), exercise_logs(done_on, felt)`).eq("client_id", id).eq("active", true).order("created_at").order("done_on", { referencedTable: "exercise_logs", ascending: false }).limit(40, { referencedTable: "exercise_logs" }),
+    ]);
+    const monday = mondayOf(today), month = addDays(today, -29);
+    const items = ((plan ?? []) as unknown as (PlanItem & { exercise_logs: { done_on: string; felt: Felt | null }[] })[]).map(({ exercise_logs: logs, ...i }) => ({
+      ...i, week: logs.filter((l) => l.done_on >= monday).length, month: logs.filter((l) => l.done_on >= month).length, last: logs[0] ? { on: logs[0].done_on, felt: logs[0].felt } : null }));
+    body = <HomePlan clientId={id} first={firstName(c.full_name) || "o aluno"} items={items} library={(library ?? []) as Exercise[]} />;
   } else if (tab === "pagamentos") {
     const { data } = await sb.from("finance_entries").select("id, competence, due_on, amount_cents, finance_settlements(amount_cents, paid_on, method)").eq("client_id", id).eq("category_code", "monthly_fee").order("competence", { ascending: false }).limit(36);
     body = (data ?? []).length === 0 ? <EmptyState icon={<Wallet />} title="Nenhuma mensalidade lançada">As mensalidades do mês são geradas no Financeiro.</EmptyState> : (
