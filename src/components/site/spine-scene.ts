@@ -97,7 +97,7 @@ export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Pr
     // amortecimento por tempo, igual em telas de 60 ou 120 Hz
     const dt = Math.min(0.1, Math.max(0, (time - last) / 1000)); last = time;
     const ease = (rate: number) => (still || first ? 1 : 1 - Math.exp(-dt * rate));
-    shown += (progress - shown) * ease(7);
+    shown += (progress - shown) * ease(10);
     px += (tx - px) * ease(3); py += (ty - py) * ease(3);
     const p = clamp(shown);
     const roll = clamp((p - 0.06) / 0.72);
@@ -110,9 +110,9 @@ export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Pr
       // três regiões em destaque, uma de cada vez; no começo e no fim, todas acesas
       const focus = p < 0.12 || p > 0.82 ? -1 : p < 0.34 ? 0 : p < 0.6 ? 1 : 2;
       const goal = focus === -1 ? BONE : focus === b.region ? LIT : DIM;
-      b.mat.color.lerp(goal, ease(6));
+      b.mat.color.lerp(goal, ease(8));
     });
-    sacMat.color.lerp(p < 0.12 || p > 0.82 ? BONE : DIM, ease(6));
+    sacMat.color.lerp(p < 0.12 || p > 0.82 ? BONE : DIM, ease(8));
     root.updateMatrixWorld(true);
     // enquadra a coluna inteira, qualquer que seja a curva, no espaço reservado para ela
     low.set(1e9, 1e9, 1e9); high.set(-1e9, -1e9, -1e9);
@@ -120,15 +120,15 @@ export async function createSpine(canvas: HTMLCanvasElement, still: boolean): Pr
     bones.forEach((b) => { b.group.getWorldPosition(tmp); low.min(tmp); high.max(tmp); });
     box.addVectors(low, high).multiplyScalar(0.5);
     const wide = w >= 1024;
-    space += ((free || h * 0.55) - space) * ease(6);
+    space += ((free || h * 0.55) - space) * ease(8);
     const top = 84, bottom = Math.max(top + 90, space - 14);
     const az = mix(1.18, 0.72, smooth(roll)) + px * 0.22 + (still ? 0 : Math.sin(time / 5200) * 0.03);
     const tall = high.y - low.y + (wide ? 2.6 : 2.1), deep = (high.z - low.z) * Math.sin(az) + 3.4;
     const fov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     const dist = Math.max(tall / (2 * fov * (wide ? 0.84 : (bottom - top) / h)), deep / (2 * fov * camera.aspect * (wide ? 0.48 : 0.86)));
     eye.set(Math.sin(az) * dist, box.y + dist * (0.1 + py * 0.05), Math.cos(az) * dist);
-    look.lerp(box, ease(6));
-    camera.position.lerp(eye.add(tmp.set(look.x, 0, look.z)), ease(6));
+    look.lerp(box, ease(8));
+    camera.position.lerp(eye.add(tmp.set(look.x, 0, look.z)), ease(8));
     camera.lookAt(look);
     // no computador, a coluna fica à direita do texto; no celular, acima dele
     camera.setViewOffset(w, h, wide ? -w * 0.23 : 0, wide ? -h * 0.035 : h / 2 - (top + bottom) / 2, w, h);

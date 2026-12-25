@@ -160,7 +160,7 @@ summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) { .sz-flinch, .sz-hop, .sz-ping { animation: none; } }
 
 /* Site público */
-.site-spine { height: 460svh; }
+.site-spine { height: 260svh; }
 .site-panel { will-change: opacity, transform; }
 @media (max-height: 720px) and (max-width: 1023px) {
   .site-panel h1, .site-panel p.font-serif { font-size: 2.3rem; }
