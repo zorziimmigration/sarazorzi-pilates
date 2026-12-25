@@ -71,6 +71,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   ANTECEDENCIA: "Esse horário está muito próximo. Escolha um horário mais adiante.",
   HORIZONTE: "Ainda não é possível reservar para essa data.",
   LIMITE_ALUNO: "Você atingiu o limite de aulas agendadas.",
+  CHECKIN_FECHADO: "Esta aula já começou ou mudou de horário. Atualize a página.",
   SEM_AUTORIZACAO: "O aluno ainda não autorizou as fotos, ou retirou a autorização.",
   ACESSO_NEGADO: "Você não tem permissão para essa ação.",
 };

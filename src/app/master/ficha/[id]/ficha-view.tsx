@@ -7,6 +7,7 @@ import { EQUIPMENT, reevalDue, type Anamnesis, type Evolution } from "@/lib/clin
 import type { Assessment } from "@/lib/assessment";
 import { useBackStep } from "@/lib/nav-memory";
 import { shortDate } from "@/lib/format";
+import { checkinText, type Checkin } from "@/lib/checkin";
 import { AssessmentPanel } from "./assessment-panel";
 import { Avatar, LinkRow, Pill } from "@/components/ui";
 import { PainChart } from "@/components/pain-chart";
@@ -38,8 +39,8 @@ export function FichaHeader({ client, today }: { client: Client; today: string }
   );
 }
 
-export function FichaView({ client, anamnesis, assessments, evolutions, missingTables, today, newSession, intakeRegions = [] }: {
-  client: Client; anamnesis: Anamnesis | null; assessments: Assessment[]; evolutions: Evolution[]; missingTables: boolean; today: string; intakeRegions?: RegionAnswer[];
+export function FichaView({ client, anamnesis, assessments, evolutions, missingTables, today, newSession, checkins = [], intakeRegions = [] }: {
+  client: Client; anamnesis: Anamnesis | null; assessments: Assessment[]; evolutions: Evolution[]; missingTables: boolean; today: string; intakeRegions?: RegionAnswer[]; checkins?: Checkin[];
   newSession: { booking: string; date: string } | null;
 }) {
   const [evo, setEvo] = useState<Evolution | "new" | null>(newSession ? "new" : null);
@@ -74,7 +75,7 @@ export function FichaView({ client, anamnesis, assessments, evolutions, missingT
           {!evo && <button className="btn-primary h-11 text-sm print:hidden" onClick={() => setEvo("new")}><Plus size={16} aria-hidden /> Registrar sessão</button>}
         </div>
         {evo && (
-          <EvolutionForm e={evo === "new" ? null : evo} lastRegions={evolutions.find((x) => x.pain_regions?.length)?.pain_regions ?? anamnesis?.pain_map ?? intakeRegions} clientId={client.id} booking={evo === "new" ? newSession?.booking : undefined}
+          <EvolutionForm e={evo === "new" ? null : evo} checkin={evo === "new" ? checkins.find((c) => (newSession ? c.booking_id === newSession.booking : c.class_date === today)) : undefined} lastRegions={evolutions.find((x) => x.pain_regions?.length)?.pain_regions ?? anamnesis?.pain_map ?? intakeRegions} clientId={client.id} booking={evo === "new" ? newSession?.booking : undefined}
             date={evo === "new" ? newSession?.date ?? today : evo.session_date} onDone={() => setEvo(null)} />
         )}
         {evolutions.length === 0 ? <p className="card text-sm text-muted">Nenhuma sessão registrada ainda.</p> : (
@@ -121,7 +122,7 @@ function AnamnesisSummary({ a, due }: { a: Anamnesis; due?: string }) {
   );
 }
 
-function EvolutionForm({ e, lastRegions, clientId, booking, date, onDone }: { e: Evolution | null; lastRegions?: RegionAnswer[] | null; clientId: string; booking?: string; date: string; onDone: () => void }) {
+function EvolutionForm({ e, checkin, lastRegions, clientId, booking, date, onDone }: { e: Evolution | null; checkin?: Checkin; lastRegions?: RegionAnswer[] | null; clientId: string; booking?: string; date: string; onDone: () => void }) {
   const [state, action, pending] = useActionState(saveEvolution, null);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
   return (
@@ -132,7 +133,10 @@ function EvolutionForm({ e, lastRegions, clientId, booking, date, onDone }: { e:
       {booking && <input type="hidden" name="booking_id" value={booking} />}
       <div><label className="label" htmlFor="session_date">Data</label><input id="session_date" name="session_date" type="date" className="input" defaultValue={date} required /></div>
       <ProgressButtons name="progress" defaultValue={e?.progress} />
-      <PainButtons name="pain_before" label="Dor antes da aula" defaultValue={e?.pain_before} />
+      <div className="space-y-2">
+        <PainButtons name="pain_before" label="Dor antes da aula" defaultValue={e ? e.pain_before : checkin?.pain} />
+        {checkin && <p className="text-sm text-muted">Antes da aula, o aluno contou: {checkinText(checkin)}.{checkin.note && ` “${checkin.note}”`}</p>}
+      </div>
       <PainButtons name="pain_after" label="Dor depois da aula" defaultValue={e?.pain_after} />
       <MapInput name="pain_regions" label="Onde dói hoje (opcional)" withIntensity defaultValue={e?.pain_regions}
         prefill={lastRegions?.length ? { label: "Repetir mapa anterior", regions: lastRegions } : null} />
