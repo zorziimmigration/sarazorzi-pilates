@@ -32,7 +32,7 @@ export function ServicesView({ services, requests, plans }: { services: Service[
       ) : (
         <>
           <ActionForm action={savePlans} className="card space-y-4">
-            <div><h2 className="font-serif text-2xl">Mensalidades do Pilates</h2><p className="text-sm text-muted">Usadas no cadastro e mostradas aos alunos.</p></div>
+            <div><h2 className="font-serif text-2xl">Mensalidades do Pilates</h2><p className="text-sm text-muted">Usadas no cadastro, no contrato e mostradas aos alunos.</p></div>
             <div className="grid grid-cols-3 gap-3">{plans.map((p) => <div key={p.weekly_sessions}><label className="label" htmlFor={`p${p.weekly_sessions}`}>{p.weekly_sessions}x semana</label><input id={`p${p.weekly_sessions}`} name={`p${p.weekly_sessions}`} inputMode="decimal" required className="input px-3" defaultValue={(p.price_cents / 100).toFixed(2).replace(".", ",")} /></div>)}</div>
             <Submit className="btn-soft w-full">Salvar valores</Submit>
           </ActionForm>

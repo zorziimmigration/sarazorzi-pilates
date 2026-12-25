@@ -98,7 +98,7 @@ export async function savePlans(_: ActionResult, fd: FormData): Promise<ActionRe
     if (error) return { error: "Não foi possível salvar." };
   }
   refresh();
-  return { ok: "Valores salvos. As mensalidades já cadastradas não mudam." };
+  return { ok: "Valores salvos. Quem ainda não assinou já vê o preço novo no contrato; quem assinou continua com o valor da época." };
 }
 export async function answerRequest(_: ActionResult, fd: FormData): Promise<ActionResult> {
   const { sb } = await requireRole("master");

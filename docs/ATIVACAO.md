@@ -15,6 +15,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
    - `supabase/migrations/0024_checkin_aula.sql`
    - `supabase/migrations/0025_postura_relatorio.sql`
    - `supabase/migrations/0027_contrato_multa.sql`
+   - `supabase/migrations/0028_contrato_valores.sql`
 3. **Publicação.** Junte o pull request na branch `chatgpt/financeiro-dre`.
 4. **E-mail de login.** Em Authentication → Emails, cole `supabase/templates/login.html` em **Magic Link** e em **Confirm signup** (alunos novos recebem o segundo). Assunto nos dois: `Seu acesso ao Studio Sara Zorzi`. O logotipo usa a Site URL de Authentication → URL Configuration, que deve ser o endereço publicado.
 5. **Notificações no celular.** Em Gestão, toque em **Ligar notificações** e depois ative no próprio aparelho. No iPhone, o app precisa estar na Tela de Início. Se a tela disser que o envio automático não está ativo, habilite as extensões `pg_cron` e `pg_net` em Database → Extensions e rode de novo apenas o bloco de agendamento no fim da 0018.

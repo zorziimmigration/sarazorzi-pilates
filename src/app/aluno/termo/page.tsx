@@ -37,7 +37,7 @@ export default async function Termo() {
       )}
       <article className="card md:p-8"><p className="mb-4 text-sm text-muted">Versão {term.version}, publicada em {dateTimeBR(term.published_at).slice(0, 10)}</p><TermText body={fillContract(term.body, current?.snapshot ?? data, current ? signerOf(current) : undefined)} /></article>
       {!current && <HideBack />}
-      {!current && <SignForm version={term.version} name={data.aluno?.includes("@") ? "" : data.aluno ?? ""} />}
+      {!current && <SignForm version={term.version} data={data} name={data.aluno?.includes("@") ? "" : data.aluno ?? ""} />}
       {!current && <ContractPdfButton term={term} data={data} label="Baixar para ler depois" className="btn-soft w-full" />}
       {signed.filter((s) => s.id !== current?.id).length > 0 && (
         <section><SectionTitle>Assinaturas anteriores</SectionTitle>

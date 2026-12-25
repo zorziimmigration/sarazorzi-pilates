@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { SignaturePad } from "@/components/signature-pad";
 import { friendlyError } from "@/lib/format";
-import { cpfMask } from "@/lib/contract";
+import { cpfMask, type ContractData } from "@/lib/contract";
 
-export function SignForm({ version, name }: { version: number; name: string }) {
+export function SignForm({ version, name, data }: { version: number; name: string; data: ContractData }) {
   const [signer, setSigner] = useState(name);
   const [cpf, setCpf] = useState("");
   const [guardian, setGuardian] = useState(false);
@@ -21,8 +21,8 @@ export function SignForm({ version, name }: { version: number; name: string }) {
     e.preventDefault();
     if (!ready || busy) return;
     setBusy(true); setErr(null);
-    const { error } = await supabaseBrowser().rpc("sign_term", { p_version: version, p_name: signer, p_cpf: cpf, p_guardian: guardian, p_signature: path.trim() });
-    if (error) { setErr(friendlyError(error.message)); setBusy(false); return; }
+    const { error } = await supabaseBrowser().rpc("sign_term", { p_version: version, p_name: signer, p_cpf: cpf, p_guardian: guardian, p_signature: path.trim(), p_seen: data });
+    if (error) { setErr(friendlyError(error.message)); setBusy(false); if (error.message.startsWith("TERMO_ATUALIZADO")) router.refresh(); return; }
     router.refresh();
     scrollToTop("smooth");
   };
