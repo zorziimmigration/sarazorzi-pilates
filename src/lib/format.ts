@@ -75,6 +75,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   LIMITE_ALUNO: "Você atingiu o limite de aulas agendadas.",
   CHECKIN_FECHADO: "Esta aula já começou ou mudou de horário. Atualize a página.",
   SEM_AUTORIZACAO: "O aluno ainda não autorizou as fotos, ou retirou a autorização.",
+  JA_PAGO: "Esta mensalidade já está paga.",
+  MUITOS_AVISOS: "Você já avisou várias vezes hoje. Fale com a Sara pelo WhatsApp.",
   ACESSO_NEGADO: "Você não tem permissão para essa ação.",
 };
 export function friendlyError(msg?: string) {

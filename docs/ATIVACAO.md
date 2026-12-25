@@ -17,6 +17,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
    - `supabase/migrations/0026_captacao.sql`
    - `supabase/migrations/0027_contrato_multa.sql`
    - `supabase/migrations/0028_contrato_valores.sql`
+   - `supabase/migrations/0029_ja_paguei.sql`
 3. **Publicação.** Junte o pull request na branch `chatgpt/financeiro-dre`.
 4. **E-mail de login.** Em Authentication → Emails, cole `supabase/templates/login.html` em **Magic Link** e em **Confirm signup** (alunos novos recebem o segundo). Assunto nos dois: `Seu acesso ao Studio Sara Zorzi`. O logotipo usa a Site URL de Authentication → URL Configuration, que deve ser o endereço publicado.
 5. **Notificações no celular.** Em Gestão, toque em **Ligar notificações** e depois ative no próprio aparelho. No iPhone, o app precisa estar na Tela de Início. Se a tela disser que o envio automático não está ativo, habilite as extensões `pg_cron` e `pg_net` em Database → Extensions e rode de novo apenas o bloco de agendamento no fim da 0018.
@@ -42,6 +43,7 @@ Siga nesta ordem. A versão publicada hoje continua funcionando com o banco novo
 - Fechar um horário impede novos agendamentos e não cancela aulas. Cancelar as aulas de um horário é outra opção, na Agenda.
 - Página de aula experimental (`/aula-experimental`): nasce desligada. Em Gestão → Novos alunos, a Sara informa o CREFITO e liga a página. O número é obrigatório em divulgação (Resolução COFFITO 424/2013, art. 48).
 - Pedido de aula experimental não marca aula nem libera acesso: a Sara combina pelo WhatsApp. Limite de 5 envios por hora por visitante, 30 por hora e 100 por dia no total.
+- "Já paguei": o aluno avisa que pagou e a Sara recebe a notificação. O aviso não dá baixa: ela confere no banco e confirma em Financeiro, Pagamentos a conferir. O app não enxerga a conta bancária.
 - Convite para avaliar no Google: aparece uma vez para todo aluno que chega ao marco, sem perguntar antes se gostou e sem oferecer nada em troca, como exige o Google.
 
 ## Testes
