@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "@/lib/page-scroll";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { AlertTriangle, Check, ChevronDown, ChevronLeft, ChevronRight, Cloud } from "lucide-react";
 import { Chip, exclusive, Multi, Single } from "@/components/choice";
@@ -56,13 +57,13 @@ export function AssessmentWizard({ clientId, name, initial, initialStep, previou
   useEffect(() => () => { const w = waiting.current; if (w && !done.current) void saveAssessmentDraft(clientId, w.d, w.i); }, [clientId]);
 
   const up = (p: Partial<AssessmentData>) => { setErr(null); setD((x) => ({ ...x, ...p })); };
-  const go = (n: number) => { setErr(null); setI(n); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const go = (n: number) => { setErr(null); setI(n); scrollToTop("smooth"); };
   useBackStep(i > 0 ? () => go(i - 1) : null);
   const next = () => { const e = assessmentError(step, d); if (e) setErr(e); else go(i + 1); };
   const ready = sign.name.trim().length >= 5 && sign.crefito.trim().length >= 3 && signedEnough(sign.path);
   const finish = () => {
     const bad = STEPS.findIndex(([s]) => assessmentError(s, d));
-    if (bad >= 0) { setI(bad); setErr(assessmentError(STEPS[bad][0], d)); window.scrollTo({ top: 0 }); return; }
+    if (bad >= 0) { setI(bad); setErr(assessmentError(STEPS[bad][0], d)); scrollToTop(); return; }
     start(async () => {
       await queue.current;
       done.current = true;
@@ -230,7 +231,7 @@ export function AssessmentWizard({ clientId, name, initial, initialStep, previou
       </div>}
 
       {err && <p className="card border-danger/50 bg-[#fdf3f1] text-sm text-danger" role="alert">{err}</p>}
-      <div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-10 -mx-5 flex gap-2.5 border-t border-line bg-bg/90 px-5 py-3 backdrop-blur-lg md:bottom-0">
+      <div className="sticky bottom-[var(--sz-nav)] z-10 -mx-5 flex gap-2.5 border-t border-line bg-bg/90 px-5 py-3 backdrop-blur-lg md:bottom-0">
         {i > 0 && <button type="button" className="btn-soft flex-1" onClick={() => go(i - 1)}><ChevronLeft size={18} aria-hidden /> Voltar</button>}
         {step !== "assinar" ? <button type="button" className="btn-primary flex-[2]" onClick={next}>Continuar <ChevronRight size={18} aria-hidden /></button>
           : <button type="button" className="btn-primary flex-[2]" disabled={pending || !ready} onClick={finish}><Check size={18} aria-hidden /> {pending ? "Assinando…" : "Assinar avaliação"}</button>}
