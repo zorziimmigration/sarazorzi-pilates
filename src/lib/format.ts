@@ -56,7 +56,7 @@ export const ERROR_MESSAGES: Record<string, string> = {
   CHAVE_INVALIDA: "Esta tentativa de reserva não é mais válida. Tente novamente.",
   TERMO_PENDENTE: "Leia e assine o contrato antes de agendar.",
   TERMO_INCOMPLETO: "Revise os trechos marcados com [PREENCHER] e [CONFIRMAR] antes de publicar.",
-  TERMO_ATUALIZADO: "O contrato acabou de ser atualizado. Recarregue a página para ler a nova versão.",
+  TERMO_ATUALIZADO: "O contrato ou os valores acabaram de mudar. Leia de novo antes de assinar.",
   CPF_INVALIDO: "Confira o CPF: os números não conferem.",
   ASSINATURA_INCOMPLETA: "Preencha o nome completo e assine no quadro.",
   SEM_REPOSICAO: "Você já usou as aulas do seu plano nesta semana e não tem reposição disponível. Para trocar de horário, remarque uma aula.",
