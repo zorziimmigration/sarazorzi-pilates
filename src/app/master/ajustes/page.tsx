@@ -1,4 +1,4 @@
-import { CalendarHeart, Clock, FileBarChart, FileSignature, LogOut, MapPin, Megaphone, ShieldCheck, Sparkles } from "lucide-react";
+import { CalendarHeart, Clock, FileBarChart, FileSignature, LogOut, MapPin, Megaphone, ShieldCheck, Sparkles, UserRoundPlus } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { ActionForm, Submit } from "@/components/action-form";
 import { LinkRow, PageHeader, Pill } from "@/components/ui";
@@ -25,12 +25,13 @@ function Block({ icon, title, sub, children }: { icon: React.ReactNode; title: s
 export default async function Gestao() {
   const { sb, role } = await requireRole("master");
   const owner = role === "master";
-  const [{ data: s }, { data: slots }, { data: push }, { count: requests }, { data: terms }] = await Promise.all([
+  const [{ data: s }, { data: slots }, { data: push }, { count: requests }, { data: terms }, { count: trials }] = await Promise.all([
     sb.from("settings").select("*").single(),
     sb.from("time_slots").select("*").eq("active", true).order("weekday").order("start_time"),
     sb.rpc("push_status"),
     sb.from("service_requests").select("id", { count: "exact", head: true }).eq("status", "pendente"),
     sb.from("studio_terms").select("version").order("version", { ascending: false }).limit(1),
+    sb.from("trial_requests").select("id", { count: "exact", head: true }).eq("status", "novo"),
   ]);
   if (!s) return <p role="alert" className="card">Não foi possível carregar os ajustes. Tente novamente.</p>;
   const p = push as Push | null;
@@ -38,6 +39,7 @@ export default async function Gestao() {
     <div className="space-y-6">
       <PageHeader title="Gestão" sub="Tudo do estúdio em um só lugar." />
       <ul className="card divide-y divide-line p-0">
+        <LinkRow href="/master/novos-alunos" icon={<UserRoundPlus />} title="Novos alunos" sub="Aula experimental, indicações e avaliações" right={trials ? <Pill tone="gold">{trials} {trials === 1 ? "pedido" : "pedidos"}</Pill> : undefined} />
         <LinkRow href="/master/calendario" icon={<CalendarHeart />} title="Calendário" sub="Feriados, emendas e férias" />
         <LinkRow href="/master/comunicados" icon={<Megaphone />} title="Comunicados" sub="Avisos para todos os alunos" />
         <LinkRow href="/master/servicos" icon={<Sparkles />} title="Serviços" sub="Pedidos, valores e divulgação" right={requests ? <Pill tone="gold">{requests} {requests === 1 ? "pedido" : "pedidos"}</Pill> : undefined} />

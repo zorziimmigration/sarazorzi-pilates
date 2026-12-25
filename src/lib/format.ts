@@ -64,6 +64,8 @@ export const ERROR_MESSAGES: Record<string, string> = {
   REMARCAR_PRAZO: "O prazo para remarcar esta aula já passou.",
   NAO_RESTAURAVEL: "Não foi possível desfazer: a vaga foi ocupada ou a reposição já foi usada.",
   PEDIDO_ABERTO: "Você já tem um pedido deste serviço aguardando resposta.",
+  CREFITO_PENDENTE: "Informe o CREFITO antes de abrir a página. O conselho exige o número em toda divulgação.",
+  LINK_GOOGLE: "Use o link de avaliação copiado do Perfil da Empresa no Google.",
   LOTADO: "Esse horário acabou de lotar. Escolha outro horário.",
   DUPLICADO: "Você já tem uma aula nesse horário.",
   HORARIO_FECHADO: "Esse horário está fechado para novos agendamentos.",
