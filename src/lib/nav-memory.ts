@@ -30,7 +30,7 @@ export function parentOf(path: string) {
   if (area === "master") {
     if (page === "ficha") return sub ? `/master/ficha/${id}` : `/master/alunos/${id}`;
     if ((page === "alunos" && id) || page === "anamneses") return "/master/alunos";
-    if (["calendario", "comunicados", "servicos", "termo", "relatorio"].includes(page)) return "/master/ajustes";
+    if (["calendario", "comunicados", "servicos", "termo", "relatorio", "exercicios"].includes(page)) return "/master/ajustes";
     return "/master";
   }
   return ["aulas", "anamnese", "pagamentos", "termo"].includes(page) ? "/aluno/perfil" : "/aluno";

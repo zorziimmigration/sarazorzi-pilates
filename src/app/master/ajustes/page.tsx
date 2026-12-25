@@ -1,4 +1,4 @@
-import { CalendarHeart, Clock, FileBarChart, FileSignature, LogOut, MapPin, Megaphone, ShieldCheck, Sparkles, UserRoundPlus } from "lucide-react";
+import { CalendarHeart, Clock, Dumbbell, FileBarChart, FileSignature, LogOut, MapPin, Megaphone, ShieldCheck, Sparkles, UserRoundPlus } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { ActionForm, Submit } from "@/components/action-form";
 import { LinkRow, PageHeader, Pill } from "@/components/ui";
@@ -43,6 +43,7 @@ export default async function Gestao() {
         <LinkRow href="/master/calendario" icon={<CalendarHeart />} title="Calendário" sub="Feriados, emendas e férias" />
         <LinkRow href="/master/comunicados" icon={<Megaphone />} title="Comunicados" sub="Avisos para todos os alunos" />
         <LinkRow href="/master/servicos" icon={<Sparkles />} title="Serviços" sub="Pedidos, valores e divulgação" right={requests ? <Pill tone="gold">{requests} {requests === 1 ? "pedido" : "pedidos"}</Pill> : undefined} />
+        <LinkRow href="/master/exercicios" icon={<Dumbbell />} title="Exercícios para casa" sub="Seus vídeos e orientações" />
         <LinkRow href="/master/termo" icon={<FileSignature />} title="Contrato e regras" sub="Texto, versões e assinaturas" right={terms?.length ? undefined : <Pill tone="gold">Aprovar</Pill>} />
         <LinkRow href="/master/relatorio" icon={<FileBarChart />} title="Relatório mensal" sub="Presenças, faltas e recebimentos" />
       </ul>
