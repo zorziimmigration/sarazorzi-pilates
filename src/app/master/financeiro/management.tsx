@@ -37,7 +37,7 @@ export async function Management({ sb, today, month, s, categories }: { sb: Supa
     sb.from("clients").select("id,full_name,email,phone,status,monthly_fee_cents,weekly_sessions,session_price_cents"),
     sb.from("finance_entries").select("id,client_id,amount_cents,due_on,competence,finance_settlements(amount_cents)").eq("category_code", "monthly_fee").lt("due_on", today).gte("competence", addDays(today, -400)).order("due_on"),
     sb.from("bookings").select("client_id,class_date,start_time,status").gte("class_date", addDays(today, -60)).lt("class_date", addDays(mon, 28)).limit(10000),
-    sb.from("time_slots").select("weekday,start_time,capacity").eq("active", true),
+    sb.from("time_slots").select("weekday,start_time,capacity").eq("active", true).eq("closed", false),
     sb.from("finance_fixed_expenses").select("id,category_code,description,amount_cents,due_day,active").order("description"),
   ]);
   const clients = (cl.data ?? []) as Client[];

@@ -1,19 +1,26 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { CalendarDays, ClipboardList, FileSignature, History, Repeat, Wallet } from "lucide-react";
+import { CalendarDays, ClipboardList, FileSignature, History, Repeat, Stethoscope, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
-import { todayISO, hhmm, listDate, phoneBR, shortDate, monthYear, brl, addDays } from "@/lib/format";
+import { todayISO, hhmm, listDate, phoneBR, shortDate, monthYear, brl, addDays, mondayOf, firstName } from "@/lib/format";
 import { bookingStatus, CLIENT_STATUS, creditOrigin, creditStatus, CREDIT_SELECT, dateTimeBR, PAY_METHOD, PAY_STATUS, scheduleLabel, STATUS_BG, type Booking, type Credit } from "@/lib/studio";
 import { SIGNED_SELECT, cpfMask, type Signed } from "@/lib/contract";
+import { intakeState, type IntakeRow } from "@/lib/intake";
+import { IntakeRequest } from "@/components/intake-request";
+import { RiskAlert } from "@/components/risk-alert";
+import { risksByClient } from "@/lib/risk";
 import { ActionForm, Submit } from "@/components/action-form";
 import { ContractPdfButton } from "@/components/contract-pdf-button";
-import { Avatar, EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
+import { EmptyState, LinkRow, Pill, SectionTitle } from "@/components/ui";
 import { ClientForm, type Client } from "../client-form";
 import { grantMakeup } from "../actions";
+import { PhotoEditor } from "@/components/photo-editor";
+import type { Exercise, Felt } from "@/lib/exercises";
+import { HomePlan, type PlanItem } from "./home-plan";
 import { ScheduleEditor } from "./schedule-editor";
 import { ClientActions, ContractFile, InviteButton, RenewButton, RevokeButton } from "./client-tools";
 
-const TABS = [["resumo", "Resumo"], ["horarios", "Horários"], ["aulas", "Aulas"], ["pagamentos", "Pagamentos"], ["contrato", "Contrato"], ["dados", "Cadastro"]] as const;
+const TABS = [["resumo", "Resumo"], ["horarios", "Horários"], ["aulas", "Aulas"], ["exercicios", "Exercícios"], ["pagamentos", "Pagamentos"], ["contrato", "Contrato"], ["dados", "Cadastro"]] as const;
 type Ev = { id: number; action: string; actor_role: string; class_date: string; start_time: string; from_date: string | null; from_time: string | null; from_status: string | null; to_status: string | null; created_at: string };
 const ACTOR: Record<string, string> = { master: "Master", admin: "Sara", student: "Aluno", sistema: "Automático" };
 const evText = (e: Ev) => {
@@ -56,11 +63,21 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
     body = <ClientForm key={JSON.stringify(c)} c={c} plans={plans ?? []} today={today} />;
   } else if (tab === "horarios") {
     const [{ data: slots }, { data: fixed }] = await Promise.all([
-      sb.from("time_slots").select("weekday, start_time, capacity, kind").eq("active", true).lte("weekday", 5).order("start_time"),
+      sb.from("time_slots").select("weekday, start_time, capacity, kind, closed").eq("active", true).lte("weekday", 5).order("start_time"),
       sb.from("client_schedules").select("client_id, weekday, start_time"),
     ]);
     body = <ScheduleEditor key={schedule.map((s) => s.id).join()} clientId={id} plan={c.weekly_sessions} today={today} joined={c.joined_on} initial={schedule.map((s) => `${s.weekday} ${hhmm(s.start_time)}`)}
-      slots={(slots ?? []).map((s) => ({ weekday: s.weekday, time: hhmm(s.start_time), free: (s.kind === "individual" ? 1 : s.capacity) - (fixed ?? []).filter((f) => f.client_id !== id && f.weekday === s.weekday && f.start_time === s.start_time).length }))} />;
+      slots={(slots ?? []).filter((s) => !s.closed || schedule.some((x) => x.weekday === s.weekday && x.start_time === s.start_time)).map((s) => ({ weekday: s.weekday, time: hhmm(s.start_time), free: (s.kind === "individual" ? 1 : s.capacity) - (fixed ?? []).filter((f) => f.client_id !== id && f.weekday === s.weekday && f.start_time === s.start_time).length }))} />;
+  } else if (tab === "exercicios") {
+    const cols = "id, title, area, instructions, video_path, poster_path, video_s, video_ratio, active";
+    const [{ data: library }, { data: plan }] = await Promise.all([
+      sb.from("exercises").select(cols).eq("active", true).order("title"),
+      sb.from("client_exercises").select(`id, sets, reps, hold_s, per_week, note, exercise:exercises(${cols}), exercise_logs(done_on, felt)`).eq("client_id", id).eq("active", true).order("created_at").order("done_on", { referencedTable: "exercise_logs", ascending: false }).limit(40, { referencedTable: "exercise_logs" }),
+    ]);
+    const monday = mondayOf(today), month = addDays(today, -29);
+    const items = ((plan ?? []) as unknown as (PlanItem & { exercise_logs: { done_on: string; felt: Felt | null }[] })[]).map(({ exercise_logs: logs, ...i }) => ({
+      ...i, week: logs.filter((l) => l.done_on >= monday).length, month: logs.filter((l) => l.done_on >= month).length, last: logs[0] ? { on: logs[0].done_on, felt: logs[0].felt } : null }));
+    body = <HomePlan clientId={id} first={firstName(c.full_name) || "o aluno"} items={items} library={(library ?? []) as Exercise[]} />;
   } else if (tab === "pagamentos") {
     const { data } = await sb.from("finance_entries").select("id, competence, due_on, amount_cents, finance_settlements(amount_cents, paid_on, method)").eq("client_id", id).eq("category_code", "monthly_fee").order("competence", { ascending: false }).limit(36);
     body = (data ?? []).length === 0 ? <EmptyState icon={<Wallet />} title="Nenhuma mensalidade lançada">As mensalidades do mês são geradas no Financeiro.</EmptyState> : (
@@ -127,13 +144,34 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
       </div>
     );
   } else {
+    const [{ data: intakes }, risks, { data: exam }] = await Promise.all([
+      sb.from("client_intakes").select("id, client_id, status, created_at, completed_at, signed_at, reminded_at").eq("client_id", id).order("created_at", { ascending: false }),
+      risksByClient(sb, [id]),
+      sb.from("clinical_anamnesis").select("evaluated_on").eq("client_id", id).maybeSingle(),
+    ]);
+    const saved = (intakes ?? []).filter((x) => x.status === "completed");
+    const it = intakeState((intakes ?? []) as IntakeRow[]);
     body = (
       <div className="space-y-6">
+        <RiskAlert risks={risks[id] ?? []} href={`/master/ficha/${id}?aba=aluno`} />
+        <section aria-label="Anamnese"><ul className="card divide-y divide-line p-0">
+          <LinkRow href={`/master/ficha/${id}?aba=aluno`} icon={<ClipboardList />} title="Anamnese do aluno" sub={it.on ? `Respondida em ${shortDate(it.on)}${it.key === "again" ? ", nova pedida" : it.signed ? " e assinada" : ", sem assinatura"}` : "Respostas e mapa corporal"} right={it.key === "ok" ? undefined : <Pill tone="gold">Falta</Pill>} />
+          <LinkRow href={`/master/ficha/${id}`} icon={<Stethoscope />} title="Avaliação da Sara" sub={exam ? `Feita em ${shortDate(exam.evaluated_on)}` : "Ficha clínica e evolução"} right={exam ? undefined : <Pill tone="gold">Falta</Pill>} />
+        </ul>
+          <div className="mt-3"><IntakeRequest clientId={id} name={c.full_name || c.email} phone={c.phone} entered={!!c.user_id} state={it} /></div>
+        </section>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Stat n={count((b) => b.status === "presente" || b.status === "reposicao")} l="Presenças" dot="bg-st-presenca" /><Stat n={count((b) => b.status === "falta")} l="Faltas sem aviso" dot="bg-st-falta" />
           <Stat n={count((b) => b.cancel_kind === "aviso" || b.status === "cancelado_tarde")} l="Faltas avisadas" dot="bg-st-avisada" /><Stat n={available} l="Reposições a usar" dot="bg-st-reposicao" />
         </dl>
         {c.health_restrictions && <section className="card border-gold/45 bg-gold-soft"><h2 className="font-serif text-xl">Restrições de saúde</h2><p className="mt-1 whitespace-pre-line">{c.health_restrictions}</p></section>}
+        {saved.length > 0 && (
+          <section>
+            <SectionTitle icon={<History />}>Histórico de anamneses</SectionTitle>
+            <ul className="card divide-y divide-line p-0">{saved.map((x, n) => (
+              <LinkRow key={x.id} href={`/master/ficha/${id}?aba=aluno&anamnese=${x.id}`} title={dateTimeBR(x.completed_at ?? x.created_at)} sub={n === 0 ? "Mais recente" : undefined} right={x.signed_at ? <Pill tone="ok">Assinada</Pill> : <Pill>Sem assinatura</Pill>} />))}</ul>
+          </section>
+        )}
         <section>
           <SectionTitle icon={<CalendarDays />}>Próximas aulas</SectionTitle>
           {upcoming.length === 0 ? <p className="card text-sm text-muted">Nenhuma aula marcada.</p> : (
@@ -148,7 +186,6 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
           </dl>
         </section>
         <ul className="card divide-y divide-line p-0">
-          <LinkRow href={`/master/ficha/${id}`} icon={<ClipboardList />} title="Ficha clínica" sub="Anamnese, evolução e mapa de dor" />
           <LinkRow href={`/master/alunos/${id}?aba=contrato`} icon={<FileSignature />} title="Contrato" sub="Assinatura e arquivos" />
         </ul>
         <ClientActions id={id} name={c.full_name || c.email} status={c.status} access={c.access_enabled} />
@@ -159,7 +196,7 @@ export default async function Aluno({ params, searchParams }: { params: Promise<
   return (
     <div className="space-y-6">
       <header className="flex items-center gap-4">
-        <Avatar name={c.full_name || c.email} size="lg" />
+        <PhotoEditor id={id} name={c.full_name || c.email} path={c.photo_path ?? null} />
         <div className="min-w-0 flex-1"><h1 className="font-serif text-3xl leading-tight">{c.full_name || c.email}</h1>
           <p className="mt-1.5 flex flex-wrap gap-1.5"><Pill tone={c.status === "ativo" ? "ok" : "gold"}>{CLIENT_STATUS.find(([k]) => k === c.status)?.[1] ?? c.status}</Pill>{c.weekly_sessions && <Pill tone="brand">{c.weekly_sessions}x por semana</Pill>}{!c.user_id && c.access_enabled && <Pill>Ainda não entrou no app</Pill>}{!c.access_enabled && <Pill tone="danger">Sem acesso ao app</Pill>}</p></div>
       </header>

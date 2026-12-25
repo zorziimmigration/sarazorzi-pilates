@@ -14,10 +14,10 @@ type Pay = { competence: string; due_on: string; amount_cents: number; paid_cent
 export default async function Pagamentos({ searchParams }: { searchParams: Promise<{ mes?: string }> }) {
   const { mes } = await searchParams;
   const { sb } = await requireRole("student");
-  const [{ data, error }, { data: s }, { data: me }] = await Promise.all([sb.rpc("my_payments"), sb.from("student_settings").select("pix_key, whatsapp, studio_name").single(), sb.from("student_profile").select("due_day").single()]);
+  const [{ data, error }, { data: s }, { data: me }] = await Promise.all([sb.rpc("my_payments"), sb.from("student_settings").select("pix_key, whatsapp").single(), sb.from("student_profile").select("due_day").single()]);
   const list = (data ?? []) as Pay[], open = list.filter((p) => p.status !== "pago").sort((a, b) => a.due_on.localeCompare(b.due_on)), next = open.find((p) => p.competence === mes) ?? open[0];
   const key = normalizePixKey(s?.pix_key), due = next ? next.amount_cents - next.paid_cents : 0;
-  const code = next && key ? pixCode({ key, cents: due, name: s?.studio_name ?? "", txid: `MENSALIDADE${next.competence.slice(0, 7).replace("-", "")}` }) : null;
+  const code = next && key ? pixCode({ key, cents: due, name: "Sara Zorzi", txid: `MENSALIDADE${next.competence.slice(0, 7).replace("-", "")}` }) : null;
   const qr = code ? await QRCode.toDataURL(code, { margin: 2, width: 440, color: { dark: "#1b3d69" } }) : "";
   const receipt = next && s?.whatsapp ? waLink(s.whatsapp, `Oi, Sara! Paguei por Pix a mensalidade de ${monthYear(next.competence)}, ${brl(due)}. Segue o comprovante.`) : null;
   return (

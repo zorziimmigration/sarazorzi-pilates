@@ -29,12 +29,14 @@ const initials = (name?: string | null) => {
   const p = (name ?? "").split("@")[0].trim().split(/\s+/).filter((w) => !/^(da|de|do|das|dos|e)$/i.test(w));
   return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase() || "•";
 };
-const AV = { sm: "size-9 text-xs", md: "size-11 text-sm", lg: "size-16 text-xl" };
-/** Monograma do aluno, com aro dourado. */
-export function Avatar({ name, size = "md" }: { name?: string | null; size?: keyof typeof AV }) {
+const AV = { sm: "size-9 text-xs", md: "size-11 text-sm", lg: "size-16 text-xl", xl: "size-28 text-4xl" };
+/** Foto do aluno, com aro dourado. Sem foto (ou se ela não abrir), aparece o monograma. */
+export function Avatar({ name, photo, size = "md" }: { name?: string | null; photo?: string | null; size?: keyof typeof AV }) {
   return (
-    <span aria-hidden className={`${AV[size]} inline-grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#3d72b0] to-[#1b3d69] font-medium tracking-wide text-[#f6e7c2] ring-1 ring-gold/70 ring-offset-2 ring-offset-card`}>
+    <span aria-hidden className={`${AV[size]} relative inline-grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-[#3d72b0] to-[#1b3d69] font-medium tracking-wide text-[#f6e7c2] ring-1 ring-gold/70 ring-offset-2 ring-offset-card`}>
       {initials(name)}
+      {/* eslint-disable-next-line @next/next/no-img-element -- imagem privada, já no tamanho certo */}
+      {photo && <img key={photo} src={`/foto/${photo}`} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full rounded-full object-cover" />}
     </span>
   );
 }

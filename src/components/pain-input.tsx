@@ -3,7 +3,7 @@ import { useState } from "react";
 import { BodyMap } from "@/components/body-map";
 import { isSided, painBand, painColor, regionLabel, SIDE_LABEL, type RegionAnswer, type Side } from "@/lib/intake";
 
-export function PainButtons({ name, label, defaultValue }: { name: string; label: string; defaultValue?: number | null }) {
+export function PainButtons({ name, label, defaultValue, onChange }: { name: string; label: string; defaultValue?: number | null; onChange?: (v: number | null) => void }) {
   const [v, setV] = useState<number | null>(defaultValue ?? null);
   return (
     <fieldset className="space-y-1">
@@ -11,7 +11,7 @@ export function PainButtons({ name, label, defaultValue }: { name: string; label
       <input type="hidden" name={name} value={v ?? ""} />
       <div className="grid grid-cols-11 gap-1">
         {Array.from({ length: 11 }, (_, n) => (
-          <button key={n} type="button" aria-pressed={v === n} aria-label={`${n} – ${painBand(n)}`} onClick={() => setV(v === n ? null : n)}
+          <button key={n} type="button" aria-pressed={v === n} aria-label={`${n} – ${painBand(n)}`} onClick={() => { const x = v === n ? null : n; setV(x); onChange?.(x); }}
             className={`h-11 rounded-lg text-sm font-semibold text-white transition ${v === n ? "ring-2 ring-offset-1 ring-ink scale-110" : "opacity-55 hover:opacity-90"}`}
             style={{ background: painColor(n) }}>{n}</button>
         ))}
@@ -20,10 +20,11 @@ export function PainButtons({ name, label, defaultValue }: { name: string; label
   );
 }
 
-export function MapInput({ name, label, defaultValue, withIntensity, prefill }: {
-  name: string; label: string; defaultValue?: RegionAnswer[] | null; withIntensity?: boolean; prefill?: { label: string; regions: RegionAnswer[] } | null;
+export function MapInput({ name, label, defaultValue, withIntensity, prefill, onChange }: {
+  name: string; label: string; defaultValue?: RegionAnswer[] | null; withIntensity?: boolean; prefill?: { label: string; regions: RegionAnswer[] } | null; onChange?: (r: RegionAnswer[]) => void;
 }) {
-  const [r, setR] = useState<RegionAnswer[]>(defaultValue ?? []);
+  const [r, save] = useState<RegionAnswer[]>(defaultValue ?? []);
+  const setR = (v: RegionAnswer[]) => { save(v); onChange?.(v); };
   const set = (id: string, p: Partial<RegionAnswer>) => setR(r.map((x) => (x.id === id ? { ...x, ...p } : x)));
   return (
     <fieldset className="space-y-2">

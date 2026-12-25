@@ -2,43 +2,57 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Check, ChevronLeft, ChevronRight, Cloud, ShieldCheck } from "lucide-react";
 import { BodyMap } from "@/components/body-map";
+import { Chip, exclusive, Multi, Other, Single } from "@/components/choice";
 import {
-  ACTIVITY, CLEARANCE, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, REGIONS, SIDE_LABEL, SYMPTOMS, WHEN, isSided, label, painBand, painColor, regionLabel,
+  ACTIVITY, ALLERGIES, BETTER, CLEARANCE, DOCTOR, EFFORT, EXAMS, HISTORY_STEPS, IMPLANTS, PELVIC, WORSE, CONDITIONS, SLEEP, SMOKER, WORK, DURATION, GOALS, HISTORY, HISTORY_ANSWER, REGIONS, SIDE_LABEL, SYMPTOMS, WHEN, isSided, label, painBand, painColor, regionLabel,
   stepError, stepsFor, type HistoryAnswer, type IntakeAnswers, type RegionAnswer, type Side, type StepId,
 } from "@/lib/intake";
-import { saveIntakeDraft, submitIntake } from "./actions";
+import { useBackStep } from "@/lib/nav-memory";
+import { saveIntakeDraft, submitIntake, type IntakeSignature } from "./actions";
+import { SignatureFields, signatureReady } from "./signature-fields";
 
 const TITLES: Record<StepId, string> = {
   regioes: "Onde você sente dor ou desconforto?",
   intensidade: "Qual a intensidade da dor?",
   quando: "Quando você sente dor?",
   sintomas: "Quais sintomas você apresenta?",
-  saude: "Sua saúde e seus hábitos",
+  melhora: "O que muda a sua dor?",
+  atividade: "Você pode praticar atividade física?",
+  saude: "Sua saúde",
+  alergias: "Alergias e implantes",
+  habitos: "Seus hábitos",
   historico: "Histórico de saúde",
+  historico2: "Só mais algumas perguntas",
+  exames: "Exames e médico",
   objetivos: "Qual é o seu objetivo com o Pilates?",
-  revisao: "Revisar e enviar",
+  revisao: "Revisar e assinar",
 };
 
-export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers; initialStep: number }) {
+export function IntakeWizard({ name, initial, initialStep }: { name: string; initial: IntakeAnswers; initialStep: number }) {
   const [a, setA] = useState<IntakeAnswers>(initial);
   const steps = stepsFor(a);
-  const [i, setI] = useState(Math.min(initialStep, steps.length - 1));
+  const [i, setI] = useState(() => {
+    const open = steps.findIndex((s) => stepError(s, initial)); // rascunho antigo volta na primeira pergunta sem resposta
+    return Math.min(initialStep, open < 0 ? steps.length - 1 : open);
+  });
   const step = steps[Math.min(i, steps.length - 1)];
   const [err, setErr] = useState<string | null>(null);
   const [saved, setSaved] = useState<"idle" | "saving" | "ok" | "fail">("idle");
   const [consent, setConsent] = useState(false);
+  const [sign, setSign] = useState<IntakeSignature>({ name, guardian: false, path: "" });
   const [pending, start] = useTransition();
   const first = useRef(true);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   // salvamento automático
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     setSaved("saving");
-    const t = setTimeout(async () => {
+    timer.current = setTimeout(async () => {
       const r = await saveIntakeDraft(a, i).catch(() => ({ error: "x" }));
       setSaved("error" in r ? "fail" : "ok");
     }, 700);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer.current);
   }, [a, i]);
 
   const up = (p: Partial<IntakeAnswers>) => { setErr(null); setA((x) => ({ ...x, ...p })); };
@@ -48,16 +62,18 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
     setErr(null); setI((n) => Math.min(n + 1, steps.length - 1)); window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const back = () => { setErr(null); setI((n) => Math.max(0, n - 1)); window.scrollTo({ top: 0 }); };
+  useBackStep(i > 0 ? back : "hide");
   const send = () => start(async () => {
-    const r = await submitIntake(a, consent);
+    clearTimeout(timer.current); // o envio já leva a versão mais nova
+    const r = await submitIntake(a, consent, sign);
     if (r?.error) setErr(r.error);
   });
   const pct = Math.round(((i + 1) / steps.length) * 100);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-autosave>
       <header className="space-y-3">
-        <p className="flex justify-between"><span className="eyebrow">Mini anamnese</span><span className="text-xs text-muted">Etapa {i + 1} de {steps.length}</span></p>
+        <p className="flex justify-between"><span className="eyebrow">Anamnese</span><span className="text-xs text-muted">Etapa {i + 1} de {steps.length}</span></p>
         <div className="h-1.5 rounded-full bg-[#dbe5f1] overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Progresso">
           <div className="h-full bg-gradient-to-r from-brand via-[#7f8f88] to-gold transition-all duration-500" style={{ width: `${pct}%` }} />
         </div>
@@ -66,7 +82,7 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
         </div>
         <p className="text-xs text-muted flex items-center gap-1" aria-live="polite">
           <Cloud size={13} aria-hidden />
-          {saved === "saving" ? "Salvando…" : saved === "ok" ? "Respostas salvas automaticamente" : saved === "fail" ? "Sem conexão: tentaremos de novo" : "Leva cerca de 2 minutos"}
+          {saved === "saving" ? "Salvando…" : saved === "ok" ? "Respostas salvas automaticamente" : saved === "fail" ? "Sem conexão: tentaremos de novo" : "Leva poucos minutos. Você pode parar e voltar depois"}
         </p>
       </header>
 
@@ -88,31 +104,63 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
           {a.symptoms?.includes("outros") && <Other v={a.symptoms_other} on={(symptoms_other) => up({ symptoms_other })} ph="Quais outros sintomas?" />}
         </div>
       )}
-      {step === "saude" && (
-        <div className="space-y-8">
-          <div className="space-y-3">
-            <p className="font-serif text-xl leading-snug">Você tem alguma destas condições?</p>
-            <Multi options={CONDITIONS} value={a.conditions} onChange={(v) => {
-              const prev = a.conditions ?? [];
-              const conditions = v.includes("nenhuma") && !prev.includes("nenhuma") ? ["nenhuma"] : v.filter((x) => x !== "nenhuma" || v.length === 1);
-              up({ conditions });
-            }} />
-            {a.conditions?.includes("outros") && <Other v={a.conditions_other} on={(conditions_other) => up({ conditions_other })} ph="Quais outras condições?" />}
-          </div>
-          <div className="space-y-3">
-            <p className="font-serif text-xl leading-snug">Você está liberado(a) pelo seu médico para praticar atividade física?</p>
-            <Single options={CLEARANCE} value={a.clearance} onChange={(clearance) => up({ clearance })} />
-            {a.clearance === "nao" && <p className="text-xs text-danger">Sem problema: a fisioterapeuta vai conversar com você antes das aulas.</p>}
-          </div>
-          {([["Atividade física", ACTIVITY, "activity"], ["Sono", SLEEP, "sleep"], ["Cigarro", SMOKER, "smoker"], ["No dia a dia / trabalho", WORK, "work"]] as const).map(([t, opts, k]) => (
-            <div key={k} className="space-y-3">
-              <p className="font-serif text-xl leading-snug">{t}</p>
-              <Single options={opts} value={a[k]} onChange={(v) => up({ [k]: v })} />
-            </div>
-          ))}
+      {step === "melhora" && <div className="space-y-8">
+        <Ask q="O que melhora?">
+          <Multi options={BETTER} value={a.better} onChange={(v) => up({ better: exclusive(a.better, v, "nada") })} />
+          {a.better?.includes("outros") && <Other v={a.better_other} on={(better_other) => up({ better_other })} ph="O que mais melhora?" />}
+        </Ask>
+        <Ask q="O que piora?">
+          <Multi options={WORSE} value={a.worse} onChange={(v) => up({ worse: exclusive(a.worse, v, "nada") })} />
+          {a.worse?.includes("outros") && <Other v={a.worse_other} on={(worse_other) => up({ worse_other })} ph="O que mais piora?" />}
+        </Ask>
+      </div>}
+      {step === "atividade" && <div className="space-y-8">
+        <div className="card space-y-3 ring-1 ring-gold/50">
+          <p className="text-sm text-muted">Considere a orientação do seu médico.</p>
+          <Single options={CLEARANCE} value={a.clearance} onChange={(clearance) => up({ clearance })} />
+          {a.clearance && a.clearance !== "sim" && <p className="text-sm text-danger">A Sara vai conversar com você antes das aulas.</p>}
+          {a.clearance && <Other v={a.clearance_note} on={(clearance_note) => up({ clearance_note })} label="Restrição ou orientação médica (opcional)" ph="Ex.: evitar impacto" />}
         </div>
-      )}
-      {step === "historico" && <History a={a} up={up} />}
+        <Ask q="Ao fazer esforço, você sente algum destes sinais?">
+          <Multi options={EFFORT} value={a.effort} onChange={(v) => up({ effort: exclusive(a.effort, v, "nenhuma") })} />
+        </Ask>
+        {a.effort?.some((x) => x !== "nenhuma") && <p className="text-sm text-danger">A Sara será avisada. Se isso acontecer agora ou for novo, procure atendimento médico.</p>}
+      </div>}
+      {step === "saude" && <div className="space-y-8">
+        <Ask q="Tem alguma destas condições?">
+          <Multi options={CONDITIONS} value={a.conditions} onChange={(v) => up({ conditions: exclusive(a.conditions, v, "nenhuma") })} />
+          {a.conditions?.includes("outros") && <Other v={a.conditions_other} on={(conditions_other) => up({ conditions_other })} ph="Quais outras condições?" />}
+        </Ask>
+      </div>}
+      {step === "alergias" && <div className="space-y-8">
+        <Ask q="Tem alergia?">
+          <Multi options={ALLERGIES} value={a.allergies} onChange={(v) => up({ allergies: exclusive(a.allergies, v, "nenhuma") })} />
+          {a.allergies?.includes("outros") && <Other v={a.allergies_other} on={(allergies_other) => up({ allergies_other })} ph="A que você tem alergia?" />}
+        </Ask>
+        <Ask q="Tem algum implante no corpo?">
+          <Multi options={IMPLANTS} value={a.implants} onChange={(v) => up({ implants: exclusive(a.implants, v, "nenhuma") })} />
+          {a.implants?.includes("outros") && <Other v={a.implants_other} on={(implants_other) => up({ implants_other })} ph="Qual implante?" />}
+        </Ask>
+        <Ask q="Tem perda de urina ou desconforto pélvico?" sub="É comum e ajuda a Sara a escolher os exercícios. Só a equipe do estúdio vê.">
+          <Single options={PELVIC} value={a.pelvic} onChange={(pelvic) => up({ pelvic })} />
+        </Ask>
+      </div>}
+      {step === "habitos" && <div className="space-y-8">
+        {([["Atividade física", ACTIVITY, "activity"], ["Sono", SLEEP, "sleep"], ["Cigarro", SMOKER, "smoker"], ["No dia a dia e no trabalho", WORK, "work"]] as const).map(([t, opts, k]) => (
+          <Ask key={k} q={t}><Single options={opts} value={a[k]} onChange={(v) => up({ [k]: v })} /></Ask>
+        ))}
+      </div>}
+      {(step === "historico" || step === "historico2") && <History list={HISTORY_STEPS[step]} a={a} up={up} />}
+      {step === "exames" && <div className="space-y-8">
+        <Ask q="Fez algum exame no último ano?">
+          <Multi options={EXAMS} value={a.exams} onChange={(v) => up({ exams: exclusive(a.exams, v, "nenhuma") })} />
+          {a.exams?.includes("outros") && <Other v={a.exams_other} on={(exams_other) => up({ exams_other })} ph="Qual exame?" />}
+        </Ask>
+        <Ask q="Algum médico acompanha você?">
+          <Single options={DOCTOR} value={a.doctor} onChange={(doctor) => up({ doctor })} />
+          {a.doctor === "sim" && <Other v={a.doctor_name} on={(doctor_name) => up({ doctor_name })} label="Nome ou especialidade (opcional)" ph="Ex.: Dra. Ana, ortopedista" />}
+        </Ask>
+      </div>}
       {step === "objetivos" && (
         <div className="space-y-3">
           <Multi options={GOALS} value={a.goals} onChange={(goals) => up({ goals })} />
@@ -120,6 +168,7 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
         </div>
       )}
       {step === "revisao" && <Review a={a} consent={consent} setConsent={(v) => { setErr(null); setConsent(v); }} goTo={(s) => setI(steps.indexOf(s as never))} />}
+      {step === "revisao" && <SignatureFields value={sign} onChange={(s) => { setErr(null); setSign(s); }} />}
 
       {err && <p className="card border-danger/50 bg-[#fdf3f1] text-sm text-danger" role="alert">{err}</p>}
 
@@ -127,40 +176,9 @@ export function IntakeWizard({ initial, initialStep }: { initial: IntakeAnswers;
         {i > 0 && <button type="button" className="btn-soft flex-1" onClick={back}><ChevronLeft size={18} aria-hidden /> Voltar</button>}
         {step !== "revisao"
           ? <button type="button" className="btn-primary flex-[2]" onClick={next}>Continuar <ChevronRight size={18} aria-hidden /></button>
-          : <button type="button" className="btn-primary flex-[2]" onClick={send} disabled={pending || !consent}><Check size={18} aria-hidden /> {pending ? "Enviando…" : "Concluir anamnese"}</button>}
+          : <button type="button" className="btn-primary flex-[2]" onClick={send} disabled={pending || !consent || !signatureReady(sign)}><Check size={18} aria-hidden /> {pending ? "Enviando…" : "Assinar e enviar"}</button>}
       </div>
     </div>
-  );
-}
-
-function Chip({ on, onClick, children, className = "" }: { on: boolean; onClick: () => void; children: React.ReactNode; className?: string }) {
-  return (
-    <button type="button" aria-pressed={on} onClick={onClick}
-      className={`min-h-13 rounded-2xl border px-4 py-2.5 text-[.95rem] leading-snug text-left transition active:scale-[.98] focus-visible:outline-2 focus-visible:outline-brand ${on ? "border-brand bg-brand text-brand-ink shadow-[0_8px_18px_-10px_rgba(27,61,105,.7)]" : "bg-card border-line"} ${className}`}>
-      {on && <Check size={14} className="inline -mt-0.5 mr-1" aria-hidden />}{children}
-    </button>
-  );
-}
-function Multi({ options, value = [], onChange }: { options: readonly (readonly [string, string])[]; value?: string[]; onChange: (v: string[]) => void }) {
-  return (
-    <div className="grid grid-cols-2 gap-2.5">
-      {options.map(([id, l]) => <Chip key={id} on={value.includes(id)} onClick={() => onChange(value.includes(id) ? value.filter((x) => x !== id) : [...value, id])}>{l}</Chip>)}
-    </div>
-  );
-}
-function Single({ options, value, onChange }: { options: readonly (readonly [string, string])[]; value?: string; onChange: (v: string) => void }) {
-  return (
-    <div className="grid grid-cols-2 gap-2.5" role="radiogroup">
-      {options.map(([id, l]) => <Chip key={id} on={value === id} onClick={() => onChange(id)}>{l}</Chip>)}
-    </div>
-  );
-}
-function Other({ v, on, ph, label: l }: { v?: string; on: (s: string) => void; ph: string; label?: string }) {
-  return (
-    <label className="block">
-      {l && <span className="label">{l}</span>}
-      <input className="input" maxLength={300} value={v ?? ""} placeholder={ph} onChange={(e) => on(e.target.value)} />
-    </label>
   );
 }
 
@@ -235,12 +253,16 @@ function Intensity({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>
   );
 }
 
-function History({ a, up }: { a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) => void }) {
+function Ask({ q, sub, children }: { q: string; sub?: string; children: React.ReactNode }) {
+  return <section className="space-y-3"><div><h2 className="font-serif text-xl leading-snug">{q}</h2>{sub && <p className="mt-1 text-sm text-muted">{sub}</p>}</div>{children}</section>;
+}
+
+function History({ list, a, up }: { list: typeof HISTORY_STEPS[keyof typeof HISTORY_STEPS]; a: IntakeAnswers; up: (p: Partial<IntakeAnswers>) => void }) {
   const h = a.history ?? {};
   const set = (k: string, p: Partial<HistoryAnswer>) => up({ history: { ...h, [k]: { ...h[k], ...p } } });
   return (
     <div className="space-y-3">
-      {HISTORY.map(([k, q]) => (
+      {list.map(([k, q]) => (
         <div key={k} className="card space-y-2">
           <p className="font-serif text-xl leading-snug">{q}</p>
           <div className="grid grid-cols-3 gap-1">
@@ -276,9 +298,14 @@ function Review({ a, consent, setConsent, goTo }: { a: IntakeAnswers; consent: b
         {!a.no_pain && <>
           <Row goTo={goTo} t="Quando" s="quando">{list(WHEN, a.when, a.when_other)} · {label(DURATION, a.duration)}</Row>
           <Row goTo={goTo} t="Sintomas" s="sintomas">{list(SYMPTOMS, a.symptoms, a.symptoms_other)}</Row>
+          <Row goTo={goTo} t="Melhora e piora" s="melhora">Melhora: {list(BETTER, a.better, a.better_other)}. Piora: {list(WORSE, a.worse, a.worse_other)}</Row>
         </>}
-        <Row goTo={goTo} t="Saúde e hábitos" s="saude">{list(CONDITIONS, a.conditions, a.conditions_other)} · {[label(CLEARANCE, a.clearance), label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</Row>
+        <Row goTo={goTo} t="Atividade física" s="atividade">{label(CLEARANCE, a.clearance)}{a.clearance_note ? `: ${a.clearance_note}` : ""}. Ao fazer esforço: {list(EFFORT, a.effort).toLowerCase()}</Row>
+        <Row goTo={goTo} t="Saúde" s="saude">Condições: {list(CONDITIONS, a.conditions, a.conditions_other)}</Row>
+        <Row goTo={goTo} t="Alergias e implantes" s="alergias">Alergias: {list(ALLERGIES, a.allergies, a.allergies_other)}. Implantes: {list(IMPLANTS, a.implants, a.implants_other)}. Perda de urina ou desconforto pélvico: {label(PELVIC, a.pelvic)}</Row>
+        <Row goTo={goTo} t="Hábitos" s="habitos">{[label(ACTIVITY, a.activity), label(SLEEP, a.sleep), label(SMOKER, a.smoker), label(WORK, a.work)].filter(Boolean).join(" · ")}</Row>
         <Row goTo={goTo} t="Histórico" s="historico">{HISTORY.filter(([k]) => a.history?.[k]?.answer === "sim").map(([k, q]) => a.history?.[k]?.detail || q.replace(/^(Possui|Já realizou|Já sofreu|Sofreu|Fez|Usa|Está) /, "").replace(/\?.*$/, "")).join(", ") || "Nada a declarar"}</Row>
+        <Row goTo={goTo} t="Exames e médico" s="exames">{list(EXAMS, a.exams, a.exams_other)}. Médico: {a.doctor === "sim" ? a.doctor_name || "Sim" : label(DOCTOR, a.doctor)}</Row>
         <Row goTo={goTo} t="Objetivos" s="objetivos">{list(GOALS, a.goals, a.goals_other)}</Row>
       </div>
       <label className="card flex gap-3 items-start text-sm cursor-pointer">

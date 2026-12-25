@@ -1,10 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { ArrowLeft, Printer, Plus, ClipboardList, AlertTriangle, Eye, Trash2, ShieldCheck } from "lucide-react";
-import { saveAnamnesis, saveEvolution, deleteEvolution } from "../actions";
+import { UserRound, Printer, Plus, AlertTriangle, Eye, Trash2, ShieldCheck } from "lucide-react";
+import { saveEvolution, deleteEvolution } from "../actions";
 import { EQUIPMENT, reevalDue, type Anamnesis, type Evolution } from "@/lib/clinical";
+import type { Assessment } from "@/lib/assessment";
+import { useBackStep } from "@/lib/nav-memory";
 import { shortDate } from "@/lib/format";
+import { checkinText, type Checkin } from "@/lib/checkin";
+import { AssessmentPanel } from "./assessment-panel";
 import { Avatar, Pill } from "@/components/ui";
 import { PainChart } from "@/components/pain-chart";
 import { BodyMap } from "@/components/body-map";
@@ -12,50 +16,48 @@ import { MapInput, PainButtons, ProgressButtons, PROGRESS } from "@/components/p
 import { EvolutionScore } from "@/components/evolution-score";
 import { SIDE_LABEL, regionLabel, type RegionAnswer } from "@/lib/intake";
 
-type Client = { id: string; full_name: string | null; email: string; birth_date: string | null; phone: string | null; joined_on: string };
+type Client = { id: string; full_name: string | null; email: string; birth_date: string | null; phone: string | null; joined_on: string; photo_path?: string | null };
 
-export function FichaView({ client, anamnesis, evolutions, missingTables, today, newSession, intakeRegions = [] }: {
-  client: Client; anamnesis: Anamnesis | null; evolutions: Evolution[]; missingTables: boolean; today: string; intakeRegions?: RegionAnswer[];
-  newSession: { booking: string; date: string } | null;
-}) {
-  const [editAn, setEditAn] = useState(!anamnesis && !newSession);
-  const [evo, setEvo] = useState<Evolution | "new" | null>(newSession ? "new" : null);
-  const re = reevalDue(anamnesis, today);
+export function FichaHeader({ client, today }: { client: Client; today: string }) {
   const name = client.full_name || client.email;
   const age = client.birth_date ? Math.floor((Date.parse(today) - Date.parse(client.birth_date)) / 31557600000) : null;
-
   return (
     <div className="space-y-6 print:space-y-3">
       <div className="flex items-center justify-between print:hidden">
-        <Link href="/master/alunos" className="btn h-11 -ml-2 px-2 text-muted"><ArrowLeft size={18} aria-hidden /> Alunos</Link>
+        <Link href={`/master/alunos/${client.id}`} className="btn h-11 -ml-2 px-2 text-muted"><UserRound size={18} aria-hidden /> Página do aluno</Link>
         <button className="btn-soft h-11 text-sm" onClick={() => window.print()}><Printer size={16} aria-hidden /> Imprimir / PDF</button>
       </div>
       <header className="flex items-center gap-5">
-        <Avatar name={name} size="lg" />
+        <Avatar name={name} photo={client.photo_path} size="lg" />
         <div className="min-w-0">
           <p className="eyebrow">Ficha confidencial</p>
           <h1 className="mt-1 font-serif text-[2.1rem] leading-[1.05]">{name}</h1>
           <p className="mt-1.5 text-sm text-muted">{age != null ? `${age} anos · ` : ""}No estúdio desde {shortDate(client.joined_on)}</p>
         </div>
       </header>
+    </div>
+  );
+}
 
+export function FichaView({ client, anamnesis, assessments, evolutions, missingTables, today, newSession, checkins = [], intakeRegions = [] }: {
+  client: Client; anamnesis: Anamnesis | null; assessments: Assessment[]; evolutions: Evolution[]; missingTables: boolean; today: string; intakeRegions?: RegionAnswer[]; checkins?: Checkin[];
+  newSession: { booking: string; date: string } | null;
+}) {
+  const [evo, setEvo] = useState<Evolution | "new" | null>(newSession ? "new" : null);
+  useBackStep(evo && !newSession ? () => setEvo(null) : null); // vindo do Início, a seta volta para o Início
+  const re = reevalDue(anamnesis, today);
+
+  return (
+    <div className="space-y-6 print:space-y-3">
       {missingTables && (
         <p className="card border-danger text-sm" role="alert">A ficha clínica ainda não foi ativada no banco de dados. Rode a migração <b>0010_clinical_records.sql</b> no Supabase.</p>
       )}
 
       {re?.overdue && (
-        <p className="flex gap-3 rounded-3xl border border-gold/45 bg-gold-soft p-4 text-sm"><AlertTriangle size={18} className="text-accent shrink-0" aria-hidden /> Reavaliação vencida desde {shortDate(re.due)}. Refaça os testes e atualize a anamnese.</p>
+        <p className="flex gap-3 rounded-3xl border border-gold/45 bg-gold-soft p-4 text-sm"><AlertTriangle size={18} className="text-accent shrink-0" aria-hidden /> Reavaliação vencida desde {shortDate(re.due)}. Faça uma nova avaliação para comparar.</p>
       )}
 
-      <section className="card space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="font-serif text-2xl flex items-center gap-2.5"><ClipboardList size={20} className="text-accent" aria-hidden /> Anamnese</h2>
-          {anamnesis && !editAn && <button className="btn h-11 -mr-3 text-brand print:hidden" onClick={() => setEditAn(true)}>Editar</button>}
-        </div>
-        {editAn ? <AnamnesisForm a={anamnesis} clientId={client.id} today={today} intakeRegions={intakeRegions} onDone={() => setEditAn(false)} />
-          : anamnesis ? <AnamnesisSummary a={anamnesis} due={re?.due} />
-          : <p className="text-sm text-muted">Nenhuma anamnese registrada.</p>}
-      </section>
+      {!missingTables && <AssessmentPanel clientId={client.id} list={assessments}>{anamnesis && <div className="card"><AnamnesisSummary a={anamnesis} due={re?.due} /></div>}</AssessmentPanel>}
 
       <EvolutionScore
         initialPain={anamnesis?.pain_level ?? (intakeRegions.length ? Math.max(...intakeRegions.map((r) => r.intensity ?? 0)) : null)}
@@ -68,7 +70,7 @@ export function FichaView({ client, anamnesis, evolutions, missingTables, today,
           {!evo && <button className="btn-primary h-11 text-sm print:hidden" onClick={() => setEvo("new")}><Plus size={16} aria-hidden /> Registrar sessão</button>}
         </div>
         {evo && (
-          <EvolutionForm e={evo === "new" ? null : evo} lastRegions={evolutions.find((x) => x.pain_regions?.length)?.pain_regions ?? anamnesis?.pain_map ?? intakeRegions} clientId={client.id} booking={evo === "new" ? newSession?.booking : undefined}
+          <EvolutionForm e={evo === "new" ? null : evo} checkin={evo === "new" ? checkins.find((c) => (newSession ? c.booking_id === newSession.booking : c.class_date === today)) : undefined} lastRegions={evolutions.find((x) => x.pain_regions?.length)?.pain_regions ?? anamnesis?.pain_map ?? intakeRegions} clientId={client.id} booking={evo === "new" ? newSession?.booking : undefined}
             date={evo === "new" ? newSession?.date ?? today : evo.session_date} onDone={() => setEvo(null)} />
         )}
         {evolutions.length === 0 ? <p className="card text-sm text-muted">Nenhuma sessão registrada ainda.</p> : (
@@ -108,49 +110,14 @@ function AnamnesisSummary({ a, due }: { a: Anamnesis; due?: string }) {
     <div className="space-y-4">
       {a.pain_map && a.pain_map.length > 0 && <div className="max-w-xs mx-auto"><BodyMap regions={a.pain_map} /></div>}
       <dl className="grid gap-4 sm:grid-cols-2">
-        {rows.filter(([, v]) => v).map(([t, v]) => <div key={t}><dt className="text-xs text-muted">{t}</dt><dd className="whitespace-pre-line">{v}</dd></div>)}
+        {rows.map(([t, v]) => <div key={t}><dt className="text-xs text-muted">{t}</dt><dd className={v ? "whitespace-pre-line" : "text-sm text-muted"}>{v || "Não preenchido"}</dd></div>)}
       </dl>
       <p className="text-xs text-muted">Avaliado em {shortDate(a.evaluated_on)}{due ? ` · reavaliar em ${shortDate(due)}` : ""}{a.health_consent ? " · termo LGPD aceito" : " · termo LGPD pendente"}</p>
     </div>
   );
 }
 
-function AnamnesisForm({ a, clientId, today, intakeRegions, onDone }: { a: Anamnesis | null; clientId: string; today: string; intakeRegions: RegionAnswer[]; onDone: () => void }) {
-  const [state, action, pending] = useActionState(saveAnamnesis, null);
-  useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
-  return (
-    <form action={action} className="space-y-5">
-      <input type="hidden" name="client_id" value={clientId} />
-      <T l="Queixa principal" n="chief_complaint" d={a?.chief_complaint} />
-      <T l="Lesões e cirurgias" n="injuries" d={a?.injuries} />
-      <T l="Condições de saúde (doenças, gestação, hipertensão…)" n="conditions" d={a?.conditions} />
-      <T l="Medicamentos em uso" n="medications" d={a?.medications} rows={2} />
-      <PainButtons name="pain_level" label="Dor atual (0 a 10)" defaultValue={a?.pain_level} />
-      <MapInput name="pain_map" label="Mapa de dor (toque no corpo)" withIntensity defaultValue={a?.pain_map}
-        prefill={{ label: "Usar o mapa que o aluno marcou", regions: intakeRegions }} />
-      <T l="Avaliação física, postural e testes (flexibilidade, força…)" n="posture_notes" d={a?.posture_notes} />
-      <T l="Objetivos" n="goals" d={a?.goals} rows={2} />
-      <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="medical_clearance" defaultChecked={a?.medical_clearance} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" /> Possui liberação médica</label>
-      <T l="Observações da liberação / restrições" n="clearance_notes" d={a?.clearance_notes} rows={2} />
-      <div className="grid grid-cols-2 gap-3">
-        <div><label className="label" htmlFor="evaluated_on">Data da avaliação</label><input id="evaluated_on" name="evaluated_on" type="date" className="input" defaultValue={a?.evaluated_on ?? today} /></div>
-        <div><label className="label" htmlFor="reevaluation_days">Reavaliar a cada</label>
-          <select id="reevaluation_days" name="reevaluation_days" className="input" defaultValue={a?.reevaluation_days ?? 60}>
-            {[30, 45, 60, 90, 120, 180].map((d) => <option key={d} value={d}>{d} dias</option>)}
-          </select></div>
-      </div>
-      <T l="Objetivo que o aluno pode ver (opcional)" n="student_goal_note" d={a?.student_goal_note} rows={2} ph="Ex.: Fortalecer o core e aliviar a lombar." />
-      <label className="flex items-start gap-3 text-sm"><input type="checkbox" name="health_consent" defaultChecked={a?.health_consent} className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]" /> O aluno autorizou o registro dos seus dados de saúde para acompanhamento fisioterapêutico (LGPD).</label>
-      {state?.error && <p role="alert" className="text-danger text-sm">{state.error}</p>}
-      <div className="flex gap-2">
-        {a && <button type="button" className="btn flex-1" onClick={onDone}>Cancelar</button>}
-        <button className="btn-primary flex-1" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
-      </div>
-    </form>
-  );
-}
-
-function EvolutionForm({ e, lastRegions, clientId, booking, date, onDone }: { e: Evolution | null; lastRegions?: RegionAnswer[] | null; clientId: string; booking?: string; date: string; onDone: () => void }) {
+function EvolutionForm({ e, checkin, lastRegions, clientId, booking, date, onDone }: { e: Evolution | null; checkin?: Checkin; lastRegions?: RegionAnswer[] | null; clientId: string; booking?: string; date: string; onDone: () => void }) {
   const [state, action, pending] = useActionState(saveEvolution, null);
   useEffect(() => { if (state?.ok) onDone(); }, [state, onDone]);
   return (
@@ -161,7 +128,10 @@ function EvolutionForm({ e, lastRegions, clientId, booking, date, onDone }: { e:
       {booking && <input type="hidden" name="booking_id" value={booking} />}
       <div><label className="label" htmlFor="session_date">Data</label><input id="session_date" name="session_date" type="date" className="input" defaultValue={date} required /></div>
       <ProgressButtons name="progress" defaultValue={e?.progress} />
-      <PainButtons name="pain_before" label="Dor antes da aula" defaultValue={e?.pain_before} />
+      <div className="space-y-2">
+        <PainButtons name="pain_before" label="Dor antes da aula" defaultValue={e ? e.pain_before : checkin?.pain} />
+        {checkin && <p className="text-sm text-muted">Antes da aula, o aluno contou: {checkinText(checkin)}.{checkin.note && ` “${checkin.note}”`}</p>}
+      </div>
       <PainButtons name="pain_after" label="Dor depois da aula" defaultValue={e?.pain_after} />
       <MapInput name="pain_regions" label="Onde dói hoje (opcional)" withIntensity defaultValue={e?.pain_regions}
         prefill={lastRegions?.length ? { label: "Repetir mapa anterior", regions: lastRegions } : null} />

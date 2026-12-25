@@ -1,9 +1,10 @@
 import { requireRole } from "@/lib/supabase/server";
 import { ProfileForm } from "./profile-form";
 import { ContactForm } from "./contact-form";
+import { PhotoEditor } from "@/components/photo-editor";
 import { PushToggle } from "@/components/push-toggle";
-import { Avatar, LinkRow } from "@/components/ui";
-import { FileSignature, History, LogOut, ShieldCheck, Wallet } from "lucide-react";
+import { LinkRow } from "@/components/ui";
+import { ClipboardList, FileSignature, History, LogOut, ShieldCheck, Wallet } from "lucide-react";
 import { InstallHint } from "@/components/install-hint";
 
 export default async function Perfil() {
@@ -12,12 +13,14 @@ export default async function Perfil() {
   return (
     <div className="space-y-6">
       <header className="flex flex-col items-center pt-2 text-center">
-        <Avatar name={me?.full_name || me?.email} size="lg" />
+        {me && <PhotoEditor id={me.id} name={me.full_name || me.email} path={me.photo_path ?? null} size="xl" own />}
+        {me && !me.photo_path && <p className="mt-3 text-sm text-muted">Toque para colocar sua foto</p>}
         <h1 className="mt-4 font-serif text-4xl leading-tight">{me?.full_name || "Meu perfil"}</h1>
         <p className="text-sm text-muted">{me?.email}</p>
       </header>
       <ul className="card divide-y divide-line p-0">
         <LinkRow href="/aluno/aulas" icon={<History />} title="Minhas aulas" sub="Histórico e reposições" />
+        <LinkRow href="/aluno/anamnese" icon={<ClipboardList />} title="Minha anamnese" sub="Saúde, dores e mapa corporal" />
         <LinkRow href="/aluno/pagamentos" icon={<Wallet />} title="Pagamentos" sub="Mensalidades e vencimentos" />
         <LinkRow href="/aluno/termo" icon={<FileSignature />} title="Contrato e regras" sub="Leia, assine e baixe sua cópia" />
       </ul>

@@ -1,19 +1,26 @@
+import { StudioVideo } from "@/components/studio-video";
 import Link from "next/link";
-import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, Megaphone, NotebookPen, Trash2, UserPlus } from "lucide-react";
+import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, ClipboardList, HeartPulse, Megaphone, NotebookPen, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDays, shortDate } from "@/lib/format";
+import { risksByClient } from "@/lib/risk";
+import { capital, checkinsOn, checkinText, strongPain } from "@/lib/checkin";
+import { PainDot } from "@/components/checkin-line";
 import { reevalDue } from "@/lib/clinical";
 import { Avatar, PageHeader, SeatDots, SectionTitle } from "@/components/ui";
+import { AskName } from "./ask-name";
 import { markAllAlertsRead, postAnnouncement, deleteAnnouncement } from "./alerts-actions";
 
 export default async function Central() {
-  const { sb } = await requireRole("master");
+  const { sb, user, role } = await requireRole("master");
+  // "admin" é a conta da Sara; o Master vê o próprio nome
+  const me = firstName(String(user.user_metadata?.full_name ?? user.user_metadata?.name ?? "")) || (role === "admin" ? "Sara" : "");
   const requestTime = new Date();
   const today = todayISO(requestTime);
   const now = nowHHMM(requestTime);
   const [{ data: avail }, { data: books }, { data: s }, { data: clients }, { data: cancels }] = await Promise.all([
     sb.rpc("availability", { p_from: today, p_to: today }),
-    sb.from("bookings").select("start_time, status, clients(full_name, email)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
+    sb.from("bookings").select("id, client_id, start_time, status, clients(full_name, email, photo_path)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
     sb.from("settings").select("class_minutes").single(),
     sb.from("clients").select("full_name, birth_date, status"),
     sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
@@ -21,7 +28,7 @@ export default async function Central() {
   const minutes = s?.class_minutes ?? 50;
   // Evoluções pendentes: aulas dos últimos 3 dias já encerradas e sem registro.
   const [{ data: recent }, { data: evoDone }, { data: anams }] = await Promise.all([
-    sb.from("bookings").select("id, client_id, class_date, start_time, clients(full_name, email)")
+    sb.from("bookings").select("id, client_id, class_date, start_time, clients(full_name, email, photo_path)")
       .gte("class_date", addDays(today, -2)).lte("class_date", today).in("status", ["agendado", "confirmado", "presente", "reposicao"])
       .order("class_date", { ascending: false }).order("start_time", { ascending: false }),
     sb.from("session_evolutions").select("booking_id").gte("session_date", addDays(today, -3)),
@@ -36,12 +43,12 @@ export default async function Central() {
   const doneIds = new Set((evoDone ?? []).map((e) => e.booking_id));
   const pendingEvo = (recent ?? []).filter((b) => !doneIds.has(b.id) && (b.class_date < today || endTime(b.start_time, minutes) <= now)).slice(0, 8);
   const reevals = (anams ?? []).filter((a) => (a.clients as unknown as { status: string } | null)?.status === "ativo" && reevalDue(a, today)?.overdue);
-  const slots = ((avail ?? []) as { start_time: string; capacity: number; booked: number }[]).filter((x) => x.capacity > 0);
+  const slots = ((avail ?? []) as { start_time: string; capacity: number; booked: number; open: boolean }[]).filter((x) => x.capacity > 0 && (x.open || x.booked > 0));
   const withStudents = slots.filter((x) => x.booked > 0);
   const remaining = withStudents.filter((x) => endTime(x.start_time, minutes) > now);
   const next = remaining[0];
-  const names = (t: string) => (books ?? []).filter((b) => b.start_time === t)
-    .map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string }; return c?.full_name || c?.email.split("@")[0]; });
+  const people = (t: string) => (books ?? []).filter((b) => b.start_time === t)
+    .map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string; photo_path: string | null }; return { name: c?.full_name || c?.email.split("@")[0], photo: c?.photo_path }; });
   const totalBooked = slots.reduce((a, x) => a + x.booked, 0);
   const totalCap = slots.reduce((a, x) => a + x.capacity, 0);
   const occ = totalCap ? Math.round((totalBooked / totalCap) * 100) : 0;
@@ -54,7 +61,13 @@ export default async function Central() {
     ...((cancels?.length ?? 0) > 0 ? [{ icon: AlertCircle, t: cancels!.length === 1 ? "1 cancelamento recente" : `${cancels!.length} cancelamentos recentes`, d: "Nos últimos 2 dias. Vagas liberadas na agenda." }] : []),
   ];
 
-  const nextNames = next ? names(next.start_time) : [];
+  const [risks, checkins] = await Promise.all([risksByClient(sb, (books ?? []).map((b) => b.client_id)), checkinsOn(sb, today)]);
+  const toCome = (books ?? []).filter((b) => endTime(b.start_time, minutes) > now && ["agendado", "confirmado", "presente", "reposicao"].includes(b.status))
+    .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  // Dor forte hoje entra em "Atenção antes da aula"; as outras respostas ficam em "Como chegam hoje".
+  const careful = toCome.filter((b) => risks[b.client_id]?.length || strongPain(checkins[b.id]));
+  const arriving = toCome.filter((b) => checkins[b.id] && !strongPain(checkins[b.id]));
+  const nextPeople = next ? people(next.start_time) : [];
   const alertItem = (a: NonNullable<typeof alerts>[number]) => (
     <li key={a.id}>
       <Link href={a.link ?? "/master"} className="flex gap-3.5 px-5 py-3.5 transition active:bg-brand-soft/70">
@@ -66,11 +79,11 @@ export default async function Central() {
   );
 
   const evoItem = (b: (typeof pendingEvo)[number]) => {
-    const c = b.clients as unknown as { full_name: string | null; email: string };
+    const c = b.clients as unknown as { full_name: string | null; email: string; photo_path: string | null };
     return (
       <li key={b.id}>
         <Link href={`/master/ficha/${b.client_id}?sessao=${b.id}&data=${b.class_date}`} className="flex items-center gap-3.5 px-5 py-3 transition active:bg-brand-soft/70">
-          <Avatar name={c?.full_name || c?.email} size="sm" />
+          <Avatar name={c?.full_name || c?.email} photo={c?.photo_path} size="sm" />
           <div className="min-w-0 flex-1"><p className="font-medium leading-snug">{c?.full_name || c?.email}</p><p className="text-sm text-muted">{b.class_date === today ? "Hoje" : shortDate(b.class_date)} às {hhmm(b.start_time)}</p></div>
           <span className="rounded-full bg-brand-soft px-3 py-1.5 text-sm font-medium text-brand">Registrar</span>
         </Link>
@@ -80,36 +93,47 @@ export default async function Central() {
 
   return (
     <div className="space-y-7">
-      <PageHeader eyebrow={longDate(today)} title={`${greeting(requestTime)}, Sara`} />
+      <PageHeader eyebrow={longDate(today)} title={me ? `${greeting(requestTime)}, ${me}` : greeting(requestTime)} />
+      {!me && <AskName />}
+
+      {careful.length > 0 && (
+        <section className="rounded-3xl border border-danger/45 bg-[#fdf3f1] py-4" aria-label="Atenção antes da aula">
+          <h2 className="flex items-center gap-2.5 px-5 font-serif text-xl text-danger"><ShieldAlert size={21} aria-hidden /> Atenção antes da aula</h2>
+          <ul className="mt-1 divide-y divide-danger/15">{careful.map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string }; return (
+            <li key={b.id}><Link href={strongPain(checkins[b.id]) ? `/master/ficha/${b.client_id}` : `/master/ficha/${b.client_id}?aba=aluno`} className="flex min-h-14 items-center gap-3 px-5 py-2.5"><span className="w-14 shrink-0 font-serif text-xl">{hhmm(b.start_time)}</span><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c?.full_name || c?.email}</span>{strongPain(checkins[b.id]) && <span className="block text-sm font-medium leading-snug text-danger">Hoje: {checkinText(checkins[b.id])}{checkins[b.id].note && `. “${checkins[b.id].note}”`}</span>}{risks[b.client_id]?.length > 0 && <span className="block text-sm leading-snug">{risks[b.client_id].join(", ")}</span>}</span><ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden /></Link></li>); })}</ul>
+        </section>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[1.15fr_1fr]">
-        <section className="card-hero flex flex-col" aria-label="Próxima turma">
-          <div className="pointer-events-none absolute inset-y-0 right-0 w-3/5 bg-cover opacity-75 mix-blend-multiply [mask-image:linear-gradient(to_left,#000,transparent)]" style={{ backgroundImage: "url(/brand/fotos/reformer.jpg)", backgroundPosition: "62% 50%" }} aria-hidden />
-          {next ? (
-            <>
-              <div className="relative flex items-center justify-between gap-3">
-                <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Próxima turma</p>
-                <span className="rounded-full bg-gradient-to-r from-[#d3ab58] to-[#f3e0ad] px-3 py-1 text-xs font-semibold text-[#2a2008]">{nextLabel}</span>
+        <section className="card-hero flex flex-col p-0" aria-label="Próxima turma">
+          <div className="relative h-48 shrink-0 overflow-hidden [mask-image:linear-gradient(#000_70%,transparent)] lg:h-56" aria-hidden><StudioVideo /></div>
+          <div className="relative flex flex-1 flex-col px-6 pb-6 pt-1">
+            {next ? (
+              <>
+                <div className="relative flex items-center justify-between gap-3">
+                  <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Próxima turma</p>
+                  <span className="rounded-full bg-gradient-to-r from-[#d3ab58] to-[#f3e0ad] px-3 py-1 text-xs font-semibold text-[#2a2008]">{nextLabel}</span>
+                </div>
+                <p className="relative mt-5 font-serif text-6xl leading-none">{hhmm(next.start_time)}</p>
+                <p className="relative mt-2 text-white/80">até {endTime(next.start_time, minutes)}</p>
+                <ul className="relative mt-5 space-y-2.5">
+                  {nextPeople.map((p, i) => (
+                    <li key={i} className="flex items-center gap-3"><span className="[&>span]:ring-offset-[#234d82]"><Avatar name={p.name} photo={p.photo} size="sm" /></span><span className="font-medium">{p.name}</span></li>
+                  ))}
+                </ul>
+                <div className="relative mt-auto pt-5">
+                  <div className="gold-rule mb-4 opacity-60" aria-hidden />
+                  <div className="flex items-center justify-between text-sm text-white/85"><SeatDots light booked={next.booked} capacity={next.capacity} /><span>{next.booked} de {next.capacity} vagas</span></div>
+                </div>
+              </>
+            ) : (
+              <div className="relative my-auto pb-2 pt-1">
+                <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Agenda concluída</p>
+                <p className="mt-3 font-serif text-3xl leading-tight">Nenhuma turma restante hoje.</p>
+                <p className="mt-2 text-white/80">Aproveite seu descanso.</p>
               </div>
-              <p className="relative mt-5 font-serif text-6xl leading-none">{hhmm(next.start_time)}</p>
-              <p className="relative mt-2 text-white/80">até {endTime(next.start_time, minutes)}</p>
-              <ul className="relative mt-5 space-y-2.5">
-                {nextNames.map((n, i) => (
-                  <li key={i} className="flex items-center gap-3"><span className="[&>span]:ring-offset-[#234d82]"><Avatar name={n} size="sm" /></span><span className="font-medium">{n}</span></li>
-                ))}
-              </ul>
-              <div className="relative mt-auto pt-5">
-                <div className="gold-rule mb-4 opacity-60" aria-hidden />
-                <div className="flex items-center justify-between text-sm text-white/85"><SeatDots light booked={next.booked} capacity={next.capacity} /><span>{next.booked} de {next.capacity} vagas</span></div>
-              </div>
-            </>
-          ) : (
-            <div className="relative my-auto py-4">
-              <p className="text-[.7rem] font-semibold uppercase tracking-[.2em] text-[#f0dca9]">Agenda concluída</p>
-              <p className="mt-3 font-serif text-3xl leading-tight">Nenhuma turma restante hoje.</p>
-              <p className="mt-2 text-white/80">Aproveite seu descanso.</p>
-            </div>
-          )}
+            )}
+          </div>
         </section>
 
         <section className="card flex flex-col" aria-label="Seu dia">
@@ -141,10 +165,24 @@ export default async function Central() {
         </section>
       </div>
 
-      <nav className="grid grid-cols-3 gap-3" aria-label="Ações rápidas">
+      {arriving.length > 0 && (
+        <section aria-label="Como chegam hoje">
+          <SectionTitle icon={<HeartPulse />}>Como chegam hoje</SectionTitle>
+          <ul className="card divide-y divide-line p-0">
+            {arriving.map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string }, k = checkins[b.id]; return (
+              <li key={b.id}><Link href={`/master/ficha/${b.client_id}`} className="flex min-h-16 items-center gap-3.5 px-5 py-3 transition active:bg-brand-soft/70">
+                <span className="w-14 shrink-0 font-serif text-xl">{hhmm(b.start_time)}</span><PainDot pain={k.pain} />
+                <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c?.full_name || c?.email}</span><span className="block text-sm leading-snug text-muted">{capital(checkinText(k))}</span>{k.note && <span className="block text-sm leading-snug">“{k.note}”</span>}</span>
+                <ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden /></Link></li>); })}
+          </ul>
+        </section>
+      )}
+
+      <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Ações rápidas">
         <Quick href="/master/agenda" icon={CalendarPlus} l="Agendar" />
         <Quick href="/master/alunos?novo=1" icon={UserPlus} l="Novo aluno" />
         <Quick href="/master/agenda" icon={ClipboardCheck} l="Presença" />
+        <Quick href="/master/anamneses" icon={ClipboardList} l="Anamneses" />
       </nav>
 
       <div className="grid items-start gap-7 lg:grid-cols-2">

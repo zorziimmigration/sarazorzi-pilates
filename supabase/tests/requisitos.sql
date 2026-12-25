@@ -107,7 +107,7 @@ begin
  perform pg_temp.fails('update public.term_acceptances set signer_name=''outra pessoa''','permission denied');
  perform public.book_class(seg+4,'08:00');
  -- serviços: aluno pede, vê só o próprio pedido e não vê os ocultos
- if (select count(*) from public.studio_services)<>3 then raise exception 'Serviços visíveis: %',(select count(*) from public.studio_services); end if;
+ if (select count(*) from public.studio_services)<>8 then raise exception 'Serviços visíveis: %',(select count(*) from public.studio_services); end if;
  perform public.request_service((select id from public.studio_services where name='Fisioterapia'),'de manhã');
  perform pg_temp.act('21');
  if exists(select 1 from public.service_requests) or exists(select 1 from public.app_notices where client_id=e) or exists(select 1 from public.waitlist where client_id=e)

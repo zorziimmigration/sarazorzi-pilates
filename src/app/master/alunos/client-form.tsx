@@ -8,7 +8,7 @@ import { CLIENT_STATUS } from "@/lib/studio";
 export type Client = {
   id: string; email: string; full_name: string | null; phone: string | null; birth_date: string | null; sex?: string | null; monthly_fee_cents: number | null; weekly_sessions: number | null;
   due_day: number | null; status: string; access_enabled: boolean; user_id: string | null; admin_notes: string | null; joined_on: string; address?: string | null;
-  emergency_name?: string | null; emergency_phone?: string | null; health_restrictions?: string | null; ended_on?: string | null; contract_path?: string | null; term_renew_at?: string | null;
+  emergency_name?: string | null; emergency_phone?: string | null; health_restrictions?: string | null; ended_on?: string | null; contract_path?: string | null; photo_path?: string | null; term_renew_at?: string | null;
 };
 export type Plan = { weekly_sessions: number; price_cents: number };
 const money = (c: number | null | undefined) => (c != null ? (c / 100).toFixed(2).replace(".", ",") : "");

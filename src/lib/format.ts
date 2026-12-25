@@ -66,10 +66,12 @@ export const ERROR_MESSAGES: Record<string, string> = {
   PEDIDO_ABERTO: "Você já tem um pedido deste serviço aguardando resposta.",
   LOTADO: "Esse horário acabou de lotar. Escolha outro horário.",
   DUPLICADO: "Você já tem uma aula nesse horário.",
+  HORARIO_FECHADO: "Esse horário está fechado para novos agendamentos.",
   INDISPONIVEL: "Esse horário não está disponível.",
   ANTECEDENCIA: "Esse horário está muito próximo. Escolha um horário mais adiante.",
   HORIZONTE: "Ainda não é possível reservar para essa data.",
   LIMITE_ALUNO: "Você atingiu o limite de aulas agendadas.",
+  CHECKIN_FECHADO: "Esta aula já começou ou mudou de horário. Atualize a página.",
   ACESSO_NEGADO: "Você não tem permissão para essa ação.",
 };
 export function friendlyError(msg?: string) {
