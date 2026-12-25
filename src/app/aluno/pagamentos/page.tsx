@@ -17,10 +17,8 @@ export default async function Pagamentos({ searchParams }: { searchParams: Promi
   const [{ data, error }, { data: s }, { data: me }] = await Promise.all([sb.rpc("my_payments"), sb.from("student_settings").select("pix_key, whatsapp").single(), sb.from("student_profile").select("due_day").single()]);
   const list = (data ?? []) as Pay[], open = list.filter((p) => p.status !== "pago").sort((a, b) => a.due_on.localeCompare(b.due_on)), next = open.find((p) => p.competence === mes) ?? open[0];
   const key = normalizePixKey(s?.pix_key), due = next ? next.amount_cents - next.paid_cents : 0;
-  const pix = next && key ? { key, name: "Sara Zorzi", txid: `MENSALIDADE${next.competence.slice(0, 7).replace("-", "")}` } : null;
-  const code = pix && pixCode({ ...pix, cents: due });
-  // O QR Code vai sem valor, a pedido do estúdio: o aluno digita no banco.
-  const qr = pix ? await QRCode.toDataURL(pixCode(pix), { margin: 2, width: 440, color: { dark: "#1b3d69" } }) : "";
+  const code = next && key ? pixCode({ key, name: "Sara Zorzi", txid: `MENSALIDADE${next.competence.slice(0, 7).replace("-", "")}` }) : null;
+  const qr = code ? await QRCode.toDataURL(code, { margin: 2, width: 440, color: { dark: "#1b3d69" } }) : "";
   const receipt = next && s?.whatsapp ? waLink(s.whatsapp, `Oi, Sara! Paguei por Pix a mensalidade de ${monthYear(next.competence)}, ${brl(due)}. Segue o comprovante.`) : null;
   return (
     <div className="space-y-7">

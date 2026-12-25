@@ -16,9 +16,9 @@ export function PixPay({ code, qr, amount, receiptUrl }: { code: string; qr: str
       <div role="status">
         {state === "copied" && <div className="mt-4 rounded-2xl bg-white/10 p-4">
           <p className="flex items-center gap-2 font-medium"><Check size={18} className="text-[#f0dca9]" aria-hidden /> Código Pix copiado</p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-white/90"><li>Abra o aplicativo do seu banco.</li><li>Entre em Pix e escolha <strong>Pix Copia e Cola</strong>.</li><li>Cole o código, confira o nome e o valor e confirme.</li></ol>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-white/90"><li>Abra o aplicativo do seu banco.</li><li>Entre em Pix e escolha <strong>Pix Copia e Cola</strong>.</li><li>Cole o código, digite o valor <strong className="whitespace-nowrap">{amount}</strong>, confira o nome e confirme.</li></ol>
         </div>}
-        {state === "manual" && <p className="mt-4 text-sm text-white/90">Seu navegador não deixou copiar sozinho. Copie o código abaixo e cole em Pix Copia e Cola, no aplicativo do seu banco.</p>}
+        {state === "manual" && <p className="mt-4 text-sm text-white/90">Seu navegador não deixou copiar sozinho. Copie o código abaixo e cole em Pix Copia e Cola, no aplicativo do seu banco. Depois, digite o valor: <strong className="whitespace-nowrap">{amount}</strong></p>}
       </div>
       {state === "manual" && <textarea ref={field} readOnly rows={4} value={code} aria-label="Código Pix Copia e Cola" onFocus={(e) => e.currentTarget.select()} className="mt-3 w-full break-all rounded-2xl bg-white p-3 text-sm text-[#1b3d69]" />}
       <details className="mt-3 text-center"><summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm text-white/85 underline underline-offset-4"><QrCode size={17} aria-hidden /> Ver QR Code</summary>

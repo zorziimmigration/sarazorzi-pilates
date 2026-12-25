@@ -66,7 +66,7 @@ export default async function Gestao() {
             <F l="Endereço" n="address" v={s.address} maxLength={300} />
             <F l="Instagram" n="instagram" v={s.instagram ? `@${s.instagram}` : ""} maxLength={200} />
             <F l="Link do Google Maps (opcional)" n="maps_url" v={s.maps_url} t="url" pattern="https://.*" hint="Sem o link, o app abre o mapa pelo endereço." />
-            <F l="Chave Pix para receber mensalidades" n="pix_key" v={s.pix_key} maxLength={140} hint="Prefira a chave aleatória. O aluno vê o botão Pagar agora com Pix, já com o valor do mês." />
+            <F l="Chave Pix para receber mensalidades" n="pix_key" v={s.pix_key} maxLength={140} hint="Prefira a chave aleatória. O aluno vê o botão Pagar agora com Pix e digita o valor no banco." />
             <F l="Desmarcar até (horas antes)" n="cancel_limit_hours" v={s.cancel_limit_hours} t="number" min={0} max={72} />
             <div className="grid grid-cols-2 gap-3"><F l="Prazo da reposição (dias)" n="makeup_days" v={s.makeup_days} t="number" min={1} max={365} placeholder="Sem prazo" /><F l="Reposições por mês" n="makeup_month_limit" v={s.makeup_month_limit} t="number" min={0} max={31} placeholder="Sem limite" /></div>
             <label className="flex min-h-12 items-center gap-3.5"><input type="checkbox" name="closure_gives_makeup" defaultChecked={s.closure_gives_makeup} className="size-5 shrink-0 accent-brand" /><span><span className="block font-medium leading-snug">Feriado gera reposição</span><span className="block text-sm text-muted">Sugestão para novas datas do calendário</span></span></label>
