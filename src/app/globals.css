@@ -125,13 +125,9 @@ summary::-webkit-details-marker { display: none; }
 /* Abertura animada */
 @keyframes sz-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes sz-line { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@keyframes sz-draw { from { stroke-dashoffset: 600; opacity: .2; } to { stroke-dashoffset: 0; opacity: 1; } }
-@keyframes sz-kb { from { transform: scale(1.12); } to { transform: scale(1); } }
 .sz-rise { opacity: 0; animation: sz-rise .8s cubic-bezier(.2,.7,.2,1) forwards; }
 .sz-line { transform: scaleX(0); animation: sz-line .9s .6s ease-out forwards; }
-.sz-draw path, .sz-draw rect, .sz-draw circle, .sz-draw ellipse { stroke-dasharray: 600; animation: sz-draw 2s .8s ease-out both; }
-.sz-kenburns { animation: sz-kb 3.5s ease-out forwards; }
-@media (prefers-reduced-motion: reduce) { .sz-rise, .sz-line, .sz-draw *, .sz-kenburns { animation: none !important; opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sz-rise, .sz-line { animation: none !important; opacity: 1; transform: none; } }
 
 /* Espaço da barra de status do celular acima da barra azul */
 .sz-safe-top { height: env(safe-area-inset-top); }
