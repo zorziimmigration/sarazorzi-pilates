@@ -63,7 +63,7 @@ function Page({ s, url, qr }: { s: GrowthSettings; url: string; qr: string }) {
       <ActionForm action={saveGrowth} className="space-y-6">
         <section className="card space-y-4">
           <h2 className="font-serif text-2xl">Página de aula experimental</h2>
-          <label className="flex min-h-12 items-center gap-3.5"><input type="checkbox" name="trial_enabled" checked={on} onChange={(e) => setOn(e.target.checked)} className="size-5 shrink-0 accent-brand" /><span><span className="block font-medium leading-snug">Aberta ao público</span><span className="block text-sm text-muted">Fechada, só você vê a prévia</span></span></label>
+          <label className="flex min-h-12 items-center gap-3.5"><input type="checkbox" name="trial_enabled" defaultChecked={s.trial_enabled} onChange={(e) => setOn(e.target.checked)} className="size-5 shrink-0 accent-brand" /><span><span className="block font-medium leading-snug">Aberta ao público</span><span className="block text-sm text-muted">Fechada, só você vê a prévia</span></span></label>
           <div><label className="label" htmlFor="crefito">CREFITO da Sara</label><input id="crefito" name="crefito" required={on} maxLength={30} className="input" placeholder="Ex.: 3/000000-F" defaultValue={s.crefito ?? ""} /><p className="mt-1.5 text-xs text-muted">O conselho exige o número em toda divulgação.</p></div>
           <Area l="Texto sobre a aula (opcional)" n="trial_note" d={s.trial_note} ph="Ex.: Venha com roupa confortável." hint="O código de ética limita a divulgação de preços. Prefira combinar o valor pelo WhatsApp." />
         </section>
