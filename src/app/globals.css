@@ -35,13 +35,25 @@
 html { background: var(--brand-deep); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; }
 /* Celular: letras maiores (todo o app cresce junto) e sem rolagem lateral */
 @media (max-width: 767px) { html { font-size: 17.5px; } }
-html, body { overflow-x: clip; touch-action: manipulation; }
+html, body { overflow-x: clip; touch-action: pan-x pan-y; }
 /* Campos nunca abaixo de 16px: impede o iPhone de dar zoom sozinho */
 input, select, textarea { font-size: max(16px, 1rem) !important; }
 body { background: var(--bg); color: var(--ink); min-height: 100lvh; -webkit-tap-highlight-color: transparent; }
 ::selection { background: #ecdcb6; color: var(--ink); }
 /* Barra de baixo continua azul até a borda da tela */
 .sz-bottom-nav::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 40vh; background: var(--brand-deep); }
+/* App instalado no iPhone: as barras não flutuam sobre a página. A tela tem altura fixa e só o meio rola,
+   porque o iOS desloca elementos fixos quando o teclado fecha. */
+:root { --sz-nav: calc(4rem + env(safe-area-inset-bottom)); }
+@media screen and (max-width: 767px) {
+  html[data-app]:has(.sz-shell) { --sz-nav: 0px; }
+  html[data-app]:has(.sz-shell), html[data-app] body:has(.sz-shell) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  html[data-app] .sz-shell { display: flex; flex-direction: column; height: 100lvh; }
+  html[data-app] .sz-top-bar { flex: none; }
+  html[data-app] .sz-bottom-nav { position: relative; flex: none; }
+  html[data-app] .sz-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scroll-padding-top: 1.5rem; padding-bottom: 0; }
+  html[data-app] .sz-scroll > main { padding-bottom: 2rem; }
+}
 @theme inline {
   --color-bg: var(--bg);
   --color-card: var(--card);

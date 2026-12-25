@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "@/lib/page-scroll";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -23,7 +24,7 @@ export function SignForm({ version, name }: { version: number; name: string }) {
     const { error } = await supabaseBrowser().rpc("sign_term", { p_version: version, p_name: signer, p_cpf: cpf, p_guardian: guardian, p_signature: path.trim() });
     if (error) { setErr(friendlyError(error.message)); setBusy(false); return; }
     router.refresh();
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToTop("smooth");
   };
   return (
     <form onSubmit={submit} className="card space-y-5 ring-1 ring-gold/50">
