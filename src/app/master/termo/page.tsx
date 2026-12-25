@@ -7,12 +7,14 @@ import { ContractEditor } from "./contract-editor";
 
 export default async function Contrato() {
   const { sb } = await requireRole("master");
-  const [{ data: draft }, { data: terms }, { data: clients }, { data: acc }] = await Promise.all([
+  const [{ data: draft }, { data: terms }, { data: clients }, { data: acc }, { data: prices }] = await Promise.all([
     sb.from("studio_term_draft").select("body, updated_at").maybeSingle(),
     sb.from("studio_terms").select("version, title, body, change_note, published_at").order("version", { ascending: false }),
     sb.from("clients").select("id, full_name, email, term_renew_at").in("status", ["convidado", "experimental", "ativo", "pausado"]).order("full_name"),
     sb.from("term_acceptances").select("client_id, version, accepted_at").order("accepted_at", { ascending: false }),
+    sb.from("studio_plans").select("weekly_sessions, price_cents"),
   ]);
+  const plans = Object.fromEntries((prices ?? []).map((p) => [String(p.weekly_sessions), p.price_cents as number]));
   const current = terms?.[0];
   const people = (clients ?? []).map((c) => ({ id: c.id as string, name: (c.full_name || c.email) as string, at: (acc ?? []).find((a) => a.client_id === c.id && a.version === current?.version && (!c.term_renew_at || a.accepted_at > c.term_renew_at))?.accepted_at as string | undefined }));
   const missing = people.filter((p) => !p.at), signed = people.filter((p) => p.at);
@@ -29,11 +31,11 @@ export default async function Contrato() {
           </div>
         </section>
       )}
-      <ContractEditor initial={draft?.body ?? current?.body ?? ""} version={current?.version ?? 0} />
+      <ContractEditor initial={draft?.body ?? current?.body ?? ""} version={current?.version ?? 0} plans={plans} />
       {(terms ?? []).length > 0 && (
         <section>
           <SectionTitle>Versões guardadas</SectionTitle>
-          <ul className="card divide-y divide-line p-0">{(terms ?? []).map((t) => <li key={t.version} className="flex items-center justify-between gap-3 px-5 py-3.5"><span><span className="block font-medium">Versão {t.version}</span><span className="block text-sm text-muted">{dateTimeBR(t.published_at)}{t.change_note && ` · ${t.change_note}`}</span></span><ContractPdfButton term={t} label="PDF" /></li>)}</ul>
+          <ul className="card divide-y divide-line p-0">{(terms ?? []).map((t) => <li key={t.version} className="flex items-center justify-between gap-3 px-5 py-3.5"><span><span className="block font-medium">Versão {t.version}</span><span className="block text-sm text-muted">{dateTimeBR(t.published_at)}{t.change_note && ` · ${t.change_note}`}</span></span><ContractPdfButton term={t} data={{ planos: plans }} label="PDF" /></li>)}</ul>
         </section>
       )}
     </div>
