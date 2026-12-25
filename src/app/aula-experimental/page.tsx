@@ -6,16 +6,12 @@ import { AtSign, CalendarPlus, Clock, Eye, HeartHandshake, MapPin, MessageCircle
 import { Logo } from "@/components/logo";
 import { StudioVideo } from "@/components/studio-video";
 import { supabaseConfig } from "@/lib/env";
-import { supabaseServer } from "@/lib/supabase/server";
+import { crefitoLabel, publicStudio } from "@/lib/public-studio";
 import { mapsLink, openingHours, serviceColor } from "@/lib/studio";
 import { phoneBR } from "@/lib/format";
 import { waLink } from "@/lib/wa";
 import { TrialForm } from "./trial-form";
 
-type Studio = {
-  live: boolean; whatsapp: string | null; address: string | null; instagram: string | null; maps_url: string | null; class_minutes: number; note: string | null; crefito: string | null;
-  capacity: number | null; hours: { weekday: number; start_time: string }[]; services: { name: string; description: string | null; color: string }[];
-};
 const title = "Aula experimental de Pilates | Studio Sara Zorzi";
 const description = "Pilates em turmas pequenas, com a fisioterapeuta Sara Zorzi, em Jundiaí. Peça sua aula experimental.";
 export const metadata: Metadata = {
@@ -29,8 +25,7 @@ const GALLERY = [["estudio", "Sala de Pilates do estúdio"], ["reformer", "Apare
 export default async function AulaExperimental({ searchParams }: { searchParams: Promise<{ i?: string }> }) {
   if (!supabaseConfig().ok) redirect("/entrar");
   const sp = await searchParams;
-  const { data } = await (await supabaseServer()).rpc("public_studio");
-  const s = data as Studio | null;
+  const s = await publicStudio();
   if (!s) redirect("/entrar");
   const code = /^[0-9a-f]{10}$/.test(sp.i ?? "") ? sp.i! : null;
   const maps = mapsLink(s.address, s.maps_url), hours = openingHours(s.hours);
@@ -68,7 +63,7 @@ export default async function AulaExperimental({ searchParams }: { searchParams:
           </div>
           <div className="card overflow-hidden p-0">
             <div className="relative h-[26rem] lg:h-[34rem]"><Image src="/brand/fotos/sara.jpg" alt="Sara Zorzi, fisioterapeuta" fill sizes="(max-width: 1024px) 100vw, 480px" className="object-cover object-top" /></div>
-            <div className="p-6 text-center"><p className="eyebrow">Quem cuida de você</p><p className="mt-2 font-serif text-4xl">Sara Zorzi</p><p className="mt-1 text-muted">Fisioterapeuta{s.crefito && <span className="block">CREFITO {s.crefito.replace(/^crefito[\s:-]*/i, "")}</span>}</p></div>
+            <div className="p-6 text-center"><p className="eyebrow">Quem cuida de você</p><p className="mt-2 font-serif text-4xl">Sara Zorzi</p><p className="mt-1 text-muted">Fisioterapeuta{s.crefito && <span className="block">{crefitoLabel(s.crefito)}</span>}</p></div>
           </div>
         </section>
 

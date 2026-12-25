@@ -15,7 +15,7 @@ export function Splash() {
     timer.current = setTimeout(() => { setLeaving(true); timer.current = setTimeout(() => setClip(null), FADE); }, ms);
   };
   useEffect(() => {
-    if (sessionStorage.getItem("sz_splash") || location.pathname.startsWith("/aula-experimental")) return; // a página pública abre direto
+    if (sessionStorage.getItem("sz_splash") || document.querySelector(".site") || location.pathname.startsWith("/aula-experimental")) return; // as páginas públicas abrem direto
     sessionStorage.setItem("sz_splash", "1");
     opened.current = Date.now();
     setClip(matchMedia("(min-width: 768px)").matches ? "estudio" : "abertura"); // eslint-disable-line react-hooks/set-state-in-effect
