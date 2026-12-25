@@ -1,32 +1,44 @@
 "use client";
-import { useEffect, useState } from "react";
-import { PilatesArt } from "@/components/pilates-art";
-// Abertura de boas-vindas: aparece uma vez por sessão ao abrir o app (~2,8 s; toque para pular).
+import { useEffect, useRef, useState } from "react";
+import { StudioVideo } from "@/components/studio-video";
+
+const FADE = 600;
+// Abertura: vídeo de 4 s do estúdio, uma vez por sessão ao abrir o app (toque para pular).
 export function Splash() {
-  const [show, setShow] = useState(false);
+  const [clip, setClip] = useState<"abertura" | "estudio" | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const opened = useRef(0);
+  const started = useRef(false);
+  const leaveIn = (ms: number) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { setLeaving(true); timer.current = setTimeout(() => setClip(null), FADE); }, ms);
+  };
   useEffect(() => {
     if (sessionStorage.getItem("sz_splash")) return;
     sessionStorage.setItem("sz_splash", "1");
-    setShow(true); // eslint-disable-line react-hooks/set-state-in-effect
-    const t1 = setTimeout(() => setLeaving(true), 2600);
-    const t2 = setTimeout(() => setShow(false), 3300);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
+    opened.current = Date.now();
+    setClip(matchMedia("(min-width: 768px)").matches ? "estudio" : "abertura"); // eslint-disable-line react-hooks/set-state-in-effect
+    leaveIn(3600);
   }, []);
-  if (!show) return null;
+  // o vídeo toca inteiro se começar logo; em internet lenta a abertura não se prolonga
+  const onPlaying = () => {
+    if (started.current) return;
+    started.current = true;
+    if (Date.now() - opened.current < 2000) leaveIn(3700);
+  };
+  if (!clip) return null;
   return (
-    <div onClick={() => { setLeaving(true); setTimeout(() => setShow(false), 500); }}
+    <div onClick={() => { if (!leaving) leaveIn(0); }}
       style={{ bottom: "-20vh", paddingBottom: "20vh" }}
-      className={`fixed inset-x-0 top-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-[#1b3d69] text-white transition-opacity duration-700 ${leaving ? "opacity-0" : "opacity-100"}`}>
-      <div className="absolute inset-0 bg-cover bg-center sz-kenburns" style={{ backgroundImage: "url(/brand/fotos/estudio.jpg)" }} />
-      <div className="absolute inset-0 bg-gradient-to-b from-[#16335a]/85 via-[#1b3d69]/68 to-[#12294a]/80" />
-      <div className="relative flex flex-col items-center px-8 text-center">
+      className={`fixed inset-x-0 top-0 z-[100] flex flex-col justify-end overflow-hidden bg-[#1b3d69] text-white transition-opacity duration-[600ms] ${leaving ? "opacity-0" : "opacity-100"}`}>
+      <div className="absolute inset-x-0 top-0 h-[72lvh] [mask-image:linear-gradient(#000_72%,transparent)] md:h-[84lvh]"><StudioVideo clip={clip} loop={false} onPlaying={onPlaying} /></div>
+      <div className="relative flex flex-col items-center px-8 pb-[calc(env(safe-area-inset-bottom)+4.5rem)] text-center md:pb-14">
         <p className="sz-rise text-xs font-medium tracking-[.35em] text-[#f1e2bd]" style={{ animationDelay: ".1s" }}>BEM-VINDA(O) AO</p>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/brand/logo-ouro.png" alt="Sara Zorzi" className="sz-rise mt-4 h-20 w-auto drop-shadow-lg" style={{ animationDelay: ".35s" }} />
-        <div className="sz-line mt-6 h-px w-28 bg-gradient-to-r from-transparent via-[#e2c27a] to-transparent" />
-        <p className="sz-rise mt-5 font-serif text-3xl italic text-[#f6ead0]" style={{ animationDelay: ".9s" }}>Seu momento de cuidar de você.</p>
-        <PilatesArt className="sz-draw mt-8 w-72 text-[#e2c27a]" />
+        <div className="sz-line mt-5 h-px w-28 bg-gradient-to-r from-transparent via-[#e2c27a] to-transparent" />
+        <p className="sz-rise mt-4 font-serif text-2xl italic text-[#f6ead0]" style={{ animationDelay: ".9s" }}>Seu momento de cuidar de você.</p>
       </div>
     </div>
   );
