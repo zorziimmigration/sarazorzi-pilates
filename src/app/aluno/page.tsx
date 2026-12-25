@@ -1,10 +1,11 @@
 import { StudioVideo } from "@/components/studio-video";
 import Image from "next/image";
 import Link from "next/link";
-import { Bell, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, History, Sparkles, Wallet } from "lucide-react";
+import { Bell, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, Dumbbell, History, Sparkles, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { CHECKIN_FIELDS, type Checkin } from "@/lib/checkin";
 import { CheckinForm } from "./checkin-card";
+import { weekProgress, type HomeExercise } from "@/lib/exercises";
 import { InstallHint } from "@/components/install-hint";
 import { EmptyState, LinkRow, PageHeader, Pill, Ring, SectionTitle } from "@/components/ui";
 import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName, greeting, mondayOf, addDays, weekdayShort, dayNum } from "@/lib/format";
@@ -23,7 +24,7 @@ export default async function AlunoHome() {
   const now = nowHHMM();
   const monday = mondayOf(today);
   const monthStart = today.slice(0, 8) + "01";
-  const [{ data: upcoming }, { data: period }, { data: s }, { data: noticeData, error: noticeError }] = await Promise.all([
+  const [{ data: upcoming }, { data: period }, { data: s }, { data: noticeData, error: noticeError }, { data: homeData }] = await Promise.all([
     sb.from("bookings").select("id, class_date, start_time, status")
       .eq("client_id", me!.id).in("status", ["agendado", "confirmado"]).gte("class_date", today)
       .order("class_date").order("start_time").limit(5),
@@ -33,6 +34,7 @@ export default async function AlunoHome() {
       .gte("class_date", monday < monthStart ? monday : monthStart).lte("class_date", addDays(monthStart, 37)),
     sb.from("student_settings").select("class_minutes").single(),
     sb.rpc("my_booking_notices"),
+    sb.rpc("my_home_exercises"),
   ]);
   const minutes = s?.class_minutes ?? 50;
   const coming = (upcoming ?? []).filter((b) => b.class_date > today || hhmm(b.start_time) > now);
@@ -45,6 +47,7 @@ export default async function AlunoHome() {
   const done = inMonth.filter((b) => isDone(b.status)).length;
   const planned = done + inMonth.filter((b) => !isDone(b.status) && b.class_date >= today).length;
   const notices = (noticeData ?? []) as { id: string; kind: string; class_date: string; start_time: string }[];
+  const home = (homeData ?? []) as HomeExercise[], homeWeek = weekProgress(home);
   const name = firstName(me?.full_name);
   const week = Array.from({ length: 5 }, (_, i) => addDays(monday, i));
 
@@ -110,6 +113,14 @@ export default async function AlunoHome() {
           })}
         </ol>
       </section>
+
+      {home.length > 0 && (
+        <Link href="/aluno/exercicios" className="card card-link flex items-center gap-4">
+          <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-gold-soft text-accent ring-1 ring-gold/40" aria-hidden><Dumbbell size={24} /></span>
+          <span className="min-w-0 flex-1"><span className="block font-serif text-2xl leading-tight">Exercícios para casa</span><span className="block text-sm text-muted">{homeWeek.done >= homeWeek.goal ? "Semana completa. Parabéns!" : `${homeWeek.done} de ${homeWeek.goal} nesta semana`}</span></span>
+          <ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden />
+        </Link>
+      )}
 
       {coming.length > 1 && (
         <section>
