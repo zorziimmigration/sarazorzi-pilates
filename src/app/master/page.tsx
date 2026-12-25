@@ -1,9 +1,11 @@
 import { StudioVideo } from "@/components/studio-video";
 import Link from "next/link";
-import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, ClipboardList, Megaphone, NotebookPen, ShieldAlert, Trash2, UserPlus } from "lucide-react";
+import { AlertCircle, Bell, Cake, CalendarPlus, ChevronRight, ClipboardCheck, ClipboardList, HeartPulse, Megaphone, NotebookPen, ShieldAlert, Trash2, UserPlus } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
 import { todayISO, nowHHMM, longDate, greeting, hhmm, endTime, firstName, addDays, shortDate } from "@/lib/format";
 import { risksByClient } from "@/lib/risk";
+import { capital, checkinsOn, checkinText, strongPain } from "@/lib/checkin";
+import { PainDot } from "@/components/checkin-line";
 import { reevalDue } from "@/lib/clinical";
 import { Avatar, PageHeader, SeatDots, SectionTitle } from "@/components/ui";
 import { AskName } from "./ask-name";
@@ -18,7 +20,7 @@ export default async function Central() {
   const now = nowHHMM(requestTime);
   const [{ data: avail }, { data: books }, { data: s }, { data: clients }, { data: cancels }] = await Promise.all([
     sb.rpc("availability", { p_from: today, p_to: today }),
-    sb.from("bookings").select("client_id, start_time, status, clients(full_name, email, photo_path)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
+    sb.from("bookings").select("id, client_id, start_time, status, clients(full_name, email, photo_path)").eq("class_date", today).not("status", "in", "(cancelado,cancelado_tarde)"),
     sb.from("settings").select("class_minutes").single(),
     sb.from("clients").select("full_name, birth_date, status"),
     sb.from("bookings").select("id").in("status", ["cancelado", "cancelado_tarde"]).gte("updated_at", new Date(requestTime.getTime() - 86400000 * 2).toISOString()),
@@ -59,9 +61,12 @@ export default async function Central() {
     ...((cancels?.length ?? 0) > 0 ? [{ icon: AlertCircle, t: cancels!.length === 1 ? "1 cancelamento recente" : `${cancels!.length} cancelamentos recentes`, d: "Nos últimos 2 dias. Vagas liberadas na agenda." }] : []),
   ];
 
-  const risks = await risksByClient(sb, (books ?? []).map((b) => b.client_id));
-  const careful = (books ?? []).filter((b) => risks[b.client_id]?.length && endTime(b.start_time, minutes) > now && ["agendado", "confirmado", "presente", "reposicao"].includes(b.status))
+  const [risks, checkins] = await Promise.all([risksByClient(sb, (books ?? []).map((b) => b.client_id)), checkinsOn(sb, today)]);
+  const toCome = (books ?? []).filter((b) => endTime(b.start_time, minutes) > now && ["agendado", "confirmado", "presente", "reposicao"].includes(b.status))
     .sort((a, b) => a.start_time.localeCompare(b.start_time));
+  // Dor forte hoje entra em "Atenção antes da aula"; as outras respostas ficam em "Como chegam hoje".
+  const careful = toCome.filter((b) => risks[b.client_id]?.length || strongPain(checkins[b.id]));
+  const arriving = toCome.filter((b) => checkins[b.id] && !strongPain(checkins[b.id]));
   const nextPeople = next ? people(next.start_time) : [];
   const alertItem = (a: NonNullable<typeof alerts>[number]) => (
     <li key={a.id}>
@@ -95,7 +100,7 @@ export default async function Central() {
         <section className="rounded-3xl border border-danger/45 bg-[#fdf3f1] py-4" aria-label="Atenção antes da aula">
           <h2 className="flex items-center gap-2.5 px-5 font-serif text-xl text-danger"><ShieldAlert size={21} aria-hidden /> Atenção antes da aula</h2>
           <ul className="mt-1 divide-y divide-danger/15">{careful.map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string }; return (
-            <li key={b.client_id + b.start_time}><Link href={`/master/ficha/${b.client_id}?aba=aluno`} className="flex min-h-14 items-center gap-3 px-5 py-2.5"><span className="w-14 shrink-0 font-serif text-xl">{hhmm(b.start_time)}</span><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c?.full_name || c?.email}</span><span className="block text-sm leading-snug">{risks[b.client_id].join(", ")}</span></span><ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden /></Link></li>); })}</ul>
+            <li key={b.id}><Link href={strongPain(checkins[b.id]) ? `/master/ficha/${b.client_id}` : `/master/ficha/${b.client_id}?aba=aluno`} className="flex min-h-14 items-center gap-3 px-5 py-2.5"><span className="w-14 shrink-0 font-serif text-xl">{hhmm(b.start_time)}</span><span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c?.full_name || c?.email}</span>{strongPain(checkins[b.id]) && <span className="block text-sm font-medium leading-snug text-danger">Hoje: {checkinText(checkins[b.id])}{checkins[b.id].note && `. “${checkins[b.id].note}”`}</span>}{risks[b.client_id]?.length > 0 && <span className="block text-sm leading-snug">{risks[b.client_id].join(", ")}</span>}</span><ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden /></Link></li>); })}</ul>
         </section>
       )}
 
@@ -159,6 +164,19 @@ export default async function Central() {
           )}
         </section>
       </div>
+
+      {arriving.length > 0 && (
+        <section aria-label="Como chegam hoje">
+          <SectionTitle icon={<HeartPulse />}>Como chegam hoje</SectionTitle>
+          <ul className="card divide-y divide-line p-0">
+            {arriving.map((b) => { const c = b.clients as unknown as { full_name: string | null; email: string }, k = checkins[b.id]; return (
+              <li key={b.id}><Link href={`/master/ficha/${b.client_id}`} className="flex min-h-16 items-center gap-3.5 px-5 py-3 transition active:bg-brand-soft/70">
+                <span className="w-14 shrink-0 font-serif text-xl">{hhmm(b.start_time)}</span><PainDot pain={k.pain} />
+                <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">{c?.full_name || c?.email}</span><span className="block text-sm leading-snug text-muted">{capital(checkinText(k))}</span>{k.note && <span className="block text-sm leading-snug">“{k.note}”</span>}</span>
+                <ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden /></Link></li>); })}
+          </ul>
+        </section>
+      )}
 
       <nav className="grid grid-cols-2 gap-3 sm:grid-cols-4" aria-label="Ações rápidas">
         <Quick href="/master/agenda" icon={CalendarPlus} l="Agendar" />

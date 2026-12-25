@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Bell, CalendarClock, CalendarDays, CalendarPlus, Check, ChevronRight, History, Sparkles, Wallet } from "lucide-react";
 import { requireRole } from "@/lib/supabase/server";
+import { CHECKIN_FIELDS, type Checkin } from "@/lib/checkin";
+import { CheckinForm } from "./checkin-card";
 import { InstallHint } from "@/components/install-hint";
 import { EmptyState, LinkRow, PageHeader, Pill, Ring, SectionTitle } from "@/components/ui";
 import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName, greeting, mondayOf, addDays, weekdayShort, dayNum } from "@/lib/format";
@@ -35,6 +37,9 @@ export default async function AlunoHome() {
   const minutes = s?.class_minutes ?? 50;
   const coming = (upcoming ?? []).filter((b) => b.class_date > today || hhmm(b.start_time) > now);
   const next = coming[0];
+  // "Como você está hoje?" aparece só no dia da aula, até ela começar.
+  const { data: checkin, error: checkinError } = next?.class_date === today
+    ? await sb.from("class_checkins").select(CHECKIN_FIELDS).eq("booking_id", next.id).eq("class_date", today).maybeSingle() : { data: null, error: null };
   const inMonth = (period ?? []).filter((b) => b.class_date.startsWith(today.slice(0, 7)));
   const isDone = (st: string) => st === "presente" || st === "reposicao";
   const done = inMonth.filter((b) => isDone(b.status)).length;
@@ -76,6 +81,8 @@ export default async function AlunoHome() {
           )}
         </div>
       </section>
+
+      {next?.class_date === today && !checkinError && <CheckinForm key={next.id} booking={next.id} time={hhmm(next.start_time)} saved={checkin as Checkin | null} />}
 
       {next && <Link href="/aluno/agendar" className="btn-primary h-14 w-full text-base"><CalendarPlus size={20} aria-hidden /> Agendar outra aula</Link>}
 
