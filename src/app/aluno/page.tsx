@@ -10,7 +10,7 @@ import { ReviewInvite } from "@/components/review-invite";
 import { InstallHint } from "@/components/install-hint";
 import { EmptyState, LinkRow, PageHeader, Pill, Ring, SectionTitle } from "@/components/ui";
 import type { Growth } from "@/lib/studio";
-import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName, greeting, mondayOf, addDays, weekdayShort, dayNum } from "@/lib/format";
+import { longDate, hhmm, endTime, todayISO, nowHHMM, firstName, greeting, mondayOf, addDays, weekdayShort, dayNum, brl, shortDate } from "@/lib/format";
 
 const NOTICE: Record<string, string> = {
   confirmed: "Aula agendada", reminder_24h: "Lembrete: sua aula se aproxima",
@@ -26,7 +26,7 @@ export default async function AlunoHome() {
   const now = nowHHMM();
   const monday = mondayOf(today);
   const monthStart = today.slice(0, 8) + "01";
-  const [{ data: upcoming }, { data: period }, { data: s }, { data: noticeData, error: noticeError }, { data: homeData }, { data: growthData }] = await Promise.all([
+  const [{ data: upcoming }, { data: period }, { data: s }, { data: noticeData, error: noticeError }, { data: homeData }, { data: pays }, { data: growthData }] = await Promise.all([
     sb.from("bookings").select("id, class_date, start_time, status")
       .eq("client_id", me!.id).in("status", ["agendado", "confirmado"]).gte("class_date", today)
       .order("class_date").order("start_time").limit(5),
@@ -37,6 +37,7 @@ export default async function AlunoHome() {
     sb.from("student_settings").select("class_minutes").single(),
     sb.rpc("my_booking_notices"),
     sb.rpc("my_home_exercises"),
+    sb.rpc("my_payments"),
     sb.rpc("my_growth"),
   ]);
   const growth = growthData as Growth | null;
@@ -51,6 +52,9 @@ export default async function AlunoHome() {
   const done = inMonth.filter((b) => isDone(b.status)).length;
   const planned = done + inMonth.filter((b) => !isDone(b.status) && b.class_date >= today).length;
   const notices = (noticeData ?? []) as { id: string; kind: string; class_date: string; start_time: string }[];
+  // Mensalidade em aberto: só chama atenção perto do vencimento ou depois dele.
+  const bill = ((pays ?? []) as { due_on: string; amount_cents: number; paid_cents: number; status: string }[])
+    .filter((p) => p.status !== "pago" && p.due_on <= addDays(today, 10)).sort((a, b) => a.due_on.localeCompare(b.due_on))[0];
   const home = (homeData ?? []) as HomeExercise[], homeWeek = weekProgress(home);
   const name = firstName(me?.full_name);
   const week = Array.from({ length: 5 }, (_, i) => addDays(monday, i));
@@ -93,6 +97,13 @@ export default async function AlunoHome() {
 
       {next && <Link href="/aluno/agendar" className="btn-primary h-14 w-full text-base"><CalendarPlus size={20} aria-hidden /> Agendar outra aula</Link>}
 
+      {bill && (
+        <Link href="/aluno/pagamentos" className="card card-link flex items-center gap-4 ring-1 ring-gold/50">
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-gold-soft text-accent" aria-hidden><Wallet size={21} /></span>
+          <span className="min-w-0 flex-1"><span className="block font-medium leading-snug">Faça seu pagamento</span><span className="block text-sm text-muted">{brl(bill.amount_cents - bill.paid_cents)}, {bill.status === "atrasado" ? "venceu" : "vence"} em {shortDate(bill.due_on).slice(0, 5)}</span></span>
+          <ChevronRight size={18} className="shrink-0 text-muted/60" aria-hidden />
+        </Link>
+      )}
       {growth?.ask_review && growth.review_url && <ReviewInvite url={growth.review_url} milestone={growth.milestone} />}
 
       <section className="card" aria-label="Sua semana">
