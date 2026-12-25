@@ -2,9 +2,12 @@
 import { redirect, RedirectType } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/supabase/server";
-import { STEPS, type AssessmentData } from "@/lib/assessment";
-import { smartSummary } from "@/lib/clinical";
+import { STEPS, type Assessment, type AssessmentData } from "@/lib/assessment";
+import { smartSummary, type Evolution } from "@/lib/clinical";
 import { REGIONS, type RegionAnswer } from "@/lib/intake";
+import { buildReport, SECTIONS } from "@/lib/report";
+import { PHOTO_SELECT, type PosturePhoto } from "@/lib/posture";
+import { friendlyError, todayISO } from "@/lib/format";
 
 const IDS = new Set(REGIONS.map((r) => r.id));
 function regionsFrom(fd: FormData, k: string): RegionAnswer[] {
@@ -125,3 +128,46 @@ async function intakeRpc(fn: "request_intake" | "remind_intake" | "cancel_intake
 export async function requestNewIntake(clientId: string) { return intakeRpc("request_intake", clientId, "Pedido enviado. O aluno recebe o aviso no app."); }
 export async function remindIntake(clientId: string) { return intakeRpc("remind_intake", clientId, "Lembrete enviado."); }
 export async function cancelIntakeRequest(clientId: string) { return intakeRpc("cancel_intake_request", clientId, "Pedido cancelado. Vale a anamnese anterior."); }
+
+/** Cria o relatório com uma cópia do que foi escolhido. Nasce escondido do aluno. */
+export async function createReport(clientId: string, f: { starts: string; ends: string; sections: string[]; before: string; after: string; message: string; name: string; crefito: string; path: string }) {
+  const { sb } = await requireRole("master");
+  const day = /^\d{4}-\d{2}-\d{2}$/, name = f.name.trim().slice(0, 200), crefito = f.crefito.trim().slice(0, 30);
+  if (!day.test(f.starts) || !day.test(f.ends) || f.starts > f.ends || f.ends > todayISO()) return { error: "Confira as datas do período." };
+  if (Number(f.ends.slice(0, 4)) - Number(f.starts.slice(0, 4)) > 10) return { error: "Escolha um período de até 10 anos." };
+  if (name.length < 5 || crefito.length < 3) return { error: "Preencha seu nome completo e o CREFITO." };
+  if (f.path && (f.path.length > 30000 || !/^[ML0-9 .]+$/.test(f.path))) return { error: "Assine novamente no quadro." };
+  const sections = new Set(f.sections.filter((x) => SECTIONS.some(([k]) => k === x)));
+  if (!sections.size && !f.message.trim()) return { error: "Escolha ao menos uma parte para o relatório." };
+  const [client, evolutions, assessments, attended, anamnesis, photos] = await Promise.all([
+    sb.from("clients").select("full_name, email, birth_date, joined_on").eq("id", clientId).maybeSingle(),
+    sb.from("session_evolutions").select("*").eq("client_id", clientId).gte("session_date", f.starts).lte("session_date", f.ends).order("session_date").order("created_at"),
+    sb.from("clinical_assessments").select("*").eq("client_id", clientId).eq("status", "signed"),
+    sb.from("bookings").select("class_date").eq("client_id", clientId).in("status", ["presente", "reposicao"]).gte("class_date", f.starts).lte("class_date", f.ends),
+    sb.from("clinical_anamnesis").select("student_goal_note").eq("client_id", clientId).maybeSingle(),
+    sb.from("posture_photos").select(PHOTO_SELECT).eq("client_id", clientId),
+  ]);
+  // um relatório de saúde não sai pela metade por falha de leitura
+  if (!client.data || [client, evolutions, assessments, attended, anamnesis, photos].some((r) => r.error)) return { error: "Não foi possível ler os registros. Tente novamente." };
+  const data = buildReport({
+    client: client.data, starts: f.starts, ends: f.ends, sections, evolutions: evolutions.data as Evolution[], assessments: assessments.data as Assessment[],
+    attended: attended.data!.map((b) => b.class_date as string), goal: anamnesis.data?.student_goal_note ?? null, photos: photos.data as PosturePhoto[],
+    before: f.before, after: f.after, message: f.message.slice(0, 4000), signer: { name, crefito, ...(f.path ? { path: f.path } : {}) },
+  });
+  const { error } = await sb.from("evolution_reports").insert({ client_id: clientId, starts_on: f.starts, ends_on: f.ends, data });
+  if (error) return { error: "Não foi possível guardar o relatório. Tente novamente." };
+  revalidatePath(`/master/ficha/${clientId}/relatorio`);
+  return { ok: true };
+}
+export async function shareReport(id: string, clientId: string, shared: boolean) {
+  const { sb } = await requireRole("master");
+  const { error } = await sb.rpc("share_report", { p_id: id, p_shared: shared });
+  revalidatePath(`/master/ficha/${clientId}/relatorio`);
+  return error ? { error: friendlyError(error.message) } : { ok: true };
+}
+export async function deleteReport(id: string, clientId: string) {
+  const { sb } = await requireRole("master");
+  const { error } = await sb.from("evolution_reports").delete().eq("id", id);
+  revalidatePath(`/master/ficha/${clientId}/relatorio`);
+  return error ? { error: "Não foi possível apagar. Tente novamente." } : { ok: true };
+}
