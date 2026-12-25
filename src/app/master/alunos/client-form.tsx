@@ -39,6 +39,7 @@ export function ClientForm({ c, lead, plans, today, onClose }: { c: Client | nul
               </label>); })}
           </div>
         </fieldset>
+        {!plan && <p className="text-sm text-muted">Sem marcar, o aluno escolhe o plano no primeiro acesso, antes do contrato.</p>}
         <input type="hidden" name="weekly_sessions" value={plan} />
         {plan && !plans.some((p) => String(p.weekly_sessions) === plan) && <p className="text-sm text-muted">Plano atual: {plan}x por semana.</p>}
         <div className="grid grid-cols-2 gap-3">

@@ -1,6 +1,7 @@
 import { brl, shortDate } from "@/lib/format";
 
 export type ContractData = { aluno?: string | null; semanal?: number | null; mensalidade?: number | null; vencimento?: number | null; inicio?: string | null; planos?: Record<string, number> | null };
+export type PlanOptions = { escolhido: boolean; aberto: boolean; atual: { semanal: number | null } | null; opcoes: { semanal: number | null; preco: number | null; combinado: boolean }[] };
 export type Signed = { id: string; version: number; accepted_at: string; signer_name: string; signer_cpf: string; is_guardian: boolean; signature: string; snapshot: ContractData; document_hash: string };
 export const SIGN_W = 320, SIGN_H = 140;
 export const SIGNED_SELECT = "id, version, accepted_at, signer_name, signer_cpf, is_guardian, signature, snapshot, document_hash";

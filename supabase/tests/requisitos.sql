@@ -101,6 +101,8 @@ begin
  perform pg_temp.act('01'); perform public.publish_term(repeat('Regra. ',20),null);
  perform pg_temp.act('25');
  perform pg_temp.fails(format('select public.book_class(%L,%L)',seg+4,'08:00'),'TERMO_PENDENTE');
+ perform pg_temp.fails('select public.sign_term(1,''QA Pessoa E'',''52998224725'',false,''M10 10L20 20L30 30L40 40'')','ESCOLHA_PLANO');
+ perform public.choose_my_plan(2,38000);
  perform pg_temp.fails('select public.sign_term(1,''QA Pessoa E'',''11111111111'',false,''M10 10L20 20L30 30L40 40'')','CPF_INVALIDO');
  perform pg_temp.fails('select public.sign_term(1,''QA Pessoa E'',''52998224725'',false,'''')','ASSINATURA_INCOMPLETA');
  perform public.sign_term(1,'QA Pessoa E','529.982.247-25',false,'M10 10L20 20L30 30L40 40');
