@@ -7,6 +7,7 @@ import { PostureCompare } from "@/components/posture-compare";
 import { Pill } from "@/components/ui";
 import { datesOf, viewLabel, type PosturePhoto } from "@/lib/posture";
 import { firstName, friendlyError, shortDate } from "@/lib/format";
+import { appLink } from "@/lib/app-link";
 import { waLink } from "@/lib/wa";
 import { AddPhoto } from "./add-photo";
 
@@ -24,7 +25,7 @@ export function AskConsent({ clientId, name, phone, entered, revoked }: { client
     setMsg(!error ? { t: "Pedido enviado pelo app." } : { bad: true, t: error.message.includes("LEMBRETE_RECENTE") ? "O pedido já foi enviado há menos de 12 horas." : friendlyError(error.message) });
     setBusy(false);
   };
-  const whats = () => window.open(waLink(phone, `Olá${who ? `, ${who}` : ""}! Para registrar sua evolução com fotos de postura, preciso da sua autorização. Leia e, se concordar, assine pelo aplicativo:\n${window.location.origin}/aluno/evolucao\n\nÉ opcional e não muda suas aulas.`), "_blank", "noopener");
+  const whats = () => window.open(waLink(phone, `Olá${who ? `, ${who}` : ""}! Para registrar sua evolução com fotos de postura, preciso da sua autorização. Leia e, se concordar, assine pelo aplicativo:\n${appLink("/aluno/evolucao")}\n\nÉ opcional e não muda suas aulas.`), "_blank", "noopener");
   return (
     <section className="card space-y-4 ring-1 ring-gold/50">
       <div><h2 className="font-serif text-2xl">{revoked ? "Autorização retirada" : "Falta a autorização"}</h2>

@@ -5,12 +5,13 @@ import { FileUp, MessageCircle, Trash2 } from "lucide-react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { brand } from "@/lib/brand";
 import { firstName } from "@/lib/format";
+import { appLink } from "@/lib/app-link";
 import { waLink } from "@/lib/wa";
 import { requestSignature, revokeMakeup, setStatus, toggleAccess } from "../actions";
 import type { ActionResult } from "@/components/action-form";
 
 export function InviteButton({ name, email, phone }: { name: string | null; email: string; phone: string | null }) {
-  const send = () => window.open(waLink(phone, `Olá, ${firstName(name)}! Agora você acompanha e agenda suas aulas pelo aplicativo da ${brand.name}.\n\nAbra o link, informe seu e-mail (${email}) e instale o aplicativo no celular:\n${window.location.origin}/entrar\n\nEsperamos por você!`), "_blank", "noopener");
+  const send = () => window.open(waLink(phone, `Olá, ${firstName(name)}! Agora você acompanha e agenda suas aulas pelo aplicativo da ${brand.name}.\n\nAbra o link, informe seu e-mail (${email}) e instale o aplicativo no celular:\n${appLink("/entrar")}\n\nEsperamos por você!`), "_blank", "noopener");
   return <button className="btn-soft w-full" onClick={send}><MessageCircle size={18} aria-hidden /> Enviar convite do app pelo WhatsApp</button>;
 }
 export function RevokeButton({ id }: { id: string }) {
