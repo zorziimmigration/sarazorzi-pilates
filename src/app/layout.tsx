@@ -21,10 +21,8 @@ export const viewport: Viewport = { themeColor: "#16335a", width: "device-width"
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   const sb = supabaseConfig();
   return (
-    <html lang="pt-BR" className={`${inter.variable} ${serif.variable} antialiased`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`${inter.variable} ${serif.variable} antialiased`}>
       <body className="min-h-dvh font-sans">
-        {/* app instalado no iPhone: marca antes de desenhar, para as barras já nascerem presas */}
-        <script dangerouslySetInnerHTML={{ __html: "if(navigator.standalone)document.documentElement.dataset.app='ios'" }} />
         {children}
         <SWRegister />
         <Splash />
