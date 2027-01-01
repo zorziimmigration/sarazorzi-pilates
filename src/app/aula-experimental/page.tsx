@@ -15,7 +15,7 @@ import { TrialForm } from "./trial-form";
 const title = "Aula experimental de Pilates | Studio Sara Zorzi";
 const description = "Pilates em turmas pequenas, com a fisioterapeuta Sara Zorzi, em Jundiaí. Peça sua aula experimental.";
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://sarazorzi-pilates.zorziimmigration.workers.dev"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "https://app.studiosarazorzi.com.br"),
   title, description, alternates: { canonical: "/aula-experimental" },
   openGraph: { title, description, url: "/aula-experimental", locale: "pt_BR", type: "website", images: ["/brand/fotos/estudio.jpg"] },
 };
