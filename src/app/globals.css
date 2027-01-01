@@ -42,17 +42,24 @@ body { background: var(--bg); color: var(--ink); min-height: 100lvh; -webkit-tap
 ::selection { background: #ecdcb6; color: var(--ink); }
 /* Barra de baixo continua azul até a borda da tela */
 .sz-bottom-nav::after { content: ""; position: absolute; top: 100%; left: 0; right: 0; height: 40vh; background: var(--brand-deep); }
-/* App instalado no iPhone: as barras não flutuam sobre a página. A tela tem altura fixa e só o meio rola,
-   porque o iOS desloca elementos fixos quando o teclado fecha. */
+/* Celular (navegador ou app instalado): as barras não flutuam sobre a página. A tela tem altura fixa e só o meio rola.
+   O fundo atrás da moldura é azul: é dele que o iPhone tira a cor do relógio e de qualquer sobra no rodapé.
+   --app-h é a altura real da tela no app instalado, --kb é o quanto o teclado cobre do meio e --pan o quanto o iOS empurrou a tela (ver app-scroll.tsx). */
 :root { --sz-nav: calc(4rem + env(safe-area-inset-bottom)); }
 @media screen and (max-width: 767px) {
-  html[data-app]:has(.sz-shell) { --sz-nav: 0px; }
-  html[data-app]:has(.sz-shell), html[data-app] body:has(.sz-shell) { height: 100%; min-height: 0; overflow: hidden; overscroll-behavior: none; }
-  html[data-app] .sz-shell { display: flex; flex-direction: column; height: 100lvh; }
-  html[data-app] .sz-top-bar { flex: none; }
-  html[data-app] .sz-bottom-nav { position: relative; flex: none; }
-  html[data-app] .sz-scroll { position: relative; flex: 1; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scroll-padding-top: 1.5rem; padding-bottom: 0; }
-  html[data-app] .sz-scroll > main { padding-bottom: 2rem; }
+  html:has(.sz-shell) { --sz-nav: 0px; --app-h: 100dvh; }
+  html:has(.sz-shell), body:has(.sz-shell) { height: var(--app-h); min-height: 0; overflow: hidden; overscroll-behavior: none; }
+  body:has(.sz-shell) { background: var(--brand-deep); }
+  .sz-shell { display: flex; flex-direction: column; height: var(--app-h); }
+  .sz-shell[data-pan] { transform: translateY(var(--pan)); }
+  .sz-shell > .sz-top-bar { position: relative; flex: none; }
+  .sz-shell > .sz-bottom-nav { position: relative; flex: none; }
+  .sz-shell > .sz-scroll { position: relative; flex: 1; min-height: 0; background: var(--bg); margin-bottom: var(--kb, 0px); overflow: hidden auto; overscroll-behavior: contain; touch-action: pan-x pan-y; scroll-padding-top: 1.5rem; padding-bottom: 0; }
+  .sz-scroll > main { padding-bottom: 2rem; }
+}
+/* No app instalado o iOS mede a tela sem a área do relógio (59 pontos a menos): lvh dá a altura inteira. */
+@supports (-webkit-touch-callout: none) {
+  @media screen and (max-width: 767px) and (display-mode: standalone) { html:has(.sz-shell) { --app-h: 100lvh; } }
 }
 @theme inline {
   --color-bg: var(--bg);
@@ -144,7 +151,7 @@ summary::-webkit-details-marker { display: none; }
 /* Espaço da barra de status do celular acima da barra azul */
 .sz-safe-top { height: env(safe-area-inset-top); }
 @media (pointer: coarse) {
-  .sz-safe-top { height: calc(max(env(safe-area-inset-top), 50px) + 44px); }
+  .sz-safe-top { height: calc(max(env(safe-area-inset-top), 50px) + 24px); }
 }
 
 @media print {

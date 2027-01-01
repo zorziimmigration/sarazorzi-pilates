@@ -1,4 +1,5 @@
 "use client";
+import { scrollToTop } from "@/lib/page-scroll";
 import { useState, useTransition } from "react";
 import { Eye, EyeOff, FileText, Trash2 } from "lucide-react";
 import { ReportButtons } from "@/components/report-buttons";
@@ -54,7 +55,7 @@ export function ReportForm({ clientId, today, joined, start, goal, photos, signe
   const submit = () => run(async () => {
     const r = await createReport(clientId, { ...f, path: f.path.trim(), sections: on.filter((x) => !off[x as Section]) }).catch(() => ({ error: "Sem conexão. Tente novamente." }));
     setRes(r);
-    if (!r.error) { setF({ ...f, message: "", path: "" }); setDirty(false); setMade((n) => n + 1); window.scrollTo({ top: 0, behavior: "smooth" }); }
+    if (!r.error) { setF({ ...f, message: "", path: "" }); setDirty(false); setMade((n) => n + 1); scrollToTop("smooth"); }
   });
   return (
     <section className="card space-y-6">
