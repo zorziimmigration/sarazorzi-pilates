@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // versão publicada, para o app aberto saber quando se atualizar
+  env: { SZ_BUILD: process.env.WORKERS_CI_COMMIT_SHA ?? "" },
   turbopack: {
     rules: {
       "*.css": {
